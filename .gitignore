@@ -1,0 +1,11 @@
+# Результаты сборки .NET
+bin/
+obj/
+
+# Visual Studio / Rider
+.vs/
+*.user
+*.suo
+
+# Результаты dotnet test
+TestResults/
