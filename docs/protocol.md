@@ -1,0 +1,251 @@
+# Протокол канала «оболочка ↔ супервизор»
+
+Спецификация задач 1–2 сборки 1 (`ROADMAP.md`): что летает по каналу A. Решения — АДР-002/003, блоки — `blocks.md`. Пометка `? решение дочери:` — выбор проектировщика, владелец вправе перевернуть. Доменные термины при первом употреблении — в скобках.
+
+## 1. Рамка
+
+- Транспорт — stdin/stdout супервизора (режим `child`, АДР-002). **stderr — только лог**, никогда не протокол.
+- Кадрирование: **одна JSON-строка (UTF-8 без BOM, конец `\n`) — одно сообщение**. Переводы строк внутри строк JSON экранируются (`\n`); сырых `\n` внутри сообщения нет. Пустые строки игнорируются.
+- JSON-RPC 2.0: каждый объект несёт `"jsonrpc":"2.0"`. Четыре вида объекта: запрос (`id` + `method` + `params`), уведомление (`method` + `params`, без `id`), результат (`id` + `result`), ошибка (`id` + `error`).
+- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`). Диспетчер входящих запросов есть у обеих сторон.
+- `id` — целое число, уникальное среди незакрытых запросов отправителя; счётчики сторон независимы, ответ сопоставляется только со своими исходящими запросами. `? решение дочери: числа, не строки — проще логировать и сравнивать`
+- **Batch запрещён**: массив вместо объекта → `-32600`. **Порядок ответов не гарантировен** — долгий `harnesses/install` не блокирует `session/sendMessage`. Единственная гарантия порядка — уведомления `session/event` одной сессии идут по возрастанию `seq` без пропусков (пропуск = потеря транспортом, оболочка переподключается).
+- Время — строки ISO-8601 UTC (`2026-12-21T14:00:00.123Z`); длительности — целые мс; размеры — целые байты.
+- `sessionId`, `approvalId`, `accountId`, `loginId` — непрозрачные строки; оболочка их не разбирает.
+- Регистр имён методов и полей — camelCase, как сериализует `JsonSerializerDefaults.Web`.
+- Неизвестный метод: запрос → `-32601`, уведомление → молча игнорируется. Неизвестные поля объектa получатель игнорирует (так добавляются минорные расширения).
+- EOF на stdin → супервизор убивает все сессии (Job Object) и выходит с кодом 0.
+
+## 2. Handshake `initialize`
+
+Первое сообщение оболочки — запрос `initialize`. Пока ответ не получен, супервизор отвечает на всё остальное `-32000 NOT_INITIALIZED`.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1","clientInfo":{"name":"rharness","version":"0.1.0"}}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"1","supervisorVersion":"0.1.0","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive"]}}
+```
+
+| поле | значение |
+|---|---|
+| `protocolVersion` | строка `"1"`. Несовпадение → ошибка `-32001 PROTOCOL_VERSION_MISMATCH`, `data: {"supported":["1"]}`; после ответа супервизор закрывает канал (exit 3) |
+| `supervisorVersion` | семвер `rharness-supervisor` |
+| `encoding` | пока только `"json"` (АДР-003) |
+| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
+| `clientInfo` | имя и версия оболочки, только для лога |
+
+Повторный `initialize` на открытом канале допустим, ответ тот же (идемпотентен). `? решение дочери: повторный initialize идемпотентен — проще для переподключения в standalone`
+
+## 3. Методы сборки 1
+
+Общее: `params` — объект (может быть `{}`); `result` — объект (`{}`, если возвращать нечего); ошибки — раздел 6. Имена — как в задаче 1 ROADMAP; упоминания `sessions/*`, `harness/*` в `blocks.md` и АДР-003 — те же ресурсы.
+
+### accounts/* — аккаунты (учётные данные, которыми запускается харнес)
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `accounts/detect` | `{harness}` | `{accounts: AccountInfo[]}` — читает родной конфиг и env **сейчас**; пусто = «не залогинен → Войти» | `HARNESS_UNKNOWN` |
+| `accounts/list` | `{}` | `{accounts: AccountInfo[]}` — что супервизор знает сейчас (кэш; пусто, пока не вызван detect) | — |
+| `accounts/validate` | `{accountId}` | `{status, detail?, checkedAt}` — микрозапрос; обновляет кэш статусов | `ACCOUNT_NOT_FOUND`, `HARNESS_NOT_INSTALLED` |
+| `accounts/login` | `{harness}` | `{loginId}` — сразу; родной логин открывается в отдельном терминале. Окончание — уведомлением | `HARNESS_UNKNOWN`, `HARNESS_NOT_INSTALLED`, `SUPERVISOR_BUSY` |
+
+`AccountInfo`: `{id, harness, name, kind: "oauth"|"apiKey", source: "config"|"env", status: "valid"|"invalid"|"unknown", detail?}`. Секреты канал не пересекают никогда. Сборка 1 — один аккаунт на харнес: `oauth` из `~/.claude`, `apiKey` из `ANTHROPIC_API_KEY`.
+
+Уведомление `accounts/loginFinished`: `{"loginId","harness","outcome":"loggedIn"|"cancelled"|"failed","accountId?","detail?"}`.
+
+### harnesses/* — каталог и установка
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `harnesses/catalog` | `{}` | `{harnesses: [{name, title, version, sizeBytes?}]}` — статичный каталог с закреплённой версией; в сборке 1 только `claude` | — |
+| `harnesses/install` | `{harness}` | `{harness: HarnessStatus}` — **долгий запрос**: результат по окончании установки, прогресс — уведомлениями | `HARNESS_UNKNOWN`, `SUPERVISOR_BUSY`, `HARNESS_INSTALL_FAILED` |
+| `harnesses/status` | `{}` | `{harnesses: HarnessStatus[]}` | — |
+
+`HarnessStatus`: `{name, state: "notInstalled"|"installed"|"installedOutdated", installedVersion?, path?, capabilities: string[]}`.
+Уведомление `harnesses/installProgress`: `{"harness","phase":"download"|"verify"|"unpack"|"runtime","receivedBytes?","totalBytes?","message?"}` — `message` сырым текстом (сеть, зеркало, checksum).
+
+### env/detect — окружение
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `env/detect` | `{}` | `{tools: [{name, found, version?, path?, purpose, installHint?}]}` | — |
+
+`name`: git · docker · podman · node · npm · python · uv · dotnet · gh · bash · powershell. `purpose` — «что даёт» (3.2), `installHint` — команда установки (3.3); текст — на стороне супервизора.
+
+### session/* — сессии
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `session/start` | спека запуска (ниже) | `{sessionId, model, cwd, permissionMode, capabilities}` | `HARNESS_NOT_INSTALLED`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID`, `PROJECT_NOT_FOUND`, `HARNESS_START_FAILED`, `HANDSHAKE_TIMEOUT`, `NOT_SUPPORTED`, `SUPERVISOR_BUSY` |
+| `session/sendMessage` | `{sessionId, text}` | `{}` | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED` |
+| `session/interrupt` | `{sessionId}` | `{}` — эффект виден событием `turnEnd` с `stopReason: "interrupted"` | `SESSION_NOT_FOUND`, `NOT_SUPPORTED`, `PROCESS_DIED` |
+| `session/list` | `{}` | `{sessions: SessionInfo[]}` | — |
+| `session/close` | `{sessionId}` | `{}` — kill-tree; события `processState` и `sessionEnd` уходят **до** ответа, после него сессии в списке нет | `SESSION_NOT_FOUND` |
+
+Спека запуска = ряд чипов композера (features 10.1):
+
+```json
+{"harness":"claude","projectPath":"C:\\work\\app","accountId":"claude:oauth","model":"claude-sonnet-4-5","permissionMode":"default","prompt":"Привет"}
+```
+
+| поле | обязательно | значение |
+|---|---|---|
+| `harness` | да | имя из `harnesses/catalog` |
+| `projectPath` | да | абсолютный путь к папке проекта; становится cwd харнеса |
+| `accountId` | да | из `accounts/list`; статус `invalid` → `ACCOUNT_INVALID` |
+| `model` | нет | имя модели, как его понимает харнес; нет — дефолт харнеса |
+| `permissionMode` | нет | `default` · `acceptEdits` · `plan` · `bypassPermissions`; нет — `default` |
+| `prompt` | нет | первый ход; отправляется, когда харнес инициализирован |
+| `branch`, `worktree` | нет | развилка 8: в сборке 1 любое не-null значение → `NOT_SUPPORTED` |
+
+`? решение дочери: session/start` отвечает после init-сообщения харнеса (не сразу после spawn): модель, права и capabilities известны сразу, оболочке не нужен отдельный вид события «готово»; лимит ожидания — `HANDSHAKE_TIMEOUT` 20 с, после чего процесс убит.
+`? решение дочери: accountId` обязателен — чип «Аккаунт» всегда выбран (в сборке 1 выбор из одного), протокол не угадывает.
+
+`SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt}`; `waiting` = есть ожидающий апрув.
+
+### approval/respond — ответ на запрос прав
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `approval/respond` | `{approvalId, decision}` | `{}` | `APPROVAL_NOT_FOUND`, `APPROVAL_EXPIRED` |
+
+Разбор — раздел 5.
+
+## 4. Модель событий `session/event`
+
+Каждое событие — уведомление `session/event` с конвертом `{sessionId, seq, at, kind}` и **полезной нагрузкой плоско в том же объекте**. `? решение дочери: нагрузка плоско, без вложенного payload — ложится на полиморфный union source-gen JSON с дискриминатором kind`. Колонка **cap** — имя в `capabilities` сессии, без которого событие не приходит; «—» — всегда.
+
+| kind | поля | cap | смысл |
+|---|---|---|---|
+| `textDelta` | `text` | — | кусок ответа агента; супервизор может склеивать дельты до ~30 мс (АДР-003) |
+| `thinkingDelta` | `text` | `thinking` | кусок размышления; «свёрнуто/развёрнуто» — состояние оболочки, в протоколе его нет |
+| `thinkingEnd` | `durationMs` | `thinking` | размышление закончено («Размышление · 8 с») |
+| `toolStart` | `toolCallId, name, input` | — | вызов инструмента начался; `input` — JSON-объект аргументов |
+| `toolEnd` | `toolCallId, output, isError, durationMs, exitCode?, truncated?` | — | инструмент закончился; `output` — строка, `exitCode` — для команд |
+| `fileEdit` | `toolCallId, path, addLines, delLines, diff` | `fileEdit` | правка файла: unified diff строкой и счётчики ± (карточка «Изменения») |
+| `command` | `toolCallId, command, cwd?` | `command` | команда оболочки, которую выполняет харнес (нормализовано из Bash / shell / execute) |
+| `approval` | `approvalId, tool, input, description, status, decision?, reason?` | `approval` | запрос прав в транскрипте: `status: "pending"|"resolved"`; `reason` — `timeout`/`policy` |
+| `usage` | `inputTokens, outputTokens, cacheReadTokens?, cacheWriteTokens?, contextUsedTokens?, contextWindowTokens?` | `usage` | токены хода; ctx% = `contextUsedTokens / contextWindowTokens` |
+| `error` | `code?, message, recoverable, detail?` | — | ошибка харнеса/адаптера (лимит, API); `recoverable: false` → сессия закрывается |
+| `turnEnd` | `durationMs, stopReason` | — | конец хода (одно `sendMessage` → один ход); `stopReason`: `endTurn` · `maxTokens` · `interrupted` · `error` |
+| `processState` | `state: "running"|"exited", pid?, exitCode?, reason?, stderrTail?` | — | состояние процесса харнеса (карточка «Процесс»): жив / умер, код, хвост stderr |
+| `sessionEnd` | `reason: "closed"|"processExited"|"error"` | — | последнее событие сессии; после него событий нет |
+
+Правка файла и команда — **дополнительные** факты поверх `toolStart`/`toolEnd` того же `toolCallId` (Edit → `toolStart`, `fileEdit`, `toolEnd`; Bash → `toolStart`, `command`, `toolEnd`). Оболочка группирует шаги по `toolCallId` и рисует `fileEdit` как дифф, `command` как команду, остальное — как обычный инструмент. `? решение дочери: один toolCallId на все три вида, а не отдельные kind без toolStart/toolEnd — одна группа шагов и один тайминг`
+
+Примеры (конверт + нагрузка, по одному на kind):
+
+```json
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":12,"at":"2026-12-21T14:00:00.123Z","kind":"textDelta","text":"Привет, "}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":13,"at":"2026-12-21T14:00:00.456Z","kind":"thinkingDelta","text":"Сначала посмотрю на тесты…"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":14,"at":"2026-12-21T14:00:08.456Z","kind":"thinkingEnd","durationMs":8000}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":15,"at":"2026-12-21T14:00:08.500Z","kind":"toolStart","toolCallId":"tc_1","name":"Read","input":{"file_path":"C:\\work\\app\\Program.cs"}}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":16,"at":"2026-12-21T14:00:08.700Z","kind":"toolEnd","toolCallId":"tc_1","output":"…содержимое файла…","isError":false,"durationMs":200}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":17,"at":"2026-12-21T14:00:09.100Z","kind":"fileEdit","toolCallId":"tc_2","path":"src/App.cs","addLines":3,"delLines":1,"diff":"--- a/src/App.cs\n+++ b/src/App.cs\n@@ -10,1 +10,3 @@\n-old\n+new\n+more"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":18,"at":"2026-12-21T14:00:09.200Z","kind":"command","toolCallId":"tc_3","command":"dotnet test","cwd":"C:\\work\\app"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":19,"at":"2026-12-21T14:00:09.800Z","kind":"approval","approvalId":"a_01","tool":"Bash","input":{"command":"dotnet test"},"description":"Запустить команду: dotnet test","status":"pending"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":20,"at":"2026-12-21T14:00:31.000Z","kind":"approval","approvalId":"a_01","tool":"Bash","input":{"command":"dotnet test"},"description":"Запустить команду: dotnet test","status":"resolved","decision":"allow"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":21,"at":"2026-12-21T14:00:40.000Z","kind":"usage","inputTokens":1200,"outputTokens":340,"cacheReadTokens":18000,"cacheWriteTokens":0,"contextUsedTokens":19540,"contextWindowTokens":200000}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":22,"at":"2026-12-21T14:00:40.100Z","kind":"error","code":"rate_limit","message":"429 from API","recoverable":true}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":23,"at":"2026-12-21T14:00:40.200Z","kind":"turnEnd","durationMs":32000,"stopReason":"endTurn"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":24,"at":"2026-12-21T14:01:00.000Z","kind":"processState","state":"exited","exitCode":1,"reason":"crash","stderrTail":"…последние 4 КБ stderr…"}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":25,"at":"2026-12-21T14:01:00.000Z","kind":"sessionEnd","reason":"processExited"}}
+```
+
+Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `command` — адаптер Claude отдаёт всё; ACP-харнесы (сборка 2) могут не отдавать `usage` и `thinking` — оболочка не рисует то, чего нет в `capabilities`.
+`? решение дочери: toolEnd.output` режется супервизором на 1 МБ с `truncated: true` (полный результат — не в канале); `stderrTail` — последние 4 КБ.
+
+## 5. Апрувы
+
+Супервизор — инициатор. Когда харнес запрашивает права, `ApprovalBroker` (блок Sessions) отправляет оболочке **запрос** и одновременно ставит в транскрипт событие `approval` со `status: "pending"`.
+
+```json
+{"jsonrpc":"2.0","id":101,"method":"approval/request","params":{"approvalId":"a_01","sessionId":"s_7f3a","tool":"Bash","input":{"command":"dotnet test"},"description":"Запустить команду: dotnet test","timeoutMs":300000}}
+{"jsonrpc":"2.0","id":101,"result":null}
+{"jsonrpc":"2.0","id":4,"method":"approval/respond","params":{"approvalId":"a_01","decision":"allowForSession"}}
+{"jsonrpc":"2.0","id":4,"result":{}}
+{"jsonrpc":"2.0","method":"session/event","params":{"sessionId":"s_7f3a","seq":20,"at":"2026-12-21T14:00:31.000Z","kind":"approval","approvalId":"a_01","tool":"Bash","input":{"command":"dotnet test"},"description":"Запустить команду: dotnet test","status":"resolved","decision":"allowForSession"}}
+```
+
+| поле `approval/request` | значение |
+|---|---|
+| `approvalId` | ключ для `approval/respond` и для события `approval` в транскрипте |
+| `tool`, `input` | что харнес хочет вызвать: имя инструмента и его аргументы |
+| `description` | человекочитаемая строка, её собирает адаптер («Запустить команду: …», «Изменить файл: …») |
+| `timeoutMs` | сколько ждём ответа; по истечении — `deny` с `reason: "timeout"`. Дефолт 300000. `? решение дочери: 5 минут — человек может отойти; меньше — ложные отказы` |
+
+`decision`: `allow` · `deny` · `allowForSession` (в этой сессии этот инструмент больше не спрашиваем — супервизор помнит в памяти) · `allowAlways` (в сборке 1 действует как `allowForSession`: политика апрувов — развилка 7, сборка 2). `? решение дочери: allowAlways = allowForSession` в сборке 1, чтобы не делать хранилище политик.
+
+Оболочка отвечает на сам запрос `approval/request` сразу `result: null` — подтверждение «карточка показана» (гигиена JSON-RPC; супервизор содержание не читает). Решение идёт отдельным методом `approval/respond`, чтобы супервизор мог ответить ошибкой (`APPROVAL_EXPIRED` — оболочка показывает «просрочено → отказано»). `? решение дочери: respond — отдельный метод, а не результат запроса` — тогда решение можно послать позже и получить на него ошибку.
+
+Поздний `approval/respond` (после таймаута) → `APPROVAL_EXPIRED`, харнесу уже передано `deny`. Если харнес прервал ход сам (interrupt), ожидаемый апрув закрывается событием `approval` `status: "resolved", reason: "interrupted"` без `decision`; ответ на него → `APPROVAL_NOT_FOUND`.
+
+## 6. Ошибки
+
+Формат: `{"jsonrpc":"2.0","id":N,"error":{"code":-32003,"message":"harness not installed","data":{"harness":"codex"}}}`. `code` — число (требование JSON-RPC), `message` — короткая английская строка для логов (оболочка текст не показывает, а берёт свой по коду), `data` — объект с деталями или отсутствует. Ошибки инициализации (`-32700`, `-32600` без `id`) идут с `"id":null`.
+
+| code | имя | data | когда |
+|---|---|---|---|
+| -32700 | `PARSE_ERROR` | — | строка не JSON |
+| -32600 | `INVALID_REQUEST` | — | не объект (batch), нет `jsonrpc` |
+| -32601 | `METHOD_NOT_FOUND` | `{method}` | неизвестный метод |
+| -32602 | `INVALID_PARAMS` | `{field, reason}` | нет обязательного поля, неверный тип |
+| -32603 | `INTERNAL_ERROR` | `{detail?}` | всё, что не предусмотрено |
+| -32000 | `NOT_INITIALIZED` | — | запрос до `initialize` |
+| -32001 | `PROTOCOL_VERSION_MISMATCH` | `{supported: ["1"]}` | версия протокола не совпадает |
+| -32002 | `HARNESS_UNKNOWN` | `{harness}` | имени нет в каталоге |
+| -32003 | `HARNESS_NOT_INSTALLED` | `{harness}` | харнес не установлен |
+| -32004 | `HARNESS_INSTALL_FAILED` | `{harness, phase, detail}` | установка упала; `detail` — сырой текст (сеть, checksum) |
+| -32005 | `HARNESS_START_FAILED` | `{exitCode?, stderrTail}` | процесс харнеса умер до init |
+| -32006 | `HANDSHAKE_TIMEOUT` | `{timeoutMs, stderrTail}` | init не пришёл за отведённое время |
+| -32007 | `ACCOUNT_NOT_FOUND` | `{accountId}` | — |
+| -32008 | `ACCOUNT_INVALID` | `{accountId, status, detail?}` | статус не `valid` |
+| -32009 | `PROJECT_NOT_FOUND` | `{projectPath}` | папки нет или это не папка |
+| -32010 | `SESSION_NOT_FOUND` | `{sessionId}` | — |
+| -32011 | `SESSION_BUSY` | `{sessionId}` | ход уже идёт, очередь промптов — не в сборке 1 |
+| -32012 | `APPROVAL_NOT_FOUND` | `{approvalId}` | — |
+| -32013 | `APPROVAL_EXPIRED` | `{approvalId, decision: "deny"}` | ответ пришёл после таймаута |
+| -32014 | `NOT_SUPPORTED` | `{feature}` | харнес/сборка этого не умеет (`branch`, `worktree`, `interrupt` без cap) |
+| -32015 | `SUPERVISOR_BUSY` | `{operation}` | одна установка / один логин одновременно |
+| -32016 | `PROCESS_DIED` | `{sessionId, exitCode?, stderrTail?}` | метод вызван на сессии в состоянии `exited` |
+
+Диапазон `-32000…-32099` — определённые реализацией коды JSON-RPC; новые добавляются в конец, номера занятые не переиспользуются.
+
+## 7. Типы C# для `Rharness.Protocol`
+
+Сборка `Protocol` ни от кого не зависит (АДР-004). Все типы — `sealed record` в namespace `Rharness.Protocol`, перечисления — `enum`, JSON — source-gen (`JsonSerializerContext`), имена полей camelCase. Один тип на DTO или событие; реализация задачи 1 идёт по списку.
+
+| группа | типы |
+|---|---|
+| Конверт | `RpcMessage` (`Jsonrpc`, `Id: long?`, `Method`, `Params: JsonElement?`, `Result: JsonElement?`, `Error: RpcError?`) — один record на все четыре вида объекта; `RpcError(Code, Message, Data: JsonElement?)`; `enum RpcErrorCode` с числовыми значениями из раздела 6 |
+| Константы | `ProtocolInfo.Version = "1"`, `static class Methods` (константы имён), `static class Kinds` (значения `kind`) |
+| initialize | `InitializeParams(ProtocolVersion, ClientInfo)`, `ClientInfo(Name, Version)`, `InitializeResult(ProtocolVersion, SupervisorVersion, Encoding, Capabilities)` |
+| accounts | `AccountsDetectParams(Harness)`, `AccountsListParams`, `AccountsValidateParams(AccountId)`, `AccountsValidateResult(Status, Detail?, CheckedAt)`, `AccountsLoginParams(Harness)`, `AccountsLoginResult(LoginId)`, `AccountsResult(Accounts)`, `AccountInfo(Id, Harness, Name, Kind, Source, Status, Detail?)`, `LoginFinishedNotification(LoginId, Harness, Outcome, AccountId?, Detail?)`; `enum AccountKind { OAuth, ApiKey }`, `enum AccountSource { Config, Env }`, `enum AccountStatus { Unknown, Valid, Invalid }`, `enum LoginOutcome { LoggedIn, Cancelled, Failed }` |
+| harnesses | `HarnessesCatalogResult(Harnesses)`, `CatalogEntry(Name, Title, Version, SizeBytes?)`, `HarnessesStatusResult(Harnesses)`, `HarnessStatus(Name, State, InstalledVersion?, Path?, Capabilities)`, `HarnessesInstallParams(Harness)`, `HarnessesInstallResult(Harness)`, `InstallProgressNotification(Harness, Phase, ReceivedBytes?, TotalBytes?, Message?)`; `enum HarnessState { NotInstalled, Installed, InstalledOutdated }`, `enum InstallPhase { Download, Verify, Unpack, Runtime }` |
+| env | `EnvDetectResult(Tools)`, `EnvTool(Name, Found, Version?, Path?, Purpose, InstallHint?)` |
+| session | `SessionStartParams(Harness, ProjectPath, AccountId, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
+| approval | `ApprovalRequestParams(ApprovalId, SessionId, Tool, Input: JsonElement?, Description, TimeoutMs)`, `ApprovalRespondParams(ApprovalId, Decision)`; `enum ApprovalDecision { Allow, Deny, AllowForSession, AllowAlways }`, `enum ApprovalStatus { Pending, Resolved }` |
+| события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }` |
+
+События сериализуются как union: `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` на `SessionEvent`, `[JsonDerivedType(typeof(TextDeltaEvent), "textDelta")]` на каждом наследнике. `SessionEvent` в `RpcMessage.Params` читается как `SessionEvent` (базовый тип) — source-gen сам подставит наследника по `kind`.
+
+## 8. Соответствие Claude Code stream-json (АДР-001)
+
+Только соответствие, детали адаптера — задача 4. Спека запуска: `claude --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio [--model M] [--permission-mode P]`, cwd = `projectPath`, env = база + аккаунт (материализация) + `DISABLE_AUTOUPDATER=1`.
+
+| Claude Code (stdout) | наш канал |
+|---|---|
+| `{"type":"system","subtype":"init", model, permissionMode, tools, slash_commands…}` | результат `session/start` (`model`, `permissionMode`, `cwd`, `capabilities`) |
+| `assistant`-сообщение, блоки `text` (стриминг) | `textDelta` |
+| `assistant`, блоки `thinking` | `thinkingDelta`, по `content_block_stop` → `thinkingEnd` |
+| `assistant`, `tool_use` | `toolStart`; для `Bash` → + `command`; для `Edit`/`Write` — супервизор считает дифф → + `fileEdit` |
+| `user`, `tool_result` | `toolEnd` (`isError`, `durationMs` по нашему таймингу, `exitCode` для команд) |
+| `result` (конец хода; `duration_ms`, `stop_reason`, `usage`, `modelUsage`) | `turnEnd` + `usage` (окно контекста — из init/модели) |
+| control_request `can_use_tool` (`request_id`, `tool_name`, `input`) | `approval/request` → `approval/respond`; `allow*` → control_response `behavior: "allow"`, `deny` → `"deny"`; таймаут → `deny` |
+| control_request `interrupt` | `session/interrupt` → `turnEnd` `stopReason: "interrupted"` |
+| процесс умер, stderr | `processState` (`exited`, `exitCode`, `stderrTail`) + `sessionEnd` |
+
+Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`. Дрейф флагов между версиями — проба при старте (АДР-001).
+
+## 9. За горизонтом
+
+Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
