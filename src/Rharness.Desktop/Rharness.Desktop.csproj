@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rharness</AssemblyName>
+    <RootNamespace>Rharness.Desktop</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Diagnostics" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rharness.Presentation\Rharness.Presentation.csproj" />
+    <ProjectReference Include="..\Rharness.Client\Rharness.Client.csproj" />
+    <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>

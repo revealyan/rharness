@@ -6,6 +6,7 @@
     <Project Path="src/Rharness.Client/Rharness.Client.csproj" />
     <Project Path="src/Rharness.Presentation/Rharness.Presentation.csproj" />
     <Project Path="src/Rharness.Supervisor/Rharness.Supervisor.csproj" />
+    <Project Path="src/Rharness.Desktop/Rharness.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Rharness.Supervisor.Tests/Rharness.Supervisor.Tests.csproj" />

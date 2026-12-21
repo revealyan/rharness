@@ -7,6 +7,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Оболочка: Avalonia 11 — последняя стабильная линейка 11.x (в 12.x нет Avalonia.Diagnostics: встроен в ядро) -->
+    <PackageVersion Include="Avalonia" Version="11.3.24" />
+    <PackageVersion Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+    <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.24" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Тесты: xunit v3 (стабильный GA), runner встроен в xunit.v3.mtp-v2 -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
