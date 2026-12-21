@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rharness.Client\Rharness.Client.csproj" />
+    <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>

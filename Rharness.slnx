@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rharness.Protocol/Rharness.Protocol.csproj" />
+    <Project Path="src/Rharness.Adapters/Rharness.Adapters.csproj" />
+    <Project Path="src/Rharness.Adapters.Claude/Rharness.Adapters.Claude.csproj" />
+    <Project Path="src/Rharness.Client/Rharness.Client.csproj" />
+    <Project Path="src/Rharness.Presentation/Rharness.Presentation.csproj" />
+  </Folder>
+</Solution>
