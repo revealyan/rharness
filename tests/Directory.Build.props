@@ -1,0 +1,15 @@
+<Project>
+
+  <Import Project="../Directory.Build.props" />
+
+  <!-- Общие настройки тест-проектов. xunit v3 работает через Microsoft.Testing.Platform;
+       режим dotnet test включается в global.json (раздел test.runner), см. CLAUDE.md. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
