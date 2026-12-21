@@ -1,0 +1,35 @@
+namespace Rharness.Protocol;
+
+/// <summary>
+/// Коды ошибок JSON-RPC 2.0 канала (docs/protocol.md, раздел 6). На проводе <c>code</c> — число,
+/// поэтому <see cref="RpcError.Code"/> — int, а enum называет известные значения для фабрик.
+/// Новые коды добавляются в конец; занятые номера не переиспользуются.
+/// </summary>
+public enum RpcErrorCode
+{
+    // Стандартные JSON-RPC 2.0
+    ParseError = -32700,
+    InvalidRequest = -32600,
+    MethodNotFound = -32601,
+    InvalidParams = -32602,
+    InternalServerError = -32603,
+
+    // Определённые реализацией (диапазон -32000…-32099)
+    NotInitialized = -32000,
+    ProtocolVersionMismatch = -32001,
+    HarnessUnknown = -32002,
+    HarnessNotInstalled = -32003,
+    HarnessInstallFailed = -32004,
+    HarnessStartFailed = -32005,
+    HandshakeTimeout = -32006,
+    AccountNotFound = -32007,
+    AccountInvalid = -32008,
+    ProjectNotFound = -32009,
+    SessionNotFound = -32010,
+    SessionBusy = -32011,
+    ApprovalNotFound = -32012,
+    ApprovalExpired = -32013,
+    NotSupported = -32014,
+    SupervisorBusy = -32015,
+    ProcessDied = -32016,
+}

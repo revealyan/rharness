@@ -1,0 +1,38 @@
+namespace Rharness.Protocol;
+
+/// <summary>
+/// Имена методов и уведомлений канала (docs/protocol.md, раздел 3). camelCase, как в спецификации:
+/// метод — <c>ресурс/действие</c>. Инициатор запросов — раздел 1; уведомления (<c>*Finished</c>, <c>*Progress</c>, <c>session/event</c>) идут только от супервизора.
+/// </summary>
+public static class Methods
+{
+    public const string Initialize = "initialize";
+
+    // accounts/* — аккаунты (учётные данные, которыми запускается харнес)
+    public const string AccountsDetect = "accounts/detect";
+    public const string AccountsList = "accounts/list";
+    public const string AccountsValidate = "accounts/validate";
+    public const string AccountsLogin = "accounts/login";
+    public const string AccountsLoginFinished = "accounts/loginFinished";
+
+    // harnesses/* — каталог и установка
+    public const string HarnessesCatalog = "harnesses/catalog";
+    public const string HarnessesInstall = "harnesses/install";
+    public const string HarnessesStatus = "harnesses/status";
+    public const string HarnessesInstallProgress = "harnesses/installProgress";
+
+    // env/*
+    public const string EnvDetect = "env/detect";
+
+    // session/*
+    public const string SessionStart = "session/start";
+    public const string SessionSendMessage = "session/sendMessage";
+    public const string SessionInterrupt = "session/interrupt";
+    public const string SessionList = "session/list";
+    public const string SessionClose = "session/close";
+    public const string SessionEvent = "session/event";
+
+    // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
+    public const string ApprovalRequest = "approval/request";
+    public const string ApprovalRespond = "approval/respond";
+}
