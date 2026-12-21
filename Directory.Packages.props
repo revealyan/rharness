@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- Централизованные версии пакетов (CPM). Оба флага: на SDK 10.0.3xx один ManagePackageVersionsCentrally даёт NU1015. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <ManagePackageReferencesCentrally>true</ManagePackageReferencesCentrally>
+  </PropertyGroup>
+
+</Project>
