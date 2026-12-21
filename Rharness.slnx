@@ -9,6 +9,12 @@
     <Project Path="src/Rharness.Desktop/Rharness.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Rharness.Protocol.Tests/Rharness.Protocol.Tests.csproj" />
+    <Project Path="tests/Rharness.Adapters.Tests/Rharness.Adapters.Tests.csproj" />
+    <Project Path="tests/Rharness.Adapters.Claude.Tests/Rharness.Adapters.Claude.Tests.csproj" />
+    <Project Path="tests/Rharness.Client.Tests/Rharness.Client.Tests.csproj" />
+    <Project Path="tests/Rharness.Presentation.Tests/Rharness.Presentation.Tests.csproj" />
     <Project Path="tests/Rharness.Supervisor.Tests/Rharness.Supervisor.Tests.csproj" />
+    <Project Path="tests/Rharness.Desktop.Tests/Rharness.Desktop.Tests.csproj" />
   </Folder>
 </Solution>
