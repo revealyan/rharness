@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <!-- Ссылаемся на все сборки, чтобы их DLL лежали рядом с тестом и их можно было загрузить по имени. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rharness.Protocol\Rharness.Protocol.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Adapters\Rharness.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Adapters.Claude\Rharness.Adapters.Claude.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Supervisor\Rharness.Supervisor.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Client\Rharness.Client.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Presentation\Rharness.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Desktop\Rharness.Desktop.csproj" />
+  </ItemGroup>
+
+</Project>

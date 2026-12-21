@@ -20,6 +20,7 @@
     <!-- Тесты: xunit v3 (стабильный GA), runner встроен в xunit.v3.mtp-v2 -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
   </ItemGroup>
 
 </Project>

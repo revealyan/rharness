@@ -16,5 +16,6 @@
     <Project Path="tests/Rharness.Presentation.Tests/Rharness.Presentation.Tests.csproj" />
     <Project Path="tests/Rharness.Supervisor.Tests/Rharness.Supervisor.Tests.csproj" />
     <Project Path="tests/Rharness.Desktop.Tests/Rharness.Desktop.Tests.csproj" />
+    <Project Path="tests/Rharness.ArchTests/Rharness.ArchTests.csproj" />
   </Folder>
 </Solution>
