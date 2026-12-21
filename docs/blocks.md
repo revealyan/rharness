@@ -62,7 +62,7 @@
 | `ApprovalBroker` | запрос прав от адаптера → запрос в UI → ответ обратно; таймаут |
 
 ### 5. Channel — хост `child` (АДР-002/003)
-JSON-RPC по stdio; метод `accounts/*`, `harnesses/*`, `sessions/*`.
+JSON-RPC по stdio; метод `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/*` (имена — по `docs/protocol.md`).
 
 ## Зеркало в UI
 
