@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rharness — флоу пользователя</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#182237;--line:#22304a;--line2:#2b3b58;--text:#e6edf7;--muted:#8b9bb4;
+  --blue:#4ea1ff;--teal:#3dd6b0;--orange:#ff9f43;--red:#ff5c7a;--purple:#a78bfa;--grey:#9aa7bb;--yellow:#f5d90a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 600px at 15% -10%,#16243c 0%,var(--bg) 60%);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1380px;margin:0 auto;padding:0 20px 40px}
+h1{font-size:28px;margin:8px 0 4px}
+h1 .r{color:var(--blue)}
+.lead{color:var(--muted);margin:0 0 12px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:22px 0 12px;border-bottom:1px solid var(--line)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.btn{background:#1f2d47;color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:8px 14px;cursor:pointer;font:inherit;transition:.2s}
+.btn:hover{border-color:var(--blue)}
+.btn.play{border-color:var(--teal);color:var(--teal)}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}}
+
+/* ===== навигатор флоу ===== */
+.flows{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;overflow:hidden;position:sticky;top:12px}
+.flow{border-bottom:1px solid var(--line)}
+.flow:last-child{border-bottom:0}
+.flow>.h{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;font-weight:600;font-size:13.5px}
+.flow>.h:hover{background:#1b2740}
+.flow>.h .n{width:22px;height:22px;border-radius:7px;background:#22304a;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.flow.cur>.h .n{background:var(--blue);color:#fff}
+.steps{display:none;padding:2px 0 8px}
+.flow.cur .steps{display:block}
+.step{display:grid;grid-template-columns:34px 1fr;gap:8px;padding:6px 12px 6px 10px;font-size:12.5px;cursor:pointer;border-left:2px solid transparent}
+.step:hover{background:#1b2740}
+.step.cur{background:rgba(78,161,255,.1);border-left-color:var(--blue)}
+.step .id{color:var(--muted);font-variant-numeric:tabular-nums}
+.step.cur .id{color:var(--blue)}
+.step .t{color:var(--muted)}
+.step.cur .t{color:var(--text)}
+
+/* ===== сцена ===== */
+.stage{display:grid;gap:12px}
+.cap{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:13px;min-height:78px}
+.cap b{display:block;font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.cap .sees b{color:var(--blue)}.cap .does b{color:var(--teal)}.cap .sys b{color:var(--orange)}
+.cap>*{animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pager .pos{color:var(--muted);font-size:12.5px}
+
+/* ===== окно приложения ===== */
+.mock{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px -30px #000}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0f1624;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+.bar i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.bar i:nth-child(1){background:#ff5f57}.bar i:nth-child(2){background:#febc2e}.bar i:nth-child(3){background:#28c840}
+.bar .title{margin-left:6px}
+.body{position:relative;display:grid;grid-template-columns:190px minmax(0,1fr);min-height:480px}
+.sb{border-right:1px solid var(--line);padding:10px 8px;font-size:12.5px;background:#111a2b}
+.sb h4{margin:6px 6px 4px;font-size:10.5px;letter-spacing:.6px;color:var(--muted);font-weight:600;text-transform:uppercase}
+.it{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:8px;margin:2px 0}
+.it:hover{background:#1b2740}
+.it.on{background:#1f2d47}
+.it .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.it small{margin-left:auto;color:var(--muted);font-size:11px}
+.attn{display:flex;align-items:center;gap:7px;margin:8px 6px;padding:6px 8px;border-radius:8px;background:rgba(255,159,67,.1);border:1px solid var(--orange);color:var(--orange);font-size:12px;font-weight:600}
+.main{position:relative;min-width:0}
+.scr{display:none;min-height:480px;animation:fade .4s ease}
+.scr.on{display:block}
+#scr-session.on{display:grid;grid-template-columns:minmax(0,1fr) 170px}
+
+/* домашний экран */
+.home{padding:16px}
+.home h3{margin:0 0 10px;font-size:15px}
+.now{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.card{background:#0e1420;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:12.5px}
+.card b{display:block;margin-bottom:3px}
+.card.warn{border-color:var(--orange)}
+.card .m{color:var(--muted);font-size:12px}
+.big{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--blue);color:var(--text);background:#1f2d47;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+.big:hover{box-shadow:0 0 0 2px rgba(78,161,255,.3)}
+.projects{display:grid;gap:6px}
+.proj{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#0e1420;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.proj:hover{border-color:var(--line2)}
+.proj .m{color:var(--muted);font-size:12px}
+.pb{border:1px solid var(--line2);background:#1f2d47;color:var(--text);border-radius:7px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.pb.ok{border-color:var(--teal);color:var(--teal)}
+.pb.no{border-color:var(--red);color:#ffd5dd}
+.pb.warn{border-color:var(--orange);color:var(--orange)}
+.chip{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.chip.run{border-color:var(--blue);color:var(--blue)}
+.chip.wait{border-color:var(--orange);color:var(--orange)}
+.chip.done{border-color:var(--teal);color:var(--teal)}
+.chip.err{border-color:var(--red);color:var(--red)}
+.chip.rev{border-color:var(--purple);color:var(--purple)}
+
+/* сессия */
+.tr{padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:13px;min-width:0}
+.msg{max-width:88%;padding:9px 12px;border-radius:12px;line-height:1.45}
+.msg.user{align-self:flex-end;background:#22365a;border:1px solid #2f4a78}
+.msg.ai{align-self:flex-start;background:#182237;border:1px solid var(--line2)}
+.msg.ai .cur{display:inline-block;width:7px;height:14px;background:var(--teal);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{to{opacity:0}}
+.think{align-self:flex-start;max-width:88%;color:var(--muted);font-size:12px;border-left:2px solid var(--purple);padding:2px 10px}
+.tool{align-self:flex-start;max-width:88%;background:#141c2c;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#c9d5e8}
+.tool .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tool .hd b{color:var(--purple);font-weight:600}
+.tool .res{margin-top:6px;color:var(--muted);border-top:1px dashed var(--line);padding-top:5px}
+.appr{background:rgba(255,159,67,.08);border:1px solid var(--orange);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.appr .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.appr.ok{border-color:var(--teal);background:rgba(61,214,176,.06)}
+.appr code,.summ code{background:#0e1420;padding:2px 6px;border-radius:5px;font-size:12px}
+.summ{background:#0e1420;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.summ .m{color:var(--muted)}
+.diff{background:#0e1420;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.55}
+.diff .add{color:var(--green, #4ade80)}.diff .del{color:var(--red)}.diff .hd{color:var(--muted);margin-bottom:4px}
+.final{background:rgba(167,139,250,.08);border:1px solid var(--purple);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.final .row{display:flex;gap:8px;margin-top:7px;flex-wrap:wrap}
+.err{background:rgba(255,92,122,.08);border:1px solid var(--red);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.err .row{display:flex;gap:8px;margin-top:7px}
+.inp{margin-top:auto;border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font-size:13px;color:var(--muted);background:#0e1420}
+.inp .hint{display:flex;justify-content:space-between;margin-top:6px;font-size:11px}
+.info{border-left:1px solid var(--line);padding:12px 10px;font-size:12px;background:#111a2b}
+.info h4{margin:0 0 8px;font-size:10.5px;letter-spacing:.6px;color:var(--muted);font-weight:600;text-transform:uppercase}
+.kv{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.kv span{color:var(--muted)}.kv b{font-weight:600;text-align:right}
+.ctx{height:6px;background:#0e1420;border-radius:99px;overflow:hidden;margin:5px 0}
+.ctx i{display:block;height:100%;width:42%;background:linear-gradient(90deg,var(--teal),var(--yellow))}
+.ctx.hot i{width:74%;background:linear-gradient(90deg,var(--teal),var(--yellow),var(--orange))}
+.hintbox{margin-top:8px;font-size:11.5px;color:var(--orange);background:rgba(255,159,67,.08);border:1px dashed var(--orange);border-radius:8px;padding:6px 8px}
+
+/* обзор, ревью, настройки */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.pane{padding:14px}
+.pane h3{margin:0 0 10px;font-size:15px}
+.pane .tools{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.rv{display:grid;grid-template-columns:170px minmax(0,1fr) 200px;min-height:480px}
+.rv>div{padding:12px;border-right:1px solid var(--line);min-width:0}
+.rv>div:last-child{border-right:0}
+.rv h5{margin:0 0 8px;font-size:10.5px;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+.file{display:block;padding:6px 8px;border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;margin-bottom:4px;color:#c9d5e8}
+.file.on{background:#1f2d47;border-left:2px solid var(--blue)}
+.file .s{float:right;color:var(--muted)}
+.route{font-size:12.5px;line-height:1.6}
+.route ol{margin:4px 0 10px;padding-left:18px}
+.route code{background:#0e1420;padding:1px 5px;border-radius:4px;font-size:11.5px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.tabs span{border:1px solid var(--line2);border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--muted)}
+.tabs span.on{border-color:var(--blue);color:var(--text);background:#1f2d47}
+.rowc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* оверлеи-диалоги */
+.ov{display:none;position:absolute;inset:0;background:rgba(5,8,14,.62);z-index:3}
+.ov.on{display:flex;align-items:center;justify-content:center;animation:fade .3s ease}
+.dlg{width:min(520px,92%);background:#141c2c;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;font-size:13px;box-shadow:0 20px 50px -20px #000}
+.dlg h3{margin:0 0 10px;font-size:15px}
+.dlg.wide{width:min(640px,94%)}
+.frow{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:7px 0}
+.frow label{color:var(--muted)}
+.sel{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;background:#0e1420;display:flex;justify-content:space-between;gap:8px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg span{border:1px solid var(--line2);border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--muted)}
+.seg span.on{border-color:var(--blue);color:var(--text);background:#1f2d47}
+.ta{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:#0e1420;color:var(--text);min-height:54px;font-size:12.5px}
+.ta .m{color:var(--muted)}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;cursor:pointer}
+.opt:hover{border-color:var(--blue)}
+.opt b{display:block}.opt span{color:var(--muted);font-size:12px}
+.opt.danger{border-color:var(--red)}
+.summ2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.summ2 div{background:#0e1420;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.summ2 b{display:block;color:var(--text);font-size:15px}
+.toastbox{position:absolute;top:12px;right:14px;z-index:4;pointer-events:none}
+.toast{display:none;align-items:center;gap:8px;background:#1a2236;border:1px solid var(--orange);color:var(--text);border-radius:10px;padding:8px 12px;font-size:12.5px;box-shadow:0 10px 30px -10px #000}
+.toast.on{display:inline-flex;animation:toast .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes toast{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* подсветка и пошаговое появление */
+.hl{outline:2px solid var(--yellow)!important;outline-offset:3px;border-radius:8px;animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{outline-color:var(--yellow)}50%{outline-color:rgba(245,217,10,.25)}}
+[data-at]{display:none}
+[data-at].vis{display:block;animation:fade .45s ease}
+.footer{color:var(--muted);font-size:12.5px;padding:24px 20px 40px;max-width:1380px;margin:0 auto;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1><span class="r">r</span>harness — флоу пользователя</h1>
+    <div class="lead">Слева — дни жизни по шагам, справа — что видит пользователь. Жёлтая рамка — что изменилось на шаге. Текст флоу — <code>docs/flow.md</code>.</div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>видит</span><span><i style="background:var(--teal)"></i>делает</span><span><i style="background:var(--orange)"></i>система</span><span><i style="background:var(--yellow);border-radius:2px"></i>изменилось</span></div>
+  </div>
+  <div class="pager"><button class="btn" id="prev">‹ назад</button><button class="btn play" id="play">▶ играть</button><button class="btn" id="next">вперёд ›</button><span class="pos" id="pos"></span></div>
+</header>
+<div class="layout">
+<aside class="flows" id="flows"></aside>
+<div class="stage">
+<div class="cap" id="cap"></div>
+<div class="mock"><div class="bar"><i></i><i></i><i></i><span class="title">rharness</span><span style="margin-left:auto" id="winstate"></span></div>
+<div class="body">
+  <div class="sb">
+    <h4>Проекты</h4>
+    <div class="it"><span class="dot" style="background:var(--teal)"></span>rshop</div>
+    <div class="it"><span class="dot" style="background:var(--grey)"></span>rharness</div>
+    <div class="it"><span class="dot" style="background:var(--grey)"></span>sadie-ai</div>
+    <h4>Сессии</h4>
+    <div id="sb-sessions">
+      <div class="it on"><span class="dot" style="background:var(--blue)"></span>refactor checkout <small><span class="chip run">работает</span></small></div>
+      <div class="it"><span class="dot" style="background:var(--orange)"></span>дизайн-цикл <small><span class="chip wait">ждёт</span></small></div>
+      <div class="it"><span class="dot" style="background:var(--teal)"></span>мутации <small><span class="chip done">готово</span></small></div>
+    </div>
+    <div class="attn" id="attn">⚠ внимание: 1</div>
+    <div class="it" style="color:var(--muted)">+ новая сессия &nbsp;<span class="chip">Ctrl+N</span></div>
+    <div class="it" style="color:var(--muted)">обзор всех &nbsp;<span class="chip">Ctrl+B</span></div>
+  </div>
+  <div class="main">
+<!-- ===== ДОМ ===== -->
+<div class="scr" id="scr-home"><div class="home">
+  <h3>Сейчас</h3>
+  <div class="now" id="home-now">
+    <div class="card"><b>Активных сессий нет</b><span class="m">child-режим: после перезапуска — пусто</span></div>
+    <div class="card warn"><b>Вчера: 3 сессии</b><span class="m">1 не закрыта — ждёт ревью</span> <span class="chip rev">ревью</span></div>
+    <div class="card"><b>Нужно внимание</b><span class="m" style="font-size:15px;color:var(--text)">0</span></div>
+  </div>
+  <h3>Недавние проекты</h3>
+  <div class="projects" id="home-projects">
+    <div class="proj"><div><b>rshop</b><div class="m">последняя: refactor checkout · вчера · <span class="chip rev">ждёт ревью</span></div></div><div><button class="pb" id="btn-resume">Продолжить</button> <button class="pb" id="btn-review">Ревью</button></div></div>
+    <div class="proj"><div><b>rharness</b><div class="m">последняя: дизайн-цикл · сегодня · <span class="chip done">готова</span></div></div><div><button class="pb">Продолжить</button></div></div>
+    <div class="proj"><div><b>sadie-ai</b><div class="m">последняя: мутации · 2 дня назад</div></div><div><button class="pb">Продолжить</button></div></div>
+  </div>
+  <div style="margin-top:14px;display:flex;gap:8px;align-items:center"><button class="big" id="btn-new">+ Новая сессия</button><button class="pb" id="btn-history">История</button><span class="chip">Ctrl+N</span></div>
+</div></div>
+
+<!-- ===== СЕССИЯ ===== -->
+<div class="scr" id="scr-session">
+  <div class="tr" id="tr">
+    <div class="msg user">Проверь чистую архитектуру rshop — только Adapter-проекты касаются Microsoft.Agents.*</div>
+    <div class="think">💭 думает: сначала карта слоёв, потом grep-утечки, потом арх-тесты… ▸</div>
+    <div class="msg ai">Запускаю аудит. Нашёл две утечки: <span style="color:var(--purple)">Microsoft.Agents.*</span> в Domain и <span style="color:var(--red)">DateTime.Now</span> в Engine. Прогоняю арх-тесты, чтобы подтвердить…<span class="cur"></span></div>
+    <div class="tool"><div class="hd">▸ <b>Bash</b> dotnet test --filter Arch <span style="color:var(--muted)">2.1 c</span> <span style="color:var(--teal)">✓ 48 passed · 2 failed</span></div><div class="res">FAIL Rshop.Domain → Microsoft.Agents.Core<br>FAIL Rshop.Engine → System.DateTime.Now</div></div>
+    <div class="appr" data-at="2.2" id="appr">⚠ Claude Code хочет выполнить <code>git checkout -b fix/arch-leaks</code><div class="row"><button class="pb ok">Разрешить</button><button class="pb no">Запретить</button><button class="pb">На сессию</button><button class="pb">Всегда для git</button></div></div>
+    <div class="appr" data-at="4.1" id="appr2">⚠ Claude Code хочет выполнить <code>dotnet stryker --project SadieAi</code><span class="m" style="color:var(--muted)"> · займёт 10+ мин</span><div class="row"><button class="pb ok">Разрешить</button><button class="pb no">Запретить</button><button class="pb">На сессию</button></div></div>
+    <div class="summ" data-at="2.3" id="summary"><span class="m">Ход:</span> 2:14 · 18.2k токенов · $0.12 · <span>изменено 3 файла</span> <button class="pb">дифф</button></div>
+    <div class="diff" data-at="2.3" id="diff"><div class="hd">src/Rshop.Domain/Order.cs · по машине супервизора</div><span class="del">- using Microsoft.Agents.Core;</span><br><span class="add">+ using Rshop.Domain.Abstractions;</span><br><span class="add">+ public sealed class Order : IAggregateRoot</span></div>
+    <div class="final" data-at="5.1" id="final"><b>Итог стори</b> · изменено 3 файла · 2 коммита · разбор написан<div class="row"><button class="pb ok">Ревью</button><button class="pb">Читать разбор</button><span class="chip">принять → закрыть</span></div></div>
+    <div class="err" data-at="7.2" id="err"><b>Claude Code упал:</b> лимит запросов (429) · сессия сохранена, resume возможен<div class="row"><button class="pb ok">Перезапустить</button><button class="pb">Resume</button><button class="pb">Подробнее</button></div></div>
+    <div class="inp">Введите сообщение…<div class="hint"><span>Enter — отправить · Esc — прервать · ↑ — история</span><span>glm-5.4</span></div></div>
+  </div>
+  <div class="info"><h4>Сессия</h4>
+    <div class="kv"><span>Харнес</span><b>Claude Code</b></div>
+    <div class="kv"><span>Модель</span><b>glm-5.4</b></div>
+    <div class="kv"><span>Пресет</span><b style="color:var(--orange)">GLM-прокси</b></div>
+    <div class="kv"><span>Права</span><b>спрашивать</b></div>
+    <div style="margin-top:10px">Контекст <b id="ctxv">42%</b><div class="ctx" id="ctx"><i></i></div></div>
+    <div class="hintbox" data-at="2.4" id="ctxhint">ctx ≥ 70% — пора <b>/compact</b> или «закрыть сторю → новая» (правило 5)</div>
+    <div class="kv" style="margin-top:8px"><span>Токены</span><b>18.2k</b></div>
+    <div class="kv"><span>Стоимость</span><b>$0.12</b></div>
+  </div>
+</div>
+
+<!-- ===== ОБЗОР ===== -->
+<div class="scr" id="scr-overview"><div class="pane"><h3>Обзор · все сессии</h3>
+  <div class="tools"><button class="pb">Прервать все</button><button class="pb">Закрыть завершённые</button><span class="chip">Ctrl+1…9 — переключение</span><span class="chip">ждущие сверху</span></div>
+  <table class="tbl" id="ov-table"><thead><tr><th>Проект</th><th>Сессия</th><th>Харнес</th><th>Статус</th><th>Время</th><th>Токены</th><th>$</th><th>Последний ход</th></tr></thead>
+  <tbody>
+    <tr><td>rharness</td><td>дизайн-цикл</td><td>Codex</td><td><span class="chip wait">ждёт апрув</span></td><td>12:03</td><td class="num">41k</td><td class="num">0.38</td><td style="color:var(--orange)">applyPatch → Program.cs</td></tr>
+    <tr><td>rshop</td><td>refactor checkout</td><td>Claude Code</td><td><span class="chip run">работает</span></td><td>4:12</td><td class="num">18.2k</td><td class="num">0.12</td><td style="color:var(--muted)">Bash: dotnet test</td></tr>
+    <tr><td>rshop</td><td>arch-аудит</td><td>OpenCode <small style="color:var(--purple)">ACP</small></td><td><span class="chip done">готово</span></td><td>2:55</td><td class="num">7.4k</td><td class="num">0.05</td><td style="color:var(--muted)">итог: 2 файла</td></tr>
+    <tr><td>sadie-ai</td><td>мутации</td><td>Claude Code</td><td><span class="chip rev">ждёт ревью</span></td><td>31:40</td><td class="num">96k</td><td class="num">0.71</td><td style="color:var(--muted)">разбор написан</td></tr>
+  </tbody></table>
+</div></div>
+
+<!-- ===== РЕВЬЮ ===== -->
+<div class="scr" id="scr-review"><div class="rv">
+  <div id="rv-files"><h5>Изменено · 3 файла</h5><span class="file on">Order.cs <span class="s">+4 −2</span></span><span class="file">ArchTests.cs <span class="s">+38</span></span><span class="file">BannedSymbols.txt <span class="s">+3</span></span><h5 style="margin-top:12px">Коммиты · 2</h5><span class="file">fix: убрать Agents.* из Domain</span><span class="file">test: арх-тест на границу</span></div>
+  <div id="rv-diff"><h5>Order.cs · дифф</h5><div class="diff"><span class="del">- using Microsoft.Agents.Core;</span><br><span class="add">+ using Rshop.Domain.Abstractions;</span><br><span class="add">+ public sealed class Order : IAggregateRoot</span><br><span class="add">+ {</span><br><span class="del">-     public DateTime CreatedAt = DateTime.Now;</span><br><span class="add">+     public DateTimeOffset CreatedAt { get; init; }</span><br><span class="add">+ }</span></div><div style="margin-top:8px;color:var(--muted);font-size:11.5px">файл целиком · открыть в редакторе на машине супервизора</div></div>
+  <div id="rv-route"><h5>Разбор агента</h5><div class="route"><b>Маршрут чтения</b><ol><li>ArchTests.cs — новые тесты на границу</li><li>Order.cs — правка</li></ol><b>Проверить руками</b><br><code>dotnet test --filter Arch</code><br><span style="color:var(--muted)">Отложено: миграция AgentRuntime</span><div style="margin-top:10px"><button class="pb ok">Принято → закрыть</button></div></div></div>
+</div></div>
+
+<!-- ===== НАСТРОЙКИ ===== -->
+<div class="scr" id="scr-settings"><div class="pane"><div class="tabs"><span class="on">Харнесы</span><span>Пресеты</span><span>Супервизор</span><span>Подключения</span><span>Уведомления</span></div><h3>Реестр харнесов</h3>
+  <div class="rowc" id="st-reg">
+    <div class="card" style="border-color:var(--red)"><b>Claude Code <span class="chip err">не залогинен</span></b><span class="m">v2.x · stream-json · найден в PATH</span><div style="margin-top:6px"><button class="pb warn">Как починить</button></div></div>
+    <div class="card"><b>Codex <span class="chip done">✓</span></b><span class="m">v0.x · app-server JSON-RPC</span></div>
+    <div class="card" style="border-color:var(--purple)"><b>OpenCode <span class="chip rev">ACP</span></b><span class="m"><code style="font-size:11px">opencode acp</code> · generic-адаптер</span></div>
+  </div>
+  <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">Проба возможностей при старте: версии, логин, что умеет (usage · fork · thoughts · slash). Пресеты — на проект: модель, права, env/прокси, MCP.</div>
+</div></div>
+
+<!-- ===== ОВЕРЛЕИ ===== -->
+<div class="ov" id="scr-new"><div class="dlg"><h3>Новая сессия</h3>
+  <div class="frow"><label>Проект</label><div class="sel" id="new-project"><span>rshop — C:\devs\revealyan\rshop</span><span>▾</span></div></div>
+  <div class="frow"><label>Харнес</label><div class="seg"><span class="on">Claude Code</span><span>Codex</span><span>OpenCode <small style="color:var(--purple)">ACP</small></span></div></div>
+  <div class="frow"><label>Модель</label><div class="sel"><span>glm-5.4</span><span>▾</span></div></div>
+  <div class="frow"><label>Пресет</label><div class="sel"><span style="color:var(--orange)">GLM-прокси</span><span>▾</span></div></div>
+  <div class="frow"><label>Права</label><div class="seg"><span class="on">спрашивать</span><span>авто чтение</span><span>никогда</span></div></div>
+  <div class="frow"><label>Промпт</label><div class="ta" id="new-prompt">Проверь чистую архитектуру rshop — только Adapter-проекты касаются Microsoft.Agents.*</div></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><span class="chip" style="margin-right:auto">всё подставлено из прошлого выбора rshop</span><button class="pb">Отмена</button><button class="pb ok" id="new-create">Создать · Enter</button></div>
+</div></div>
+
+<div class="ov" id="scr-new2"><div class="dlg"><h3>Новая сессия — чистый контекст</h3>
+  <div style="color:var(--muted);font-size:12.5px;margin-bottom:8px">Тот же проект и пресет; история не переносится — ритуал /clear из протокола.</div>
+  <div class="frow"><label>Проект</label><div class="sel"><span>rshop</span><span>▾</span></div></div>
+  <div class="frow"><label>Харнес</label><div class="seg"><span class="on">Claude Code</span><span>Codex</span><span>OpenCode</span></div></div>
+  <div class="frow"><label>Пресет</label><div class="sel"><span style="color:var(--orange)">GLM-прокси</span><span>▾</span></div></div>
+  <div class="frow"><label>Промпт</label><div class="ta"><span style="color:var(--muted)">«где мы»: сторя RH-13 — resume для ACP…</span></div></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="pb">Отмена</button><button class="pb ok">Создать</button></div>
+</div></div>
+
+<div class="ov" id="scr-close"><div class="dlg wide"><h3>Закрыть сессию «refactor checkout»?</h3>
+  <div class="summ2"><div><b>42 мин</b>длительность</div><div><b>96k</b>токены</div><div><b>$0.71</b>стоимость</div><div><b>3</b>файла · 2 коммита</div></div>
+  <div style="color:var(--muted);font-size:12.5px">Транскрипт и разбор — в историю. Продолжить можно через resume, но контекст уже тяжёлый (74%).</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="pb">Отмена</button><button class="pb">Новая с чистым контекстом</button><button class="pb ok" id="close-ok">Принято · закрыть</button></div>
+</div></div>
+
+<div class="ov" id="scr-exit"><div class="dlg wide"><h3>Закрыть rharness?</h3>
+  <div style="color:var(--muted);font-size:12.5px">2 сессии ещё работают:</div>
+  <div style="font-size:12.5px;margin:6px 0 2px">· rshop · <b>refactor checkout</b> <span class="chip run">работает</span> &nbsp;· rharness · <b>дизайн-цикл</b> <span class="chip wait">ждёт апрув</span></div>
+  <div class="opts" id="exit">
+    <div class="opt danger"><b>Закрыть — сессии умрут</b><span>child-режим: супервизор — потомок, EOF → харнесы остановятся. Resume возможен.</span></div>
+    <div class="opt"><b>Перейти на standalone и оставить работать</b><span>супервизор продолжит как отдельный процесс; утром Дом покажет результат.</span></div>
+    <div class="opt"><b>Отмена</b><span>вернуться к работе</span></div>
+  </div>
+</div></div>
+
+<div class="toastbox"><div class="toast" id="toast"></div></div>
+  </div>
+</div></div>
+</div>
+</div>
+</main>
+<div class="footer">rharness · флоу и экраны. Шаги — черновик агента; экраны меняются от флоу. Что не так — правим шаг, экран подтянется.</div>
+<script>
+(function(){
+  /* флоу — как в docs/flow.md: видит / делает / система */
+  const FLOWS=[
+   {id:'0',title:'Открыл приложение',steps:[
+     {id:'0.1',scr:'home',win:'дом',sees:'Дом: «сейчас» — активных нет (child после перезапуска), «вчера: 3 сессии, 1 ждёт ревью»; недавние проекты',does:'смотрит, куда идти',sys:'поднял супервизора (child); состояние пусто, история — из хранилища',hl:['home-now','home-projects']},
+     {id:'0.2',scr:'home',win:'дом',sees:'«Продолжить» у последней сессии, «Ревью» у незакрытой, «+ Новая сессия»',does:'выбирает: resume / новая / история',sys:'—',hl:['btn-resume','btn-review','btn-new','btn-history']}]},
+   {id:'1',title:'Новая сессия',steps:[
+     {id:'1.1',scr:'new',win:'rshop · новая',sees:'проект выбран; харнес / модель / пресет / права уже подставлены',does:'тыкает проект (или Ctrl+N)',sys:'помнит последний выбор для rshop',hl:['new-project']},
+     {id:'1.2',scr:'new',win:'rshop · новая',sees:'промпт написан',does:'Enter',sys:'спавнит харнес, ловит init: модель, инструменты, MCP, слош-команды',hl:['new-prompt','new-create']},
+     {id:'1.3',scr:'session',win:'rshop · refactor checkout',sees:'Сессия: промпт уехал, харнес думает',does:'—',sys:'—',hl:['tr']}]},
+   {id:'2',title:'Работа в сессии',steps:[
+     {id:'2.1',scr:'session',win:'rshop · refactor checkout',sees:'стриминг: текст, мысли свёрнуты, инструмент выполнился',does:'читает; разворачивает при нужде',sys:'батчит дельты, ведёт транскрипт',hl:['tr']},
+     {id:'2.2',scr:'session',win:'rshop · refactor checkout',sees:'баннер апрува в транскрипте (+ тост, если сессия не в фокусе)',does:'Разрешить',sys:'ответ ушёл в харнес, работа продолжается',hl:['appr'],toast:'⚠ rshop · refactor checkout — хочет выполнить git checkout -b'},
+     {id:'2.3',scr:'session',win:'rshop · refactor checkout',sees:'итог хода: время, токены, $, «изменено 3 файла» → дифф',does:'кликает «дифф»',sys:'дифф по машине супервизора',hl:['summary','diff']},
+     {id:'2.4',scr:'session',win:'rshop · refactor checkout',sees:'ctx 74% — подсказка',does:'/compact или «закрыть сторю → новая»',sys:'подсказка при ≥ 70%',hl:['ctx','ctxhint'],hot:true}]},
+   {id:'3',title:'Параллельно',steps:[
+     {id:'3.1',scr:'session',win:'rshop · refactor checkout',sees:'сайдбар: у каждой сессии состояние; «внимание: 1»',does:'не дожидаясь — другой проект → флоу 1',sys:'каждая сессия — свой процесс харнеса',hl:['sb-sessions','attn']},
+     {id:'3.2',scr:'overview',win:'обзор',sees:'Обзор: таблица всех, ждущие сверху',does:'переключается кликом / Ctrl+1…9; массово',sys:'—',hl:['ov-table']}]},
+   {id:'4',title:'Нужно внимание',steps:[
+     {id:'4.1',scr:'session',win:'sadie-ai · мутации',sees:'тост «sadie-ai · мутации — ждёт апрув»',does:'клик',sys:'ведёт на сессию, прокручивает к месту',hl:['appr2'],toast:'⚠ sadie-ai · мутации — ждёт апрув (stryker, 10+ мин)'},
+     {id:'4.2',scr:'session',win:'sadie-ai · мутации',sees:'место события: баннер апрува',does:'апрув / прочитать / перезапустить',sys:'—',hl:['appr2']}]},
+   {id:'5',title:'Ревью и закрытие стори',steps:[
+     {id:'5.1',scr:'session',win:'sadie-ai · мутации',sees:'блок «Итог стори: 3 файла, 2 коммита, разбор написан»',does:'открывает Ревью',sys:'собрал изменённые файлы из tool-вызовов и git',hl:['final']},
+     {id:'5.2',scr:'review',win:'sadie-ai · ревью',sees:'Ревью: файлы, диффы, маршрут чтения из разбора, «проверить руками»',does:'читает, проверяет',sys:'—',hl:['rv-files','rv-diff','rv-route']},
+     {id:'5.3',scr:'close',win:'sadie-ai · мутации',sees:'закрытие: сводка время / токены / $ / файлы',does:'«Принято» → закрыть',sys:'транскрипт и разбор — в историю',hl:['close-ok']},
+     {id:'5.4',scr:'new2',win:'sadie-ai · новая',sees:'«Новая сессия с чистым контекстом» — тот же проект и пресет',does:'один клик',sys:'ритуал /clear из протокола',hl:['new2']}]},
+   {id:'6',title:'Конец дня',steps:[
+     {id:'6.1',scr:'exit',win:'выход',sees:'«2 сессии ещё работают»: закрыть (умрут) / standalone / отмена',does:'выбирает',sys:'child: EOF → всё умирает; standalone: работает дальше',hl:['exit']},
+     {id:'6.2',scr:'home',win:'дом',sees:'Дом: «вчера: 3 сессии, 1 ждёт ревью»',does:'resume / читать / ревью',sys:'история из хранилища',hl:['home-now']}]},
+   {id:'7',title:'Изредка',steps:[
+     {id:'7.1',scr:'settings',win:'настройки',sees:'реестр: Claude Code — не залогинен → «как починить»',does:'чинит',sys:'проба возможностей при старте',hl:['st-reg']},
+     {id:'7.2',scr:'session',win:'rshop · refactor checkout',sees:'ошибка в сессии: «упал: лимит» + перезапустить / resume',does:'перезапускает',sys:'состояние вместо зависшего ввода',hl:['err']}]}
+  ];
+  const ALL=[]; FLOWS.forEach((f,fi)=>f.steps.forEach((s,si)=>ALL.push({f,fi,s,si})));
+  const $=id=>document.getElementById(id);
+
+  /* навигатор слева */
+  const nav=$('flows');
+  FLOWS.forEach((f,fi)=>{ const d=document.createElement('div'); d.className='flow'; d.dataset.fi=fi;
+    d.innerHTML='<div class="h"><span class="n">'+f.id+'</span>'+f.title+'</div><div class="steps">'+f.steps.map((s,si)=>'<div class="step" data-fi="'+fi+'" data-si="'+si+'"><span class="id">'+s.id+'</span><span class="t">'+s.sees+'</span></div>').join('')+'</div>';
+    d.querySelector('.h').addEventListener('click',()=>go(f.steps[0].id)); nav.appendChild(d); });
+  nav.addEventListener('click',e=>{ const st=e.target.closest('.step'); if(st) go(FLOWS[st.dataset.fi].steps[st.dataset.si].id); });
+
+  let cur=0, timer=null;
+  function go(id){ const i=ALL.findIndex(x=>x.s.id===id); if(i>=0) show(i); }
+
+  function show(i){
+    cur=i; const {f,fi,s,si}=ALL[i];
+    document.querySelectorAll('.flow').forEach(el=>el.classList.toggle('cur',+el.dataset.fi===fi));
+    document.querySelectorAll('.step').forEach(el=>el.classList.toggle('cur',+el.dataset.fi===fi&&+el.dataset.si===si));
+    /* экраны и оверлеи */
+    document.querySelectorAll('.scr').forEach(el=>el.classList.toggle('on',el.id==='scr-'+s.scr));
+    document.querySelectorAll('.ov').forEach(el=>el.classList.toggle('on',el.id==='scr-'+s.scr));
+    /* пошаговое появление: видно, если тот же флоу и шаг <= текущего */
+    document.querySelectorAll('[data-at]').forEach(el=>{ const [a,b]=el.dataset.at.split('.'); const idx=f.steps.findIndex(x=>x.id===a+'.'+b); el.classList.toggle('vis',a===f.id&&idx>=0&&idx<=si); });
+    /* подсветка */
+    document.querySelectorAll('.hl').forEach(el=>el.classList.remove('hl'));
+    (s.hl||[]).forEach(id=>{ const el=$(id); if(el) el.classList.add('hl'); });
+    /* контекст-бар */
+    $('ctx').classList.toggle('hot',!!s.hot); $('ctxv').textContent=s.hot?'74%':'42%';
+    /* заголовок окна, тост, подпись */
+    $('winstate').textContent=s.win||'';
+    const t=$('toast'); t.classList.remove('on'); if(s.toast){ t.textContent=s.toast; void t.offsetWidth; t.classList.add('on'); }
+    $('cap').innerHTML='<div class="sees"><b>Видит</b>'+s.sees+'</div><div class="does"><b>Делает</b>'+s.does+'</div><div class="sys"><b>Система</b>'+s.sys+'</div>';
+    $('pos').textContent=f.id+'.'+(si+1)+' / '+f.steps.length+' · '+f.title;
+  }
+  $('prev').addEventListener('click',()=>show(Math.max(0,cur-1)));
+  $('next').addEventListener('click',()=>show(Math.min(ALL.length-1,cur+1)));
+  $('play').addEventListener('click',()=>{ if(timer){ stop(); return; } $('play').textContent='⏸ пауза'; timer=setInterval(()=>{ if(cur>=ALL.length-1){ stop(); return; } show(cur+1); },2600); });
+  function stop(){ clearInterval(timer); timer=null; $('play').textContent='▶ играть'; }
+  document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight') show(Math.min(ALL.length-1,cur+1)); if(e.key==='ArrowLeft') show(Math.max(0,cur-1)); });
+  show(0);
+})();
+</script>
+</body>
+</html>

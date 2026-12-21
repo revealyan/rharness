@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rharness — архитектура и развилки</title>
+<style>
+/* ===== палитра и база ===== */
+:root{
+  --bg:#0b0f17;--panel:#121826;--panel2:#182237;--line:#22304a;--line2:#2b3b58;
+  --text:#e6edf7;--muted:#8b9bb4;
+  --blue:#4ea1ff;--teal:#3dd6b0;--orange:#ff9f43;--red:#ff5c7a;--purple:#a78bfa;--grey:#9aa7bb;--green:#4ade80;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 600px at 15% -10%,#16243c 0%,var(--bg) 60%);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC",sans-serif}
+main{max-width:1200px;margin:0 auto;padding:8px 20px 60px}
+a{color:var(--blue)}
+h1{font-size:30px;margin:8px 0 4px;letter-spacing:-.3px}
+h1 .r{color:var(--blue)}
+h2{font-size:21px;margin:48px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h2 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:10px}
+h3{margin:0 0 8px;font-size:16px}
+.lead{color:var(--muted);margin:0 0 14px}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:14px}
+.cols{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.cols2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.cols3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:22px 0 6px;border-bottom:1px solid var(--line)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.toggle{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.toggle button{background:transparent;color:var(--muted);border:0;padding:8px 14px;cursor:pointer;font:inherit;transition:.25s}
+.toggle button.on{background:#1f2d47;color:var(--text)}
+.btn{background:#1f2d47;color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:8px 14px;cursor:pointer;font:inherit;transition:.2s}
+.btn:hover{border-color:var(--blue)}
+.btn.warn{border-color:var(--red);color:#ffd5dd}
+.btn.ghost{background:transparent;color:var(--muted)}
+
+/* ===== SVG-общее ===== */
+svg{width:100%;height:auto;display:block}
+.box{fill:#182237;stroke:#2b3b58;stroke-width:1.2}
+.box-outer{fill:rgba(18,26,40,.55);stroke:#3a4d70;stroke-width:1.2;stroke-dasharray:7 5}
+.box-h{fill:#1b2740;stroke:#3a4d70;stroke-width:1.2}
+.t{fill:var(--text);font-size:13px;font-weight:600}
+.t2{fill:var(--text);font-size:12px;font-weight:600}
+.s{fill:var(--muted);font-size:10.5px}
+.lbl{fill:var(--muted);font-size:11px;letter-spacing:.4px;font-weight:600}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:10px}
+.edge{stroke:#2b3b58;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+.bnd{stroke-width:1.5;stroke-dasharray:3 6;fill:none;opacity:.9}
+.p{filter:drop-shadow(0 0 3px currentColor)}
+.frame{opacity:0;transition:opacity .5s}
+#archSvg.local #frameLocal{opacity:1}
+#archSvg.remote #frameRemote{opacity:1}
+#netBadge{opacity:0;transition:opacity .5s}
+#archSvg.remote #netBadge{opacity:1}
+#archSvg .grp{transition:opacity .4s}
+#archSvg .dim{opacity:.35}
+
+/* ===== карточки развилки 1 ===== */
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;position:relative}
+.card:hover{transform:translateY(-2px);border-color:var(--line2)}
+.card.sel{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal),0 10px 40px -20px var(--teal)}
+.card.sel::after{content:"✓ выбрано";position:absolute;top:12px;right:14px;color:var(--teal);font-size:12px;font-weight:700}
+.card .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);margin-right:4px}
+.card .tag.rec{border-color:var(--teal);color:var(--teal)}
+dl.price{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;margin:12px 0 0;font-size:13.5px}
+dl.price dt{color:var(--muted);font-weight:600}
+dl.price dd{margin:0}
+dl.price.bad dd{color:#ffc4cf}
+.meter{display:grid;grid-template-columns:92px 1fr 38px;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}
+.meter .bar{height:6px;background:#0e1420;border-radius:99px;overflow:hidden}
+.meter .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.meter .bar i.cost{background:linear-gradient(90deg,var(--orange),var(--red))}
+.seen .meter .bar i{width:var(--v)}
+.meter b{color:var(--text);font-weight:600;text-align:right}
+.verdict{margin-top:14px;padding:14px 16px;border-radius:12px;border:1px dashed var(--line2);color:var(--muted);transition:.3s}
+.verdict.on{border-style:solid;border-color:var(--teal);color:var(--text);background:rgba(61,214,176,.06)}
+table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
+table.cmp th,table.cmp td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.cmp th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+table.cmp td:first-child{color:var(--muted);width:150px}
+table.cmp .hi{background:rgba(61,214,176,.07)}
+.y{color:var(--green)} .n{color:var(--red)} .m{color:var(--orange)}
+ul.clean{margin:0;padding-left:18px}
+ul.clean li{margin:4px 0}
+.risk{display:grid;grid-template-columns:14px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.risk:last-child{border-bottom:0}
+.risk i{width:10px;height:10px;border-radius:50%;margin-top:7px}
+.risk b{display:block}
+.risk span{color:var(--muted);font-size:13.5px}
+table.forks{width:100%;border-collapse:collapse;font-size:13.5px}
+table.forks td,table.forks th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.forks th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+table.forks tr.now td{background:rgba(78,161,255,.08)}
+.st{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted)}
+.st.now{border-color:var(--blue);color:var(--blue)}
+.st.ok{border-color:var(--teal);color:var(--teal)}
+.done{margin:0 0 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--teal);background:rgba(61,214,176,.07);font-size:14px}
+.done b{color:var(--teal)}
+footer{color:var(--muted);font-size:12.5px;padding:24px 20px 40px;max-width:1200px;margin:0 auto;border-top:1px solid var(--line)}
+.kbd{font:11px ui-monospace,Consolas;border:1px solid var(--line2);border-radius:4px;padding:1px 5px;color:var(--muted)}
+
+/* ===== развилка 2: жизненный цикл ===== */
+#fork2 svg .grp{transition:opacity .45s,filter .45s}
+#fork2 svg .dead{opacity:.12;filter:grayscale(1)}
+#fork2 svg.paused .p{display:none}
+#fork2 svg .recon{animation:recon 1.4s ease}
+@keyframes recon{0%{opacity:.1}50%{opacity:1;filter:drop-shadow(0 0 10px var(--teal))}100%{opacity:1}}
+#fork2 .step{font-size:13px;color:var(--muted);min-height:20px;margin-top:8px}
+#fork2 .step b{color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1><span class="r">r</span>harness — архитектура и развилки</h1>
+    <div class="lead">Супервизор + оболочка над CLI-харнесами. Дизайн-сессия 2026-12-21. Журнал решений — <code>docs/decisions.md</code>.</div>
+    <div class="legend">
+      <span><i style="background:var(--blue)"></i>команда (старт, сообщение, апрув)</span>
+      <span><i style="background:var(--teal)"></i>событие (текст, инструмент, токены)</span>
+      <span><i style="background:var(--orange)"></i>запрос прав / внимание</span>
+    </div>
+  </div>
+  <div class="toggle" id="modeToggle">
+    <button class="on" data-m="local">Локально · stdio</button>
+    <button data-m="remote">Удалённо · потом</button>
+  </div>
+</header>
+
+<!-- ================= ОБЩАЯ АРХИТЕКТУРА ================= -->
+<section id="arch">
+<h2>Общая архитектура <small>две границы: A — наша, B — их</small></h2>
+<svg id="archSvg" class="local" viewBox="0 0 1180 600" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <!-- рамки машин: показываются переключателем -->
+  <g id="frameLocal" class="frame"><rect class="box-outer" x="8" y="22" width="1164" height="564" rx="18"/><text class="lbl" x="24" y="44">одна машина · локальный режим</text></g>
+  <g id="frameRemote" class="frame"><rect class="box-outer" x="8" y="22" width="264" height="564" rx="18"/><text class="lbl" x="24" y="44">машина клиента</text>
+    <rect class="box-outer" x="372" y="22" width="800" height="564" rx="18" style="stroke:var(--orange)"/><text class="lbl" x="388" y="44" style="fill:var(--orange)">машина супервизора — удалённая</text></g>
+
+  <!-- ===== ОБОЛОЧКА ===== -->
+  <g id="gShell" class="grp">
+    <rect class="box-outer" x="24" y="70" width="230" height="470" rx="14"/>
+    <text class="t" x="139" y="95" text-anchor="middle">Оболочка (клиент)</text>
+    <rect class="box" x="38" y="110" width="202" height="66" rx="10"/><text class="t2" x="139" y="138" text-anchor="middle">Проекты и сессии</text><text class="s" x="139" y="156" text-anchor="middle">список · статус · поиск</text>
+    <rect class="box" x="38" y="196" width="202" height="66" rx="10"/><text class="t2" x="139" y="224" text-anchor="middle">Диалог · стриминг</text><text class="s" x="139" y="242" text-anchor="middle">прервать · resume</text>
+    <rect class="box" x="38" y="282" width="202" height="66" rx="10"/><text class="t2" x="139" y="310" text-anchor="middle">Апрувы</text><text class="s" x="139" y="328" text-anchor="middle">разрешить инструмент?</text>
+    <rect class="box" x="38" y="368" width="202" height="66" rx="10"/><text class="t2" x="139" y="396" text-anchor="middle">Настройки харнесов</text><text class="s" x="139" y="414" text-anchor="middle">модель · флаги · MCP</text>
+    <text class="s" x="139" y="515" text-anchor="middle" style="fill:var(--teal)">инвариант: не трогает файлы проекта сама</text>
+  </g>
+
+  <!-- ===== СУПЕРВИЗОР ===== -->
+  <g id="gSup" class="grp">
+    <rect class="box-outer" x="380" y="50" width="420" height="490" rx="14" style="stroke:var(--blue)"/>
+    <text class="t" x="590" y="75" text-anchor="middle" style="fill:var(--blue)">Супервизор</text>
+    <!-- колонка 1 -->
+    <rect class="box-h" x="394" y="94" width="190" height="72" rx="10"/><text class="t2" x="489" y="122" text-anchor="middle">API канала</text><text class="s" x="489" y="140" text-anchor="middle">транспорт stdio → TCP/WS</text>
+    <rect class="box" x="394" y="184" width="190" height="72" rx="10"/><text class="t2" x="489" y="212" text-anchor="middle">Реестр харнесов</text><text class="s" x="489" y="230" text-anchor="middle">что стоит · версия · логин</text>
+    <rect class="box" x="394" y="274" width="190" height="72" rx="10"/><text class="t2" x="489" y="302" text-anchor="middle">Апрувы · уведомления</text><text class="s" x="489" y="320" text-anchor="middle">«нужно внимание»</text>
+    <rect class="box" x="394" y="364" width="190" height="72" rx="10"/><text class="t2" x="489" y="392" text-anchor="middle">Конфиг харнесов</text><text class="s" x="489" y="410" text-anchor="middle">модель · флаги · MCP</text>
+    <!-- колонка 2 -->
+    <rect class="box-h" x="596" y="94" width="190" height="72" rx="10"/><text class="t2" x="691" y="122" text-anchor="middle">Менеджер сессий</text><text class="s" x="691" y="140" text-anchor="middle">старт · прервать · resume</text>
+    <rect class="box" x="596" y="184" width="190" height="72" rx="10"/><text class="t2" x="691" y="212" text-anchor="middle">Нормализатор событий</text><text class="s" x="691" y="230" text-anchor="middle">одна модель для всех</text>
+    <rect class="box" x="596" y="274" width="190" height="72" rx="10"/><text class="t2" x="691" y="302" text-anchor="middle">Хранилище</text><text class="s" x="691" y="320" text-anchor="middle">транскрипт · токены · стоимость</text>
+    <rect class="box" x="596" y="364" width="190" height="72" rx="10"/><text class="t2" x="691" y="392" text-anchor="middle">Адаптеры харнесов</text><text class="s" x="691" y="410" text-anchor="middle">по одному на харнес</text>
+    <text class="s" x="590" y="520" text-anchor="middle" style="fill:var(--teal)">инвариант: все пути — на машине супервизора</text>
+  </g>
+
+  <!-- ===== ХАРНЕСЫ ===== -->
+  <g id="gH1" class="grp"><rect class="box-h" x="920" y="70" width="226" height="120" rx="12"/><text class="t" x="1033" y="96" text-anchor="middle">Claude Code</text><text class="s mono" x="1033" y="116" text-anchor="middle">claude --input/output-format</text><text class="s mono" x="1033" y="130" text-anchor="middle">stream-json</text><text class="s" x="1033" y="160" text-anchor="middle">свои файлы: ~/.claude/projects/*.jsonl</text><text class="s" x="1033" y="176" text-anchor="middle" style="fill:var(--orange)">апрувы: колбэк canUseTool</text></g>
+  <g id="gH2" class="grp"><rect class="box-h" x="920" y="240" width="226" height="120" rx="12"/><text class="t" x="1033" y="266" text-anchor="middle">Codex</text><text class="s mono" x="1033" y="286" text-anchor="middle">codex app-server</text><text class="s" x="1033" y="304" text-anchor="middle">JSON-RPC · stdio | WebSocket</text><text class="s" x="1033" y="330" text-anchor="middle">свои файлы: ~/.codex/sessions/*.jsonl</text><text class="s" x="1033" y="346" text-anchor="middle" style="fill:var(--orange)">апрувы: запросы к клиенту</text></g>
+  <g id="gH3" class="grp"><rect class="box-h" x="920" y="410" width="226" height="120" rx="12"/><text class="t" x="1033" y="436" text-anchor="middle">Gemini CLI</text><text class="s mono" x="1033" y="456" text-anchor="middle">gemini --output-format</text><text class="s mono" x="1033" y="470" text-anchor="middle">stream-json · ACP нативно</text><text class="s" x="1033" y="500" text-anchor="middle">свои файлы: ~/.gemini/tmp/**</text><text class="s" x="1033" y="516" text-anchor="middle" style="fill:var(--orange)">апрувы: ACP session/request_permission</text></g>
+
+  <!-- ===== ГРАНИЦА A: оболочка ↔ супервизор (наша) ===== -->
+  <path class="edge" d="M254 290 L380 290"/><path class="edge" d="M380 330 L254 330"/>
+  <path id="pA1" class="flow" data-color="var(--blue)" data-n="4" data-dur="2.2" d="M254 290 L380 290" fill="none" stroke="none"/>
+  <path id="pA2" class="flow" data-color="var(--teal)" data-n="5" data-dur="1.8" d="M380 330 L254 330" fill="none" stroke="none"/>
+  <line class="bnd" x1="317" y1="60" x2="317" y2="560" stroke="var(--blue)"/>
+  <text class="lbl" x="317" y="56" text-anchor="middle" style="fill:var(--blue)">Граница A · наша</text>
+  <text class="lbl" x="317" y="266" text-anchor="middle">команды →</text>
+  <text class="lbl" x="317" y="352" text-anchor="middle">← события</text>
+  <text id="aLabel" class="lbl" x="317" y="575" text-anchor="middle" style="fill:var(--blue)">канал: stdio (дефолт)</text>
+  <g id="netBadge"><circle cx="317" cy="410" r="14" fill="#0e1420" stroke="var(--orange)"/><text x="317" y="415" text-anchor="middle" font-size="14">🌐</text><text class="lbl" x="317" y="444" text-anchor="middle" style="fill:var(--orange)">сеть · аутентификация</text></g>
+
+  <!-- ===== ГРАНИЦА B: супервизор ↔ харнесы (их) ===== -->
+  <path class="edge" d="M800 122 L920 122"/><path class="edge" d="M920 138 L800 138"/>
+  <path class="edge" d="M800 292 L920 292"/><path class="edge" d="M920 308 L800 308"/>
+  <path class="edge" d="M800 462 L920 462"/><path class="edge" d="M920 478 L800 478"/>
+  <path class="flow" data-color="var(--blue)" data-n="2" data-dur="1.6" d="M800 122 L920 122" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--teal)" data-n="3" data-dur="1.4" d="M920 138 L800 138" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--blue)" data-n="2" data-dur="1.6" d="M800 292 L920 292" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--teal)" data-n="3" data-dur="1.4" d="M920 308 L800 308" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--blue)" data-n="2" data-dur="1.6" d="M800 462 L920 462" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--teal)" data-n="3" data-dur="1.4" d="M920 478 L800 478" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--orange)" data-n="1" data-dur="4.8" d="M920 138 L800 138" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--orange)" data-n="1" data-dur="4.1" d="M920 308 L800 308" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--orange)" data-n="1" data-dur="5.3" d="M920 478 L800 478" fill="none" stroke="none"/>
+  <line class="bnd" x1="860" y1="60" x2="860" y2="560" stroke="var(--orange)"/>
+  <text class="lbl" x="860" y="56" text-anchor="middle" style="fill:var(--orange)">Граница B · их</text>
+  <text class="lbl" x="860" y="575" text-anchor="middle" style="fill:var(--orange)">stream-json · JSON-RPC · флаги скачут</text>
+
+  <!-- поток «нужно внимание» внутри супервизора: адаптеры → апрувы → API -->
+  <path class="flow" data-color="var(--orange)" data-n="2" data-dur="3.5" d="M691 364 L691 346" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--teal)" data-n="3" data-dur="3" d="M596 220 L584 220" fill="none" stroke="none"/>
+  <path class="flow" data-color="var(--teal)" data-n="2" data-dur="3.4" d="M489 274 L489 166" fill="none" stroke="none"/>
+</svg>
+<p class="note">Граница A проектируется нами целиком (развилки 2–3). Граница B — данность: у каждого харнеса свой машинный интерфейс, и он меняется с релизами; его закрывает адаптер + проба возможностей при старте.</p>
+</section>
+
+<!-- ================= РАЗВИЛКА 1 ================= -->
+<section id="fork1">
+<h2>Развилка 1 — режим управления харнесом <small>решено</small></h2>
+<div class="done"><b>✓ Решено:</b> B — headless-стримы со своим адаптером и своей моделью событий (АДР-001). <b>1b:</b> ACP — generic-адаптер в том же слое, делаем сразу: OpenCode, Qwen Code, Gemini — строками в реестре; нативные адаптеры — Claude Code и Codex. Карточки остались для истории.</div>
+<p class="lead">Что видит супервизор на границе B: сырые байты экрана, структурированные события харнеса или унифицированный поток ACP. Оценки в шкалах условные — для сравнения, не для измерения.</p>
+<div class="grid cols3" id="fork1Cards">
+
+  <!-- A -->
+  <article class="card" data-k="A" data-verdict="A · PTY-обёртка — быстро и точно на экране, но супервизор слеп к содержимому: «смотрит за всем» не получается. Остаётся запасным режимом для харнеса без машинного интерфейса.">
+    <h3>A · PTY-обёртка</h3>
+    <div><span class="tag">0 адаптеров</span><span class="tag">любой харнес</span><span class="tag">оболочка = ещё один tmux</span></div>
+    <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <rect class="box-h" x="8" y="40" width="92" height="46" rx="9"/><text class="t2" x="54" y="60" text-anchor="middle">TUI харнеса</text><text class="s" x="54" y="76" text-anchor="middle">рисует экран</text>
+      <rect class="box" x="222" y="40" width="90" height="46" rx="9"/><text class="t2" x="267" y="60" text-anchor="middle">Экран 1:1</text><text class="s" x="267" y="76" text-anchor="middle">клавиши → байты</text>
+      <path class="edge" d="M100 56 L222 56"/><path class="edge" d="M222 72 L100 72"/>
+      <path class="flow" data-colors="var(--grey)" data-n="6" data-dur="1.6" data-shape="rect" d="M100 56 L222 56" fill="none" stroke="none"/>
+      <path class="flow" data-colors="var(--grey)" data-n="4" data-dur="1.6" data-shape="rect" d="M222 72 L100 72" fill="none" stroke="none"/>
+      <text class="lbl" x="161" y="34" text-anchor="middle">сырые байты экрана</text>
+      <text class="s" x="161" y="112" text-anchor="middle" style="fill:var(--red)">нет событий · нет токенов · апрув — буквой «y» в терминале</text>
+    </svg>
+    <dl class="price"><dt>сейчас</dt><dd>дёшево: ноль адаптеров, любой харнес, полная точность</dd><dt class="bad">потом</dt><dd class="bad">нет структуры — ни токенов, ни апрувов кнопками, ни поиска; свой UI невозможен; удалённо = ещё один tmux; Windows PTY — боль</dd></dl>
+    <div class="meters">
+      <div class="meter"><span>Свой UI</span><div class="bar"><i style="--v:5%"></i></div><b>5</b></div>
+      <div class="meter"><span>Структура</span><div class="bar"><i style="--v:5%"></i></div><b>5</b></div>
+      <div class="meter"><span>Точность TUI</span><div class="bar"><i style="--v:100%"></i></div><b>100</b></div>
+      <div class="meter"><span>Удалённость</span><div class="bar"><i style="--v:20%"></i></div><b>20</b></div>
+      <div class="meter"><span>Цена сейчас</span><div class="bar"><i class="cost" style="--v:15%"></i></div><b>15</b></div>
+      <div class="meter"><span>Цена потом</span><div class="bar"><i class="cost" style="--v:90%"></i></div><b>90</b></div>
+    </div>
+  </article>
+
+  <!-- B -->
+  <article class="card" data-k="B" data-verdict="B · headless-стримы со своим адаптером — дороже на старте (адаптер + нормализованная модель событий), зато всё, что делает супервизор супервизором, нативно: свой UI, апрувы, токены, resume, удалённость. Рекомендация агента. ACP внутри B — просто один из способов сделать адаптер.">
+    <h3>B · headless-стримы <span class="tag rec">рекомендация</span></h3>
+    <div><span class="tag">свой адаптер × N</span><span class="tag">наша модель событий</span></div>
+    <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <rect class="box-h" x="8" y="40" width="92" height="46" rx="9"/><text class="t2" x="54" y="60" text-anchor="middle">Харнес</text><text class="s mono" x="54" y="76" text-anchor="middle">stream-json</text>
+      <rect class="box" x="118" y="40" width="84" height="46" rx="9" style="stroke:var(--blue)"/><text class="t2" x="160" y="60" text-anchor="middle">Адаптер</text><text class="s" x="160" y="76" text-anchor="middle">наш</text>
+      <rect class="box" x="222" y="40" width="90" height="46" rx="9" style="stroke:var(--teal)"/><text class="t2" x="267" y="60" text-anchor="middle">Свой UI</text><text class="s" x="267" y="76" text-anchor="middle">события → кнопки</text>
+      <path class="edge" d="M100 63 L118 63"/><path class="edge" d="M202 63 L222 63"/>
+      <path class="flow" data-colors="var(--teal),var(--purple),var(--orange),var(--red)" data-n="6" data-dur="2" d="M100 63 L118 63" fill="none" stroke="none"/>
+      <path class="flow" data-colors="var(--teal),var(--purple),var(--orange),var(--red)" data-n="6" data-dur="2" d="M202 63 L222 63" fill="none" stroke="none"/>
+      <text class="lbl" x="160" y="34" text-anchor="middle">структурированные события</text>
+      <text class="s" x="160" y="112" text-anchor="middle"><tspan style="fill:var(--teal)">текст</tspan> · <tspan style="fill:var(--purple)">инструмент</tspan> · <tspan style="fill:var(--orange)">токены</tspan> · <tspan style="fill:var(--red)">апрув</tspan> → нормализованная модель</text>
+    </svg>
+    <dl class="price"><dt>сейчас</dt><dd>дорого: нормализованная модель событий + адаптер; флаги скачут между релизами → проба возможностей при старте</dd><dt>потом</dt><dd>свой UI, апрувы, токены, resume, удалённость — всё нативно; максимум контроля</dd></dl>
+    <div class="meters">
+      <div class="meter"><span>Свой UI</span><div class="bar"><i style="--v:100%"></i></div><b>100</b></div>
+      <div class="meter"><span>Структура</span><div class="bar"><i style="--v:95%"></i></div><b>95</b></div>
+      <div class="meter"><span>Точность TUI</span><div class="bar"><i style="--v:70%"></i></div><b>70</b></div>
+      <div class="meter"><span>Удалённость</span><div class="bar"><i style="--v:100%"></i></div><b>100</b></div>
+      <div class="meter"><span>Цена сейчас</span><div class="bar"><i class="cost" style="--v:70%"></i></div><b>70</b></div>
+      <div class="meter"><span>Цена потом</span><div class="bar"><i class="cost" style="--v:30%"></i></div><b>30</b></div>
+    </div>
+  </article>
+
+  <!-- C -->
+  <article class="card" data-k="C" data-verdict="C · ACP как единый шлюз — один протокол вместо трёх, но чужие адаптеры с лагом за релизами и потеря того, что не пролезло в ACP. Скорость развития = скорость их экосистемы.">
+    <h3>C · ACP-шлюз</h3>
+    <div><span class="tag">1 протокол</span><span class="tag">чужие адаптеры</span><span class="tag">Gemini нативно</span></div>
+    <svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <rect class="box-h" x="8" y="40" width="92" height="46" rx="9"/><text class="t2" x="54" y="58" text-anchor="middle">Claude · Codex</text><text class="s" x="54" y="74" text-anchor="middle">Gemini · OpenCode…</text>
+      <rect class="box" x="118" y="40" width="84" height="46" rx="9" style="stroke:var(--orange)"/><text class="t2" x="160" y="58" text-anchor="middle">ACP-адаптеры</text><text class="s" x="160" y="76" text-anchor="middle" style="fill:var(--orange)">чужие · лаг</text>
+      <rect class="box" x="222" y="40" width="90" height="46" rx="9" style="stroke:var(--blue)"/><text class="t2" x="267" y="58" text-anchor="middle">Супервизор</text><text class="s" x="267" y="76" text-anchor="middle">говорит только ACP</text>
+      <path class="edge" d="M100 63 L118 63"/><path class="edge" d="M202 63 L222 63"/>
+      <path class="flow" data-colors="var(--teal),var(--purple),var(--orange),var(--red)" data-n="6" data-dur="2" d="M100 63 L118 63" fill="none" stroke="none"/>
+      <path class="flow" data-colors="var(--blue)" data-n="6" data-dur="2" d="M202 63 L222 63" fill="none" stroke="none"/>
+      <text class="lbl" x="160" y="34" text-anchor="middle">всё выравнивается в ACP</text>
+      <text class="s" x="160" y="112" text-anchor="middle" style="fill:var(--orange)">что не пролезло в ACP — потеряно; фичи харнеса ждут адаптера</text>
+    </svg>
+    <dl class="price"><dt>сейчас</dt><dd>средне: один протокол вместо трёх; зависимость от чужих адаптеров и их лага за релизами харнесов</dd><dt class="bad">потом</dt><dd class="bad">новые харнесы почти бесплатно; но всё, что не пролезло в ACP, — потеряно; скорость = скорость их экосистемы</dd></dl>
+    <div class="meters">
+      <div class="meter"><span>Свой UI</span><div class="bar"><i style="--v:100%"></i></div><b>100</b></div>
+      <div class="meter"><span>Структура</span><div class="bar"><i style="--v:75%"></i></div><b>75</b></div>
+      <div class="meter"><span>Точность TUI</span><div class="bar"><i style="--v:60%"></i></div><b>60</b></div>
+      <div class="meter"><span>Удалённость</span><div class="bar"><i style="--v:100%"></i></div><b>100</b></div>
+      <div class="meter"><span>Цена сейчас</span><div class="bar"><i class="cost" style="--v:45%"></i></div><b>45</b></div>
+      <div class="meter"><span>Цена потом</span><div class="bar"><i class="cost" style="--v:50%"></i></div><b>50</b></div>
+    </div>
+  </article>
+</div>
+<div class="verdict" id="fork1Verdict">Выберите вариант — клик по карточке или клавиши 1 / 2 / 3.</div>
+
+<table class="cmp" id="fork1Cmp">
+<thead><tr><th></th><th>A · PTY</th><th class="hi">B · headless</th><th>C · ACP</th></tr></thead>
+<tbody>
+<tr><td>сейчас</td><td><span class="y">дёшево</span>, любой харнес</td><td class="hi"><span class="m">дорого</span>: адаптер + модель событий</td><td><span class="m">средне</span>: один протокол</td></tr>
+<tr><td>потом</td><td><span class="n">тупик</span> для своего UI</td><td class="hi"><span class="y">максимум контроля</span></td><td><span class="m">зависимость</span> от чужих адаптеров</td></tr>
+<tr><td>Свой UI, поиск, токены</td><td><span class="n">нет</span></td><td class="hi"><span class="y">да</span></td><td><span class="y">да</span>, в пределах ACP</td></tr>
+<tr><td>Апрувы кнопками</td><td><span class="n">буквой в терминале</span></td><td class="hi"><span class="y">да</span>, нативно у каждого</td><td><span class="y">да</span></td></tr>
+<tr><td>Новый харнес</td><td>бесплатно</td><td class="hi">новый адаптер</td><td><span class="y">почти бесплатно</span>, если есть адаптер</td></tr>
+<tr><td>Главный риск</td><td>супервизор слеп</td><td class="hi">дрейф флагов харнесов</td><td>чужой лаг, потеря специфики</td></tr>
+</tbody></table>
+</section>
+
+<!-- ================= КАРТА ФУНКЦИОНАЛА ================= -->
+<section id="map">
+<h2>Карта функционала <small>что умеет каждая часть</small></h2>
+<div class="grid cols">
+  <div class="panel"><h3 style="color:var(--blue)">Супервизор</h3>
+    <ul class="clean">
+      <li>реестр харнесов: что установлено, версия, авторизация</li>
+      <li>жизненный цикл сессии: старт · сообщение · прервать · resume · закрыть</li>
+      <li>нормализованная модель событий — общая для всех харнесов</li>
+      <li>транскрипт, хранение, поиск по истории</li>
+      <li>апрувы и уведомления «нужно внимание»</li>
+      <li>токены и стоимость по сессии / проекту / дню</li>
+    </ul></div>
+  <div class="panel"><h3 style="color:var(--teal)">Оболочка</h3>
+    <ul class="clean">
+      <li>список проектов и сессий со статусом</li>
+      <li>диалог со стримингом, вызовы инструментов</li>
+      <li>кнопки апрувов, «прервать»</li>
+      <li>обзор параллельных сессий</li>
+      <li>настройки харнесов: модель, флаги, MCP</li>
+    </ul></div>
+  <div class="panel"><h3 style="color:var(--orange)">Канал A</h3>
+    <ul class="clean">
+      <li>stdio локально — дефолт</li>
+      <li>TCP / WebSocket / SSH — потом</li>
+      <li>несколько клиентов на одну сессию: кто владеет вводом</li>
+      <li>аутентификация и права на удалённой машине</li>
+    </ul></div>
+  <div class="panel"><h3 style="color:var(--purple)">Позже / не сейчас</h3>
+    <ul class="clean">
+      <li>изоляция сессий в git worktree (свой каталог на ветку)</li>
+      <li>оркестрация, делегирование между сессиями</li>
+      <li>«один промпт в N харнесов» — сравнение вслепую</li>
+      <li>не-CLI агенты (по API)</li>
+    </ul></div>
+</div>
+</section>
+
+<!-- ================= РИСКИ И ИНВАРИАНТЫ ================= -->
+<section id="risks">
+<h2>О чём думать помимо развилок <small>риски и инварианты</small></h2>
+<div class="panel">
+  <div class="risk"><i style="background:var(--blue)"></i><div><b>Границы две, не одна</b><span>A «оболочка↔супервизор» — наша, проектируем как хотим. B «супервизор↔харнес» — их, подстраиваемся мы; там 80% боли.</span></div></div>
+  <div class="risk"><i style="background:var(--teal)"></i><div><b>Инвариант удалённости</b><span>оболочка не трогает файлы проекта сама; все пути — на машине супервизора. Иначе удалённость сломается молча. → тест на границу.</span></div></div>
+  <div class="risk"><i style="background:var(--red)"></i><div><b>Версионный дрейф харнесов</b><span>флаги и формат событий меняются каждый релиз → проба возможностей при старте, минимум версий, адаптер изолирован.</span></div></div>
+  <div class="risk"><i style="background:var(--orange)"></i><div><b>stdio = родитель и потомок</b><span>оболочка умерла → у супервизора EOF. Противоречит «смотрит за всем». → развилка 2 ниже.</span></div></div>
+  <div class="risk"><i style="background:var(--grey)"></i><div><b>Windows</b><span>без псевдотерминала проще; UTF-8 в потоках; какой shell харнес спавнит для своих команд; sleep-блокировки терминала.</span></div></div>
+  <div class="risk"><i style="background:var(--purple)"></i><div><b>Аутентификация харнесов</b><span>живёт у харнесов (OAuth / ключи). На удалённой машине должна быть настроена заранее — супервизор лишь показывает «не залогинен».</span></div></div>
+</div>
+</section>
+
+<!-- ================= ВСЕ РАЗВИЛКИ ================= -->
+<section id="forks">
+<h2>Все развилки <small>порядок и «когда» — предложение агента, владелец вправе переставить</small></h2>
+<div class="panel" style="padding:0;overflow:hidden">
+<table class="forks">
+<thead><tr><th>#</th><th>развилка</th><th>что блокирует</th><th>когда решать</th><th>статус</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Режим управления харнесом</b>: PTY / headless-стримы / ACP-шлюз</td><td>архитектуру, UI, границу B</td><td>—</td><td><span class="st ok">решено · B headless</span></td></tr>
+<tr><td>1b</td><td>ACP в слое адаптеров</td><td>слой адаптеров</td><td>—</td><td><span class="st ok">решено · generic-адаптер сразу</span></td></tr>
+<tr><td>2</td><td>Как живёт супервизор локально: в процессе / демон / потомок по stdio</td><td>протокол A, жизненный цикл</td><td>—</td><td><span class="st ok">решено · child / standalone</span></td></tr>
+<tr><td>3</td><td>Протокол «оболочка↔супервизор»: JSON-RPC 2.0 / свой формат / реюз ACP</td><td>протокол A</td><td>—</td><td><span class="st ok">решено · JSON-RPC 2.0</span></td></tr>
+<tr><td>4</td><td>Источник правды о транскрипте: своя база / файлы харнеса</td><td>схему, хранение</td><td>сборка 2</td><td><span class="st">открыто</span></td></tr>
+<tr><td>5</td><td>UI оболочки: TUI / десктоп / веб</td><td>UI-волну, стек</td><td>—</td><td><span class="st ok">решено · нативный десктоп</span></td></tr>
+<tr><td>6</td><td>Стек и UI-фреймворк</td><td>сборку 1</td><td>—</td><td><span class="st ok">решено · .NET 10 + Avalonia</span></td></tr>
+<tr><td>7</td><td>Апрувы по умолчанию: ретрансляция запросов / политика без вопросов</td><td>UI сессии</td><td>сборка 2</td><td><span class="st">открыто</span></td></tr>
+<tr><td>8</td><td>Единица работы: сессия / задача с worktree</td><td>модель данных (оставить шов)</td><td>позже</td><td><span class="st">открыто</span></td></tr>
+<tr><td>9</td><td>Переживание перезапуска супервизора</td><td>ничего</td><td>позже</td><td><span class="st">открыто</span></td></tr>
+<tr><td>10</td><td>Удалённый доступ: транспорт, аутентификация, несколько клиентов, push</td><td>ничего — протокол не должен мешать</td><td>позже</td><td><span class="st">открыто</span></td></tr>
+<tr><td>11</td><td>Мобильный клиент remote-control (Avalonia iOS/Android)</td><td>ничего</td><td>после 10</td><td><span class="st">открыто</span></td></tr>
+</tbody></table>
+</div>
+</section>
+
+<!-- ================= РАЗВИЛКА 2 (следующая) ================= -->
+<section id="fork2">
+<h2>Развилка 2 — как живёт супервизор <small>решено</small></h2>
+<div class="done"><b>✓ Решено:</b> два способа запуска — <b>child</b> (дефолт: потомок по stdio, умирает вместе с оболочкой — левая панель) и <b>standalone</b> (слушает адрес, оболочка переподключается — правая). Режима «в процессе» нет. Канал — JSON-RPC 2.0 по строке (АДР-002, АДР-003).</div>
+<p class="lead">Если канал — буквально stdio, супервизор — дочерний процесс оболочки. Что происходит с сессиями, когда оболочка умирает?</p>
+<div class="grid cols2">
+
+  <div class="panel" data-mode="child">
+    <h3 style="color:var(--red)">Супервизор — потомок оболочки</h3>
+    <svg viewBox="0 0 520 200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <g class="grp g-shell"><rect class="box-h" x="10" y="60" width="120" height="70" rx="10" style="stroke:var(--teal)"/><text class="t2" x="70" y="90" text-anchor="middle">Оболочка</text><text class="s" x="70" y="108" text-anchor="middle">родитель</text></g>
+      <g class="grp g-sup"><rect class="box" x="200" y="40" width="130" height="110" rx="10" style="stroke:var(--blue)"/><text class="t2" x="265" y="92" text-anchor="middle">Супервизор</text><text class="s" x="265" y="110" text-anchor="middle">ребёнок · stdin</text></g>
+      <g class="grp g-h"><rect class="box" x="370" y="50" width="140" height="90" rx="10"/><text class="t2" x="440" y="78" text-anchor="middle">Харнесы</text><text class="s" x="440" y="96" text-anchor="middle">claude · codex · gemini</text><text class="s" x="440" y="112" text-anchor="middle">внуки</text></g>
+      <path class="edge" d="M130 85 L200 85"/><path class="edge" d="M200 115 L130 115"/><path class="edge" d="M330 85 L370 85"/><path class="edge" d="M370 115 L330 115"/>
+      <path id="eofP1" d="M130 85 L200 85" fill="none" stroke="none"/>
+      <path class="flow" data-scope="a" data-color="var(--blue)" data-n="2" data-dur="1.4" d="M130 85 L200 85" fill="none" stroke="none"/>
+      <path class="flow" data-scope="a" data-color="var(--teal)" data-n="3" data-dur="1.2" d="M200 115 L130 115" fill="none" stroke="none"/>
+      <path class="flow" data-scope="b" data-color="var(--blue)" data-n="2" data-dur="1.2" d="M330 85 L370 85" fill="none" stroke="none"/>
+      <path class="flow" data-scope="b" data-color="var(--teal)" data-n="3" data-dur="1.2" d="M370 115 L330 115" fill="none" stroke="none"/>
+      <circle id="eof1" r="5" style="fill:var(--red);opacity:0"><animateMotion id="eofM1" begin="indefinite" dur="0.6s" fill="freeze"><mpath href="#eofP1" xlink:href="#eofP1"/></animateMotion></circle>
+      <text class="s" x="265" y="180" text-anchor="middle" style="fill:var(--red)">EOF на stdin → супервизор выходит → внуки погибают</text>
+    </svg>
+    <button class="btn warn kill">закрыть оболочку</button> <button class="btn ghost reset">↺ сброс</button>
+    <div class="step">Пока всё живо.</div>
+  </div>
+
+  <div class="panel" data-mode="daemon">
+    <h3 style="color:var(--teal)">Супервизор — отдельный демон</h3>
+    <svg viewBox="0 0 520 200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <g class="grp g-shell"><rect class="box-h" x="10" y="60" width="120" height="70" rx="10" style="stroke:var(--teal)"/><text class="t2" x="70" y="90" text-anchor="middle">Оболочка</text><text class="s" x="70" y="108" text-anchor="middle">клиент</text></g>
+      <g class="grp g-sup"><rect class="box" x="200" y="40" width="130" height="110" rx="10" style="stroke:var(--blue)"/><text class="t2" x="265" y="88" text-anchor="middle">Супервизор</text><text class="s" x="265" y="106" text-anchor="middle">демон · живёт сам</text><text class="s" x="265" y="124" text-anchor="middle">хранит транскрипт</text></g>
+      <g class="grp g-h"><rect class="box" x="370" y="50" width="140" height="90" rx="10"/><text class="t2" x="440" y="78" text-anchor="middle">Харнесы</text><text class="s" x="440" y="96" text-anchor="middle">claude · codex · gemini</text><text class="s" x="440" y="112" text-anchor="middle">дети демона</text></g>
+      <path class="edge" d="M130 85 L200 85"/><path class="edge" d="M200 115 L130 115"/><path class="edge" d="M330 85 L370 85"/><path class="edge" d="M370 115 L330 115"/>
+      <path class="flow" data-scope="a" data-color="var(--blue)" data-n="2" data-dur="1.4" d="M130 85 L200 85" fill="none" stroke="none"/>
+      <path class="flow" data-scope="a" data-color="var(--teal)" data-n="3" data-dur="1.2" d="M200 115 L130 115" fill="none" stroke="none"/>
+      <path class="flow" data-scope="b" data-color="var(--blue)" data-n="2" data-dur="1.2" d="M330 85 L370 85" fill="none" stroke="none"/>
+      <path class="flow" data-scope="b" data-color="var(--teal)" data-n="3" data-dur="1.2" d="M370 115 L330 115" fill="none" stroke="none"/>
+      <text class="s" x="265" y="180" text-anchor="middle" style="fill:var(--teal)">клиент уходит — сессии живут; новый клиент догоняет из хранилища</text>
+    </svg>
+    <button class="btn warn kill">закрыть оболочку</button> <button class="btn ghost reset">↺ сброс</button>
+    <div class="step">Пока всё живо.</div>
+  </div>
+</div>
+<p class="note">Третий вариант — супервизор как библиотека внутри процесса оболочки (тот же протокол, но без лишних процессов; на удалёнке — отдельный хост). Решаем после выбора 1.</p>
+</section>
+
+</main>
+<footer>rharness · дизайн-цикл: развилки → выбор владельца → журнал решений. Оценки в шкалах — условные, для сравнения вариантов.</footer>
+<style>
+/* остановка потоков в симуляции развилки 2 */
+#fork2 svg.pausedA .pa{display:none}
+#fork2 svg.pausedAll .p{display:none}
+</style>
+<script>
+(function(){
+  const NS='http://www.w3.org/2000/svg', XL='http://www.w3.org/1999/xlink';
+
+  /* 1. частицы вдоль каждого path.flow: цвет(а), число, период, форма */
+  let k=0;
+  document.querySelectorAll('path.flow').forEach(p=>{
+    if(!p.id) p.id='fl'+(++k);
+    const n=+p.dataset.n||3, dur=+p.dataset.dur||2;
+    const colors=(p.dataset.colors||p.dataset.color||'var(--blue)').split(',').map(s=>s.trim());
+    const scope=p.dataset.scope||'', rect=p.dataset.shape==='rect';
+    for(let i=0;i<n;i++){
+      const el=document.createElementNS(NS, rect?'rect':'circle');
+      if(rect){ el.setAttribute('width',9); el.setAttribute('height',5); el.setAttribute('rx',1); } else el.setAttribute('r',4);
+      el.setAttribute('class','p'+(scope?' p'+scope:''));
+      el.style.fill=colors[i%colors.length]; el.style.color=el.style.fill;
+      const m=document.createElementNS(NS,'animateMotion');
+      m.setAttribute('dur',dur+'s'); m.setAttribute('begin',(i*dur/n)+'s'); m.setAttribute('repeatCount','indefinite');
+      const mp=document.createElementNS(NS,'mpath');
+      mp.setAttribute('href','#'+p.id); mp.setAttributeNS(XL,'xlink:href','#'+p.id);
+      m.appendChild(mp); el.appendChild(m); p.parentNode.appendChild(el);
+    }
+  });
+
+  /* 2. переключатель «локально / удалённо» на общей схеме */
+  const svgA=document.getElementById('archSvg'), aLabel=document.getElementById('aLabel');
+  const modeBtns=document.querySelectorAll('#modeToggle button');
+  modeBtns.forEach(b=>b.addEventListener('click',()=>{
+    modeBtns.forEach(x=>x.classList.toggle('on',x===b));
+    const m=b.dataset.m; svgA.classList.remove('local','remote'); svgA.classList.add(m);
+    aLabel.textContent = m==='remote' ? 'канал: TCP / WebSocket / SSH' : 'канал: stdio (дефолт)';
+    aLabel.style.fill = m==='remote' ? 'var(--orange)' : 'var(--blue)';
+  }));
+
+  /* 3. развилка 1: выбор карточки (клик или клавиши 1/2/3, 0 — сброс) */
+  const cards=[...document.querySelectorAll('#fork1Cards .card')], verdict=document.getElementById('fork1Verdict');
+  function pick(k){
+    cards.forEach(c=>c.classList.toggle('sel',!!k&&c.dataset.k===k));
+    if(!k){ verdict.classList.remove('on'); verdict.textContent='Выберите вариант — клик по карточке или клавиши 1 / 2 / 3.'; return; }
+    const c=cards.find(c=>c.dataset.k===k); verdict.classList.add('on'); verdict.textContent='✓ '+c.dataset.verdict;
+  }
+  cards.forEach(c=>c.addEventListener('click',()=>pick(c.classList.contains('sel')?null:c.dataset.k)));
+  document.addEventListener('keydown',e=>{ if(/input|textarea/i.test(e.target.tagName))return; const m={'1':'A','2':'B','3':'C','0':null}; if(e.key in m) pick(m[e.key]); });
+
+  /* 4. шкалы заполняются, когда карточка попадает в кадр */
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('seen'); io.unobserve(e.target);} }),{threshold:.3});
+  document.querySelectorAll('.card').forEach(c=>io.observe(c));
+
+  /* 5. развилка 2: что выживает после закрытия оболочки */
+  document.querySelectorAll('#fork2 .panel').forEach(panel=>{
+    const svg=panel.querySelector('svg'), shell=panel.querySelector('.g-shell'), sup=panel.querySelector('.g-sup'), h=panel.querySelector('.g-h');
+    const step=panel.querySelector('.step'), eof=panel.querySelector('#eof1'), eofM=panel.querySelector('#eofM1');
+    let timers=[];
+    const clear=()=>{ timers.forEach(clearTimeout); timers=[]; };
+    const reset=()=>{ clear(); svg.classList.remove('pausedA','pausedAll'); [shell,sup,h].forEach(g=>g.classList.remove('dead','recon')); if(eof) eof.style.opacity=0; step.innerHTML='Пока всё живо.'; };
+    const kill=()=>{
+      clear(); reset(); shell.classList.add('dead'); svg.classList.add('pausedA');
+      if(panel.dataset.mode==='child'){
+        if(eof){ eof.style.opacity=1; eofM.beginElement(); }
+        timers.push(setTimeout(()=>{ sup.classList.add('dead'); h.classList.add('dead'); svg.classList.add('pausedAll');
+          step.innerHTML='<b>EOF на stdin</b> → супервизор вышел → харнесы-внуки погибли. Сессии потеряны до ручного resume.'; },900));
+      } else {
+        step.innerHTML='<b>Клиент ушёл.</b> Демон и харнесы работают дальше…';
+        timers.push(setTimeout(()=>{ shell.classList.remove('dead'); shell.classList.add('recon'); svg.classList.remove('pausedA');
+          step.innerHTML='<b>Новая оболочка подключилась</b> и догнала историю из хранилища. Сессии не прерывались.'; },1800));
+      }
+    };
+    panel.querySelector('.kill').addEventListener('click',kill);
+    panel.querySelector('.reset').addEventListener('click',reset);
+  });
+})();
+</script>
+</body>
+</html>
