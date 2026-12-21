@@ -5,5 +5,6 @@
     <Project Path="src/Rharness.Adapters.Claude/Rharness.Adapters.Claude.csproj" />
     <Project Path="src/Rharness.Client/Rharness.Client.csproj" />
     <Project Path="src/Rharness.Presentation/Rharness.Presentation.csproj" />
+    <Project Path="src/Rharness.Supervisor/Rharness.Supervisor.csproj" />
   </Folder>
 </Solution>

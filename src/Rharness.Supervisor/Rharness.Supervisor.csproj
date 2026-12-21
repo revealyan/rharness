@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rharness-supervisor</AssemblyName>
+    <RootNamespace>Rharness.Supervisor</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
+    <ProjectReference Include="..\Rharness.Adapters\Rharness.Adapters.csproj" />
+    <ProjectReference Include="..\Rharness.Adapters.Claude\Rharness.Adapters.Claude.csproj" />
+  </ItemGroup>
+
+</Project>
