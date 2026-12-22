@@ -17,7 +17,8 @@ public sealed partial class ProtocolJson
     /// не HTML, так что расслабленное экранирование безопасно.
     /// ? решение дочки: enum — строки camelCase (<c>"oauth"</c>, <c>"acceptEdits"</c>): <c>UseStringEnumConverter</c>
     /// в атрибуте даёт только PascalCase (<c>"AcceptEdits"</c>), политику имён он не применяет — поэтому
-    /// <see cref="JsonStringEnumConverter"/> с CamelCase в конвертерах опций (сгенерированный код берёт его первым).
+    /// <see cref="JsonStringEnumConverter"/> в конвертерах опций (сгенерированный код берёт его первым) с
+    /// <see cref="EnumNamingPolicy"/>: обычный CamelCase превратил бы <c>OAuth</c> в <c>"oAuth"</c>.
     /// Остальные настройки повторяют атрибут над классом; расхождение ловит тест ProtocolJsonTests.
     /// </summary>
     public static ProtocolJson Wire { get; } = new(new JsonSerializerOptions
@@ -25,6 +26,6 @@ public sealed partial class ProtocolJson
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        Converters = { new JsonStringEnumConverter(new EnumNamingPolicy()) },
     });
 }
