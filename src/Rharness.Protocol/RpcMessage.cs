@@ -18,7 +18,8 @@ namespace Rharness.Protocol;
 /// <param name="Id">Целое число; null — уведомление или ответ с неизвестным id.</param>
 /// <param name="Method">Имя метода; null — в ответах.</param>
 /// <param name="Params">Аргументы запроса или уведомления (объект).</param>
-/// <param name="Result">Результат ответа; для подтверждения <c>approval/request</c> — JSON null (<see cref="NullValue"/>).</param>
+/// <param name="Result">Результат ответа; для подтверждения <c>approval/request</c> — JSON null (<see cref="NullValue"/>).
+/// Входящий <c>result: null</c> читается как null — не отличается от отсутствующего поля.</param>
 /// <param name="Error">Ошибка ответа.</param>
 public sealed record RpcMessage(
     string? Jsonrpc = null,
