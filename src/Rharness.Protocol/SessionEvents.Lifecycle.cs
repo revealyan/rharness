@@ -3,10 +3,10 @@ using System.Text.Json.Serialization;
 namespace Rharness.Protocol;
 
 /// <summary>Конец хода (одно <c>sendMessage</c> → один ход).</summary>
-[JsonDerivedType(typeof(TurnEndEvent), Kinds.TurnEnd)]
 public sealed record TurnEndEvent(string SessionId, long Seq, DateTime At, int DurationMs, StopReason StopReason) : SessionEvent(SessionId, Seq, At)
 {
     /// <inheritdoc />
+    [JsonIgnore]
     public override string Kind => Kinds.TurnEnd;
 }
 
@@ -15,7 +15,6 @@ public sealed record TurnEndEvent(string SessionId, long Seq, DateTime At, int D
 /// <param name="ExitCode">Код возврата умершего.</param>
 /// <param name="Reason">Пояснение (например <c>crash</c>).</param>
 /// <param name="StderrTail">Последние 4 КБ stderr.</param>
-[JsonDerivedType(typeof(ProcessStateEvent), Kinds.ProcessState)]
 public sealed record ProcessStateEvent(
     string SessionId,
     long Seq,
@@ -27,13 +26,14 @@ public sealed record ProcessStateEvent(
     string? StderrTail = null) : SessionEvent(SessionId, Seq, At)
 {
     /// <inheritdoc />
+    [JsonIgnore]
     public override string Kind => Kinds.ProcessState;
 }
 
 /// <summary>Последнее событие сессии; после него событий нет.</summary>
-[JsonDerivedType(typeof(SessionEndEvent), Kinds.SessionEnd)]
 public sealed record SessionEndEvent(string SessionId, long Seq, DateTime At, SessionEndReason Reason) : SessionEvent(SessionId, Seq, At)
 {
     /// <inheritdoc />
+    [JsonIgnore]
     public override string Kind => Kinds.SessionEnd;
 }

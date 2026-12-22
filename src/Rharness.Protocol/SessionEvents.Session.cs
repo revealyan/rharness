@@ -19,7 +19,6 @@ public enum ApprovalReason { Timeout, Policy, Interrupted }
 /// <param name="Status"><c>pending</c> → <c>resolved</c>.</param>
 /// <param name="Decision">Решение человека; нет, если апрув закрыт по <see cref="Reason"/>.</param>
 /// <param name="Reason"><see cref="ApprovalReason"/> — таймаут, политика или interrupt.</param>
-[JsonDerivedType(typeof(ApprovalEvent), Kinds.Approval)]
 public sealed record ApprovalEvent(
     string SessionId,
     long Seq,
@@ -33,11 +32,11 @@ public sealed record ApprovalEvent(
     ApprovalReason? Reason = null) : SessionEvent(SessionId, Seq, At)
 {
     /// <inheritdoc />
+    [JsonIgnore]
     public override string Kind => Kinds.Approval;
 }
 
 /// <summary>Токены хода; ctx% = <c>contextUsedTokens / contextWindowTokens</c>; cap <c>usage</c>.</summary>
-[JsonDerivedType(typeof(UsageEvent), Kinds.Usage)]
 public sealed record UsageEvent(
     string SessionId,
     long Seq,
@@ -50,13 +49,13 @@ public sealed record UsageEvent(
     int? ContextWindowTokens = null) : SessionEvent(SessionId, Seq, At)
 {
     /// <inheritdoc />
+    [JsonIgnore]
     public override string Kind => Kinds.Usage;
 }
 
 /// <summary>Ошибка харнеса/адаптера (лимит, API); <c>recoverable: false</c> → сессия закрывается.</summary>
 /// <param name="Code">Код харнеса (например <c>rate_limit</c>), не код JSON-RPC.</param>
 /// <param name="Detail">Подробности сырым текстом.</param>
-[JsonDerivedType(typeof(ErrorEvent), Kinds.Error)]
 public sealed record ErrorEvent(
     string SessionId,
     long Seq,
@@ -67,5 +66,6 @@ public sealed record ErrorEvent(
     string? Detail = null) : SessionEvent(SessionId, Seq, At)
 {
     /// <inheritdoc />
+    [JsonIgnore]
     public override string Kind => Kinds.Error;
 }
