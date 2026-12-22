@@ -5,8 +5,9 @@ namespace Rharness.Protocol;
 
 /// <summary>
 /// Единственный source-gen контекст сборки: отражение выключено на уровне runtime (Directory.Build.props),
-/// весь JSON идёт через <c>ProtocolJson.Default</c>. Свойства — camelCase; null-поля не пишутся
-/// (необязательные поля <c>?</c> из спецификации); enum — строки camelCase (<c>"oauth"</c>, <c>"acceptEdits"</c>).
+/// весь JSON идёт через <see cref="Wire"/>. Свойства — camelCase; null-поля не пишутся (необязательные поля <c>?</c>
+/// из спецификации); enum — строки camelCase (<c>"oauth"</c>, <c>"acceptEdits"</c>).
+/// События — union по <c>kind</c>: <see cref="SessionEvent"/> читается как базовый тип, source-gen подставит наследника.
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
@@ -15,10 +16,37 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(RpcMessage))]
 [JsonSerializable(typeof(RpcError))]
 [JsonSerializable(typeof(JsonObject))]
-[JsonSerializable(typeof(EmptyResult))]
+
+// initialize
 [JsonSerializable(typeof(InitializeParams))]
 [JsonSerializable(typeof(ClientInfo))]
 [JsonSerializable(typeof(InitializeResult))]
+
+// accounts
+[JsonSerializable(typeof(AccountsDetectParams))]
+[JsonSerializable(typeof(AccountsListParams))]
+[JsonSerializable(typeof(AccountsValidateParams))]
+[JsonSerializable(typeof(AccountsValidateResult))]
+[JsonSerializable(typeof(AccountsLoginParams))]
+[JsonSerializable(typeof(AccountsLoginResult))]
+[JsonSerializable(typeof(AccountsResult))]
+[JsonSerializable(typeof(AccountInfo))]
+[JsonSerializable(typeof(LoginFinishedNotification))]
+
+// harnesses
+[JsonSerializable(typeof(HarnessesCatalogResult))]
+[JsonSerializable(typeof(CatalogEntry))]
+[JsonSerializable(typeof(HarnessesInstallParams))]
+[JsonSerializable(typeof(HarnessesInstallResult))]
+[JsonSerializable(typeof(HarnessesStatusResult))]
+[JsonSerializable(typeof(HarnessStatus))]
+[JsonSerializable(typeof(InstallProgressNotification))]
+
+// env
+[JsonSerializable(typeof(EnvDetectResult))]
+[JsonSerializable(typeof(EnvTool))]
+
+// session
 [JsonSerializable(typeof(SessionStartParams))]
 [JsonSerializable(typeof(SessionStartResult))]
 [JsonSerializable(typeof(SessionSendMessageParams))]
@@ -26,4 +54,12 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(SessionCloseParams))]
 [JsonSerializable(typeof(SessionListResult))]
 [JsonSerializable(typeof(SessionInfo))]
+[JsonSerializable(typeof(EmptyResult))]
+
+// approval
+[JsonSerializable(typeof(ApprovalRequestParams))]
+[JsonSerializable(typeof(ApprovalRespondParams))]
+
+// события session/event — union по kind
+[JsonSerializable(typeof(SessionEvent))]
 public sealed partial class ProtocolJson : JsonSerializerContext;
