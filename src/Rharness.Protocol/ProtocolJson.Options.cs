@@ -19,6 +19,8 @@ public sealed partial class ProtocolJson
     /// в атрибуте даёт только PascalCase (<c>"AcceptEdits"</c>), политику имён он не применяет — поэтому
     /// <see cref="JsonStringEnumConverter"/> в конвертерах опций (сгенерированный код берёт его первым) с
     /// <see cref="EnumNamingPolicy"/>: обычный CamelCase превратил бы <c>OAuth</c> в <c>"oAuth"</c>.
+    /// ? решение дочки: время — <see cref="TimestampConverter"/>: фиксированные миллисекунды <c>.123Z</c>, как в примерах
+    /// спецификации (стандартный конвертер пишет <c>.5Z</c> и отбрасывает <c>.000Z</c>).
     /// Остальные настройки повторяют атрибут над классом; расхождение ловит тест ProtocolJsonTests.
     /// </summary>
     public static ProtocolJson Wire { get; } = new(new JsonSerializerOptions
@@ -26,6 +28,6 @@ public sealed partial class ProtocolJson
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter(new EnumNamingPolicy()) },
+        Converters = { new JsonStringEnumConverter(new EnumNamingPolicy()), new TimestampConverter() },
     });
 }

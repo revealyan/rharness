@@ -19,7 +19,7 @@ public class AccountsDtoTests
     public void AccountsValidateResult_КруговойПроход()
     {
         Json.RoundtripIsEquivalent("""{"status":"valid","checkedAt":"2026-12-21T14:00:00.123Z"}""", ProtocolJson.Wire.AccountsValidateResult);
-        Json.RoundtripIsEquivalent("""{"status":"invalid","detail":"401 from API","checkedAt":"2026-12-21T14:00:00Z"}""", ProtocolJson.Wire.AccountsValidateResult);
+        Json.RoundtripIsEquivalent("""{"status":"invalid","detail":"401 from API","checkedAt":"2026-12-21T14:00:00.000Z"}""", ProtocolJson.Wire.AccountsValidateResult);
     }
 
     [Fact]
