@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using Rharness.Protocol;
 using Rharness.Supervisor.Harnesses;
-using Rharness.Supervisor.Host;
+
 using Rharness.Supervisor.Sessions;
 
 namespace Rharness.Supervisor.Tests.Sessions;
@@ -11,30 +11,16 @@ public class SessionStartTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
-    private static async Task<RpcException> ErrorOf(Task task)
-    {
-        try
-        {
-            await task;
-        }
-        catch (RpcException e)
-        {
-            return e;
-        }
-
-        throw new InvalidOperationException("ожидалась RpcException");
-    }
-
     [Fact]
     public async Task ХарнесНеУстановлен_HarnessNotInstalled_АдаптерНеСоздавался()
     {
         var setup = new SessionsTestSetup();
         setup.UninstallClaude();
 
-        var error = await ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
 
-        Assert.Equal((int)RpcErrorCode.HarnessNotInstalled, error.Error.Code);
-        Assert.Contains("\"harness\":\"claude\"", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.HarnessNotInstalled, error.Code);
+        Assert.Contains("\"harness\":\"claude\"", error.Data!.Value.GetRawText());
         Assert.False(setup.Created.Reader.TryRead(out _));
     }
 
@@ -44,10 +30,10 @@ public class SessionStartTests
         var setup = new SessionsTestSetup();
         var parms = setup.StartParams() with { AccountId = "claude:nope" };
 
-        var error = await ErrorOf(setup.Manager.StartAsync(parms, Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(parms, Ct));
 
-        Assert.Equal((int)RpcErrorCode.AccountNotFound, error.Error.Code);
-        Assert.Contains("\"accountId\":\"claude:nope\"", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.AccountNotFound, error.Code);
+        Assert.Contains("\"accountId\":\"claude:nope\"", error.Data!.Value.GetRawText());
     }
 
     [Fact]
@@ -60,10 +46,10 @@ public class SessionStartTests
             Detail = "Ключ отклонён (HTTP 401).",
         };
 
-        var error = await ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
 
-        Assert.Equal((int)RpcErrorCode.AccountInvalid, error.Error.Code);
-        var data = error.Error.Data!.Value.GetRawText();
+        Assert.Equal((int)RpcErrorCode.AccountInvalid, error.Code);
+        var data = error.Data!.Value.GetRawText();
         Assert.Contains("\"status\":\"invalid\"", data);
         Assert.Contains("\"detail\":\"Ключ отклонён (HTTP 401).\"", data);
     }
@@ -74,10 +60,10 @@ public class SessionStartTests
         var setup = new SessionsTestSetup();
         var parms = setup.StartParams() with { ProjectPath = @"C:\nope" };
 
-        var error = await ErrorOf(setup.Manager.StartAsync(parms, Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(parms, Ct));
 
-        Assert.Equal((int)RpcErrorCode.ProjectNotFound, error.Error.Code);
-        Assert.Contains("\"projectPath\":\"C:\\\\nope\"", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.ProjectNotFound, error.Code);
+        Assert.Contains("\"projectPath\":\"C:\\\\nope\"", error.Data!.Value.GetRawText());
     }
 
     [Theory]
@@ -89,10 +75,10 @@ public class SessionStartTests
         setup.UninstallClaude();
         var parms = setup.StartParams(worktree: feature == "worktree" ? "wt-1" : null, branch: feature == "branch" ? "dev" : null);
 
-        var error = await ErrorOf(setup.Manager.StartAsync(parms, Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(parms, Ct));
 
-        Assert.Equal((int)RpcErrorCode.NotSupported, error.Error.Code);
-        Assert.Contains($"\"feature\":\"{feature}\"", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.NotSupported, error.Code);
+        Assert.Contains($"\"feature\":\"{feature}\"", error.Data!.Value.GetRawText());
     }
 
     [Fact]
@@ -101,10 +87,10 @@ public class SessionStartTests
         var setup = new SessionsTestSetup(options: SessionsTestSetup.TestOptions with { InitTimeout = TimeSpan.FromMilliseconds(200) });
         var (adapter, start) = await setup.StartPending(Ct);
 
-        var error = await ErrorOf(start);
+        var error = await SessionAssert.ErrorOf(start);
 
-        Assert.Equal((int)RpcErrorCode.HandshakeTimeout, error.Error.Code);
-        Assert.Contains("\"timeoutMs\":200", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.HandshakeTimeout, error.Code);
+        Assert.Contains("\"timeoutMs\":200", error.Data!.Value.GetRawText());
         Assert.True(adapter.Disposed);
         Assert.Empty(setup.Manager.List());
         Assert.DoesNotContain(setup.Frames(), f => f.Method == Methods.SessionEvent);
@@ -117,10 +103,10 @@ public class SessionStartTests
         var (adapter, start) = await setup.StartPending(Ct);
         adapter.Die(3, "Error: boom");
 
-        var error = await ErrorOf(start);
+        var error = await SessionAssert.ErrorOf(start);
 
-        Assert.Equal((int)RpcErrorCode.HarnessStartFailed, error.Error.Code);
-        var data = error.Error.Data!.Value.GetRawText();
+        Assert.Equal((int)RpcErrorCode.HarnessStartFailed, error.Code);
+        var data = error.Data!.Value.GetRawText();
         Assert.Contains("\"exitCode\":3", data);
         Assert.Contains("\"stderrTail\":\"Error: boom\"", data);
         Assert.Empty(setup.Manager.List());
@@ -131,11 +117,11 @@ public class SessionStartTests
     {
         var setup = new SessionsTestSetup(adapterFactory: () => new FakeHarnessAdapter { ThrowOnStart = new Win32Exception("The system cannot find the file specified") });
 
-        var error = await ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
 
-        Assert.Equal((int)RpcErrorCode.HarnessStartFailed, error.Error.Code);
-        Assert.Contains("cannot find the file", error.Error.Data!.Value.GetRawText());
-        Assert.DoesNotContain("\"exitCode\"", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.HarnessStartFailed, error.Code);
+        Assert.Contains("cannot find the file", error.Data!.Value.GetRawText());
+        Assert.DoesNotContain("\"exitCode\"", error.Data!.Value.GetRawText());
     }
 
     [Fact]
@@ -145,10 +131,10 @@ public class SessionStartTests
         await setup.StartAsync(ct: Ct);
         await setup.StartAsync(ct: Ct);
 
-        var error = await ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
+        var error = await SessionAssert.ErrorOf(setup.Manager.StartAsync(setup.StartParams(), Ct));
 
-        Assert.Equal((int)RpcErrorCode.SupervisorBusy, error.Error.Code);
-        Assert.Contains("\"operation\":\"session/start\"", error.Error.Data!.Value.GetRawText());
+        Assert.Equal((int)RpcErrorCode.SupervisorBusy, error.Code);
+        Assert.Contains("\"operation\":\"session/start\"", error.Data!.Value.GetRawText());
 
         var first = setup.Manager.List()[0].SessionId;
         await setup.Manager.CloseAsync(new SessionCloseParams(first), Ct);
