@@ -40,6 +40,10 @@ public static class SessionErrors
     public static RpcException ProjectNotFound(string projectPath) =>
         Fail(RpcErrorCode.ProjectNotFound, "project not found", Data(("projectPath", projectPath)));
 
+    /// <summary>-32017: проекта с таким id нет в списке (убран или никогда не было).</summary>
+    public static RpcException ProjectUnknown(string projectId) =>
+        Fail(RpcErrorCode.ProjectUnknown, "project unknown", Data(("projectId", projectId)));
+
     public static RpcException SessionNotFound(string sessionId) =>
         Fail(RpcErrorCode.SessionNotFound, "session not found", Data(("sessionId", sessionId)));
 

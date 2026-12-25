@@ -58,14 +58,19 @@ internal sealed partial class SessionsTestSetup
     /// <summary>Хранилище: по умолчанию выключено (<see cref="NullSessionStore"/>), тестам истории нужен настоящий SQLite — <see cref="WithStore"/>.</summary>
     public ISessionStore Store { get; }
 
+    /// <summary>Проекты сайдбара (R0.3): по умолчанию выключены; тестам проектов нужна та же SQLite-база, что <see cref="Store"/>.</summary>
+    public IProjectStore Projects { get; }
+
     public SessionManager Manager { get; }
 
     /// <param name="store">Настоящее хранилище для тестов R0.5; null — без истории.</param>
-    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null, ISessionStore? store = null)
+    /// <param name="projects">Проекты (R0.3); null — без проектов.</param>
+    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null, ISessionStore? store = null, IProjectStore? projects = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
         Store = store ?? NullSessionStore.None;
+        Projects = projects ?? NullProjectStore.None;
         var versions = new HarnessVersions(Paths, FileSystem);
         var runtime = new HarnessRuntime(Paths, FileSystem, () => throw new InvalidOperationException("сеть в тестах не нужна"));
         versions.MarkInstalled(HarnessCatalog.ClaudeCodeName, HarnessCatalog.ClaudeCodeVersion);
@@ -90,7 +95,8 @@ internal sealed partial class SessionsTestSetup
             },
             Outbound,
             Store,
-            Options);
+            Options,
+            Projects);
     }
 
     /// <summary>«Не установлен»: указатель current убран.</summary>

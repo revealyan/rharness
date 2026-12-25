@@ -14,6 +14,8 @@ namespace Rharness.Supervisor.Storage;
 /// <param name="ParentId">Чья это продолжение: наш id сессии, которую продолжили через <c>resumeSessionId</c>.</param>
 /// <param name="ExitCode">Код выхода умершего процесса; null — жива или кода нет.</param>
 /// <param name="EndReason">Причина из <c>sessionEnd</c>: <c>closed</c> · <c>processExited</c> · <c>error</c>.</param>
+/// <param name="ArchivedAt">R0.3: когда убрали в архив (скрыта из списка, история читается); null — в списке.</param>
+/// <param name="ProjectId">R0.3: проект сайдбара по <c>project_path</c> на момент старта; null — «прочая папка» или проект убран из списка.</param>
 public sealed record SessionRecord(
     string Id,
     string Harness,
@@ -28,7 +30,9 @@ public sealed record SessionRecord(
     string? HarnessSessionId = null,
     string? ParentId = null,
     int? ExitCode = null,
-    SessionEndReason? EndReason = null);
+    SessionEndReason? EndReason = null,
+    DateTime? ArchivedAt = null,
+    string? ProjectId = null);
 
 /// <summary>Строка <c>events</c>: конверт события как он ушёл в канал (<see cref="SessionEvent"/> JSON с <c>kind</c> первым).</summary>
 public sealed record StoredEvent(string SessionId, long Seq, DateTime At, string Kind, string Json);

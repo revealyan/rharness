@@ -90,9 +90,10 @@ public sealed partial class SessionManager
             throw SessionErrors.HarnessStartFailed(null, null, e.Message);
         }
 
-        // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт
+        // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт;
+        // проект сайдбара — по пути (R0.3): папка, добавленная в список, становится группой с именем
         var title = resume?.Title ?? SessionTitles.FromPrompt(parms.Prompt);
-        var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title);
+        var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title, Projects.FindProjectByPath(parms.ProjectPath)?.Id);
         session.Pump = Task.Run(() => SessionPump.RunAsync(session, Broker, outbound, store));
         try
         {

@@ -17,6 +17,8 @@ namespace Rharness.Supervisor.Sessions;
 /// <param name="locateLaunch">Как запустить харнес каталога; null — не установлен (HARNESS_NOT_INSTALLED).</param>
 /// <param name="adapterFactory">Новый адаптер на сессию (ClaudeAdapter с SystemProcessLauncher; в тестах — фейк).</param>
 /// <param name="store">Хранилище транскриптов (АДР-006); <see cref="NullSessionStore.None"/> — без истории.</param>
+/// <param name="options">Лимиты и таймауты; null — <see cref="SessionManagerOptions.Default"/>.</param>
+/// <param name="projects">Проекты сайдбара (R0.3) — та же база, что <paramref name="store"/>, отдельным интерфейсом; null — без проектов.</param>
 public sealed partial class SessionManager(
     HarnessCatalog catalog,
     Func<HarnessDefinition, HarnessLaunch?> locateLaunch,
@@ -26,7 +28,8 @@ public sealed partial class SessionManager(
     Func<IHarnessAdapter> adapterFactory,
     OutboundCalls outbound,
     ISessionStore store,
-    SessionManagerOptions? options = null) : IAsyncDisposable
+    SessionManagerOptions? options = null,
+    IProjectStore? projects = null) : IAsyncDisposable
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, ManagedSession> _sessions = new(StringComparer.Ordinal);
@@ -36,13 +39,20 @@ public sealed partial class SessionManager(
 
     public SessionManagerOptions Options { get; } = options ?? SessionManagerOptions.Default;
 
+    /// <summary>Проекты сайдбара: привязка сессии при старте, методы <c>project/*</c> (R0.3).</summary>
+    public IProjectStore Projects { get; } = projects ?? NullProjectStore.None;
+
+    /// <summary>Файловая система блока — <c>project/create</c> проверяет, что папка есть.</summary>
+    public IFileSystem FileSystem => fileSystem;
+
     public ApprovalBroker Broker { get; } = new(outbound, options?.ApprovalTimeoutMs ?? ApprovalBroker.DefaultTimeoutMs);
 
     /// <summary>
     /// Живые сессии по времени старта (starting в список не попадает, exited — остаётся, пока не закрыта), затем
     /// закрытые и умершие из хранилища, которых нет в памяти (пережили перезапуск супервизора), — последние сверху.
+    /// Архивные строки хранилища — только с <paramref name="includeArchived"/> (живые в архив не попадают).
     /// </summary>
-    public IReadOnlyList<SessionSnapshot> List()
+    public IReadOnlyList<SessionSnapshot> List(bool includeArchived = false)
     {
         var now = DateTime.UtcNow;
         List<SessionSnapshot> live;
@@ -54,7 +64,7 @@ public sealed partial class SessionManager(
         }
 
         // базу читаем вне замка сессий: диск может быть медленным, а список зовут часто
-        return [.. live, .. store.List().Where(r => !known.Contains(r.Id)).Select(SessionSnapshot.FromRecord)];
+        return [.. live, .. store.List(includeArchived).Where(r => !known.Contains(r.Id)).Select(SessionSnapshot.FromRecord)];
     }
 
     /// <summary>Опубликованная сессия по id; иначе — <c>SESSION_NOT_FOUND</c> (или -32602, если id пуст).</summary>

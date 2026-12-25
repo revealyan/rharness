@@ -32,16 +32,17 @@ public partial class SessionStoreTests : IDisposable
 
         public SessionsTestSetup Setup { get; }
 
-        public Stored(string root, Func<FakeHarnessAdapter>? adapterFactory = null)
+        /// <param name="projects">true — та же база отдаётся менеджеру и как <c>IProjectStore</c> (тесты проектов R0.3).</param>
+        public Stored(string root, Func<FakeHarnessAdapter>? adapterFactory = null, bool projects = false)
         {
             Store = SqliteSessionStore.Open(new FakePathProvider(root));
-            Setup = new SessionsTestSetup(adapterFactory: adapterFactory, store: Store);
+            Setup = new SessionsTestSetup(adapterFactory: adapterFactory, store: Store, projects: projects ? Store : null);
         }
 
         public void Dispose() => Store.Dispose();
     }
 
-    private Stored Open(Func<FakeHarnessAdapter>? adapterFactory = null) => new(_root, adapterFactory);
+    private Stored Open(Func<FakeHarnessAdapter>? adapterFactory = null, bool projects = false) => new(_root, adapterFactory, projects);
 
     [Fact]
     public async Task Старт_СтрокаВБазеПослеInit_ИмяИзПромпта_IdХарнесаИМодельИзInit()

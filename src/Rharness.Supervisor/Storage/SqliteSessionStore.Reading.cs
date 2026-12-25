@@ -7,7 +7,7 @@ namespace Rharness.Supervisor.Storage;
 public sealed partial class SqliteSessionStore
 {
     private const string Select =
-        "SELECT id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason FROM sessions";
+        "SELECT id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, archived_at, project_id FROM sessions";
 
     /// <inheritdoc />
     public SessionRecord? Find(string sessionId) => Read(command =>
@@ -19,9 +19,10 @@ public sealed partial class SqliteSessionStore
     });
 
     /// <inheritdoc />
-    public IReadOnlyList<SessionRecord> List() => Read(command =>
+    public IReadOnlyList<SessionRecord> List(bool includeArchived = false) => Read(command =>
     {
-        command.CommandText = Select + " ORDER BY COALESCE(last_event_at, created_at) DESC, id";
+        command.CommandText = Select + (includeArchived ? string.Empty : " WHERE archived_at IS NULL")
+            + " ORDER BY COALESCE(last_event_at, created_at) DESC, id";
         using var reader = command.ExecuteReader();
         List<SessionRecord> records = [];
         while (reader.Read())
@@ -64,7 +65,9 @@ public sealed partial class SqliteSessionStore
         reader.GetStringOrNull(10),
         reader.GetStringOrNull(11),
         reader.IsDBNull(12) ? null : reader.GetInt32(12),
-        reader.GetStringOrNull(13) is { } reason ? DbFormat.Parse<SessionEndReason>(reason) : null);
+        reader.GetStringOrNull(13) is { } reason ? DbFormat.Parse<SessionEndReason>(reason) : null,
+        reader.GetStringOrNull(14) is { } archived ? DbFormat.Time(archived) : null,
+        reader.GetStringOrNull(15));
 }
 
 internal static class ReaderExtensions

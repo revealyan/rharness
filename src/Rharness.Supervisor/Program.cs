@@ -62,7 +62,8 @@ var sessions = new SessionManager(
     new RunSpecBuilder(environment),
     () => new ClaudeAdapter(new SystemProcessLauncher()),
     outbound,
-    store);
+    store,
+    projects: store); // проекты сайдбара (R0.3) — та же база, отдельным интерфейсом IProjectStore
 
 // Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
 var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound);
