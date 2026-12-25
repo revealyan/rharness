@@ -19,7 +19,7 @@ public sealed partial class SessionManager
             ?? throw SessionErrors.AccountNotFound(accountId);
         if (account.Status == Rharness.Supervisor.Accounts.AccountStatus.Invalid)
         {
-            throw SessionErrors.AccountInvalid(accountId, AccountStatus.Invalid, account.Detail);
+            throw SessionErrors.AccountInvalid(accountId, Rharness.Protocol.AccountStatus.Invalid, account.Detail);
         }
 
         return account;
