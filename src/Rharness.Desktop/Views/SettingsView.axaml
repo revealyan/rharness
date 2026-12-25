@@ -57,7 +57,7 @@
   <Grid ColumnDefinitions="220,*">
     <Border Background="{DynamicResource StekloPanelBrush}">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,20,16,8" Text="НАСТРОЙКИ" />
+        <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,40,16,8" Text="НАСТРОЙКИ" />
         <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left" Command="{Binding GoHomeCommand}">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -74,7 +74,7 @@
         </ListBox>
       </DockPanel>
     </Border>
-    <Border Grid.Column="1" Background="{DynamicResource StekloWindowBrush}" Padding="24,20,24,16">
+    <Border Grid.Column="1" Background="{DynamicResource StekloWindowBrush}" Padding="24,40,24,16">
       <ContentControl Content="{Binding Settings.SelectedTab}" />
     </Border>
   </Grid>

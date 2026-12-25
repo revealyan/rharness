@@ -50,7 +50,7 @@
       <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
                       Message="Карточки — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID, состояние и перезапуск. Выберите сессию слева или начните новую." />
       <ScrollViewer IsVisible="{Binding Shell.HasActiveSession}">
-        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="12,12,12,0" />
+        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="12,36,12,0" />
       </ScrollViewer>
     </DockPanel>
   </Border>

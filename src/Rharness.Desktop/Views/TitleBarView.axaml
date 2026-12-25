@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             x:Class="Rharness.Desktop.Views.TitleBarView"
+             Height="32" VerticalAlignment="Top"
+             Background="Transparent">
+  <UserControl.Styles>
+    <!-- Кнопки рамки окна (v2: светофоры 32): квадрат 28, без фона, hover — белое 8 %; «закрыть» на hover — красная заливка. -->
+    <Style Selector="Button.caption">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+    </Style>
+    <Style Selector="Button.caption /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+    <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloRedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloOnAccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Рамка окна «Стекла» (кадр H, v2 «Окно 1440×900, светофоры 32»): системной полосы нет (MainWindow: ExtendClientAreaToDecorationsHint,
+       NoChrome) — полоса 32 поверх колонок: слева имя приложения, вся полоса — зона перетаскивания (двойной клик — развернуть), справа
+       свернуть · развернуть/восстановить · закрыть. Колонки под ней начинаются с отступом 40. -->
+  <Grid ColumnDefinitions="Auto,*" Name="Root">
+    <TextBlock Classes="caption" Text="rharness" Margin="16,0,0,0" VerticalAlignment="Center"
+               Foreground="{DynamicResource StekloDimBrush}" />
+    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+      <Button Classes="caption" Click="OnMinimize" ToolTip.Tip="Свернуть">
+        <ctl:StekloIcon Data="{StaticResource IconDash}" Size="14" />
+      </Button>
+      <Button Classes="caption" Click="OnMaximize" ToolTip.Tip="Развернуть">
+        <ctl:StekloIcon Data="{StaticResource IconSquare}" Size="12" />
+      </Button>
+      <Button Classes="caption close" Click="OnClose" ToolTip.Tip="Закрыть">
+        <ctl:StekloIcon Data="{StaticResource IconX}" Size="14" />
+      </Button>
+    </StackPanel>
+  </Grid>
+</UserControl>
