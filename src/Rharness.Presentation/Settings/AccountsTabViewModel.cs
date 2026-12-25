@@ -5,9 +5,8 @@ using Rharness.Protocol;
 namespace Rharness.Presentation.Settings;
 
 /// <summary>
-/// Вкладка «Аккаунты» (features 1.1–1.5): «Обнаружить» (<c>accounts/detect</c> по каждому харнесу каталога + какие
-/// харнесы установлены), «Проверить» (<c>accounts/validate</c>), «Войти» — в AccountsTabViewModel.Login.
-/// Файлы: тело (это) · AccountsTabViewModel.Login (родной вход и его окончание).
+/// Вкладка «Аккаунты» (features 1.1–1.5): список с «Проверить», «Установить харнес»; «Обнаружить» и обновление — в
+/// AccountsTabViewModel.Detect; «Войти» — в AccountsTabViewModel.Login.
 /// </summary>
 public sealed partial class AccountsTabViewModel : SettingsTabViewModel
 {
@@ -42,64 +41,7 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
     /// <summary>«Харнес не установлен → Установить» рядом с аккаунтом — Settings переключает на вкладку харнесов.</summary>
     public event Action<string>? HarnessInstallRequested;
 
-    /// <summary>При открытии — что супервизор знает сейчас (<c>accounts/list</c>, кэш); «Обнаружить» — отдельная кнопка.</summary>
-    public override async Task RefreshAsync()
-    {
-        Busy(true);
-        Error = null;
-        try
-        {
-            var status = await _client.Harnesses.StatusAsync().ConfigureAwait(false);
-            var listed = await _client.Accounts.ListAsync().ConfigureAwait(false);
-            var installed = Installed(status);
-            var catalog = await _client.Harnesses.CatalogAsync().ConfigureAwait(false);
-            _dispatcher.Post(() => Apply(listed.Accounts, installed, catalog.Harnesses));
-        }
-        catch (Exception e)
-        {
-            _dispatcher.Post(() => Fail(e));
-        }
-        finally
-        {
-            _dispatcher.Post(() => Busy(false));
-        }
-    }
-
-    /// <summary>Обнаружить на этом компьютере (feature 1.2): родные конфиги и env — сейчас.</summary>
-    public async Task DetectAsync()
-    {
-        Busy(true);
-        Error = null;
-        try
-        {
-            var catalog = await _client.Harnesses.CatalogAsync().ConfigureAwait(false);
-            var status = await _client.Harnesses.StatusAsync().ConfigureAwait(false);
-            var installed = Installed(status);
-            var found = new List<AccountInfo>();
-            foreach (var entry in catalog.Harnesses)
-            {
-                found.AddRange((await _client.Accounts.DetectAsync(entry.Name).ConfigureAwait(false)).Accounts);
-            }
-
-            _dispatcher.Post(() => Apply(found, installed, catalog.Harnesses));
-            _dispatcher.Post(() => StatusText = found.Count == 0
-                ? "Аккаунты не найдены — не залогинен → Войти"
-                : "Найдено: " + Formatting.Count(found.Count, "аккаунт", "аккаунта", "аккаунтов"));
-        }
-        catch (Exception e)
-        {
-            _dispatcher.Post(() => Fail(e));
-        }
-        finally
-        {
-            _dispatcher.Post(() => Busy(false));
-        }
-    }
-
-    private static HashSet<string> Installed(HarnessesStatusResult status) =>
-        status.Harnesses.Where(harness => harness.State is HarnessState.Installed or HarnessState.InstalledOutdated)
-            .Select(harness => harness.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
+    /// <summary>Сливает найденное со списком: новые карточки, обновление известных, уход исчезнувших.</summary>
     private void Apply(IEnumerable<AccountInfo> found, HashSet<string> installed, IReadOnlyList<CatalogEntry> catalog)
     {
         Catalog = catalog;
