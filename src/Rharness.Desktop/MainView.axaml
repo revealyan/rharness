@@ -2,12 +2,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="using:Rharness.Desktop.Views"
              x:Class="Rharness.Desktop.MainView">
+  <UserControl.Resources>
+    <views:FirstRunBannerVisible x:Key="FirstRunBannerVisible" />
+  </UserControl.Resources>
 
   <!-- Хост экранов (задача 11): главная ⇄ настройки по AppViewModel.Page; баннер первого запуска — поверх главной,
-       пока ShowFirstRunBanner; не подключены — экран соединения с причиной и «Повторить». DataContext — AppViewModel. -->
+       пока ShowFirstRunBanner (видимость — по IsOnHome/IsConnected/IsConfigured/BannerDismissed, см. FirstRunBannerVisible);
+       не подключены — экран соединения с причиной и «Повторить». DataContext — AppViewModel. -->
   <Panel>
     <views:HomeView IsVisible="{Binding IsOnHome}" />
-    <views:FirstRunView IsVisible="{Binding ShowFirstRunBanner}" />
+    <views:FirstRunView>
+      <views:FirstRunView.IsVisible>
+        <MultiBinding Converter="{StaticResource FirstRunBannerVisible}">
+          <Binding Path="IsOnHome" />
+          <Binding Path="IsConnected" />
+          <Binding Path="IsConfigured" />
+          <Binding Path="BannerDismissed" />
+        </MultiBinding>
+      </views:FirstRunView.IsVisible>
+    </views:FirstRunView>
     <views:SettingsView IsVisible="{Binding IsOnSettings}" />
 
     <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding !IsConnected}">
