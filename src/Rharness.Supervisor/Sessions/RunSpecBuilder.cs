@@ -1,0 +1,53 @@
+using Rharness.Adapters;
+using Rharness.Protocol;
+using Rharness.Supervisor.Harnesses;
+
+namespace Rharness.Supervisor.Sessions;
+
+/// <summary>
+/// Спека запуска из (харнес, аккаунт, проект) — блок Processes, docs/blocks.md: exe и аргументы харнеса,
+/// флаги машинного режима, env (унаследованное + база + материализация аккаунта), cwd = папка проекта.
+/// Проверок не делает — их делает <see cref="SessionManager"/>; адаптер дописывает <c>-p</c> и stream-json.
+/// </summary>
+public sealed class RunSpecBuilder(IEnvironmentProvider environment)
+{
+    /// <summary>Харнес закреплён — автообновление выключено (АДР-005).</summary>
+    public const string DisableAutoUpdaterVariable = "DISABLE_AUTOUPDATER";
+
+    public const string PathVariable = "PATH";
+
+    /// <summary>
+    /// ? решение дочки: <c>--setting-sources project</c> — грузим только настройки проекта, без пользовательских.
+    /// На машине владельца хук из пользовательских настроек Perimeter перехватывает запросы прав раньше
+    /// <c>--permission-prompt-tool stdio</c>, и апрувы до оболочки не доходят. Цена: пользовательские хуки,
+    /// агенты и MCP из ~/.claude/settings.json в сессии не действуют (настраиваются через rharness — сборка 2).
+    /// Откат — убрать константу. Идёт до <c>-p</c>: адаптер ставит базовые аргументы перед флагами машинного режима.
+    /// </summary>
+    public static readonly string[] MachineModeArguments = ["--setting-sources", "project"];
+
+    public RunSpec Build(string sessionId, SessionStartParams parms, HarnessLaunch launch, IReadOnlyDictionary<string, string?> accountEnvironment)
+    {
+        var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase) { [DisableAutoUpdaterVariable] = "1" };
+        if (launch.PathDirectory is { } nodeDirectory)
+        {
+            var inherited = environment.GetEnvironmentVariable(PathVariable);
+            env[PathVariable] = inherited is null ? nodeDirectory : nodeDirectory + Path.PathSeparator + inherited;
+        }
+
+        // материализация аккаунта — последней: она может убрать переменную (null), которую задали раньше
+        foreach (var (name, value) in accountEnvironment)
+        {
+            env[name] = value;
+        }
+
+        return new RunSpec(
+            sessionId,
+            launch.ExePath,
+            [.. launch.Arguments, .. MachineModeArguments],
+            parms.ProjectPath,
+            env,
+            parms.Prompt,
+            parms.Model,
+            parms.PermissionMode);
+    }
+}
