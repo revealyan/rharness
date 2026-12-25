@@ -9,4 +9,11 @@
     <ProjectReference Include="..\..\src\Rharness.Client\Rharness.Client.csproj" />
   </ItemGroup>
 
+  <!-- Интеграционный тест запускает реальный rharness-supervisor.exe: он копируется в выходную папку тестов вместе
+       со ссылкой на проект Supervisor (как в Rharness.Supervisor.Tests). Типы супервизора в тестах клиента не используются;
+       граница «оболочка не ссылается на супервизора» проверяется арх-тестами по сборкам src, а не по тестам. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rharness.Supervisor\Rharness.Supervisor.csproj" />
+  </ItemGroup>
+
 </Project>
