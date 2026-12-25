@@ -149,15 +149,15 @@ internal sealed class SessionsTestSetup
     /// <summary>Старт с ожиданием адаптера и init: то, что делает настоящий харнес сразу после запуска.</summary>
     public async Task<(FakeHarnessAdapter Adapter, SessionStartResult Result)> StartAsync(string? prompt = null, CancellationToken ct = default)
     {
-        var (adapter, start) = await StartPending(ct);
+        var (adapter, start) = await StartPending(prompt, ct);
         adapter.Initialize();
         return (adapter, await start);
     }
 
     /// <summary>Старт запущен, адаптер создан, init ещё не подан.</summary>
-    public async Task<(FakeHarnessAdapter Adapter, Task<SessionStartResult> Start)> StartPending(CancellationToken ct = default)
+    public async Task<(FakeHarnessAdapter Adapter, Task<SessionStartResult> Start)> StartPending(string? prompt = null, CancellationToken ct = default)
     {
-        var start = Manager.StartAsync(StartParams(), ct);
+        var start = Manager.StartAsync(StartParams(prompt), ct);
         return (await Created.Reader.ReadAsync(ct), start);
     }
 }

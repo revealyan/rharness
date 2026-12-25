@@ -85,7 +85,7 @@ public class SessionStartTests
     public async Task InitНеПришёл_HandshakeTimeout_ПроцессУбит_СессияНеОпубликована()
     {
         var setup = new SessionsTestSetup(options: SessionsTestSetup.TestOptions with { InitTimeout = TimeSpan.FromMilliseconds(200) });
-        var (adapter, start) = await setup.StartPending(Ct);
+        var (adapter, start) = await setup.StartPending(ct: Ct);
 
         var error = await SessionAssert.ErrorOf(start);
 
@@ -100,7 +100,7 @@ public class SessionStartTests
     public async Task ПроцессУмерДоInit_HarnessStartFailed_КодИХвостStderr()
     {
         var setup = new SessionsTestSetup();
-        var (adapter, start) = await setup.StartPending(Ct);
+        var (adapter, start) = await setup.StartPending(ct: Ct);
         adapter.Die(3, "Error: boom");
 
         var error = await SessionAssert.ErrorOf(start);
