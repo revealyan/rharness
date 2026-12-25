@@ -11,33 +11,6 @@ using HarnessAccount = Rharness.Supervisor.Accounts.AccountInfo;
 
 namespace Rharness.Supervisor.Tests.Sessions;
 
-/// <summary>Провайдер аккаунтов на заготовках: detect — список из теста, materialize — словарь из теста.</summary>
-internal sealed class FakeAccountProvider : IAccountProvider
-{
-    public string Harness => HarnessCatalog.ClaudeCodeName;
-
-    public List<HarnessAccount> Accounts { get; } = [];
-
-    public Dictionary<string, string?> Materialized { get; } = [];
-
-    public List<HarnessAccount> MaterializedFor { get; } = [];
-
-    public Task<IReadOnlyList<HarnessAccount>> DetectAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<HarnessAccount>>(Accounts);
-
-    public Task<AccountValidation> ValidateAsync(HarnessAccount account, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new AccountValidation(account.Status, null, DateTimeOffset.UtcNow));
-
-    public Task<LoginResult> LoginAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new LoginResult(Rharness.Supervisor.Accounts.LoginOutcome.Failed, null, null));
-
-    public IReadOnlyDictionary<string, string?> Materialize(HarnessAccount account)
-    {
-        MaterializedFor.Add(account);
-        return Materialized;
-    }
-}
-
 /// <summary>
 /// Блок Sessions на фейках: установленная изолированная версия Claude Code в памяти (через настоящий HarnessLocator),
 /// аккаунт-заготовка, проект — каталог в памяти, адаптеры — фейки, канал — StringWriter. Таймауты короткие.
@@ -69,7 +42,7 @@ internal sealed class SessionsTestSetup
 
     public FakeAccountProvider Accounts { get; } = new();
 
-    public StringWriter Output { get; } = new();
+    public LockedStringWriter Output { get; } = new();
 
     public OutboundCalls Outbound { get; }
 
@@ -124,7 +97,7 @@ internal sealed class SessionsTestSetup
         new("claude", ProjectPath, OAuthAccountId, Prompt: prompt, Worktree: worktree, Branch: branch);
 
     /// <summary>Кадры канала по порядку: ответы, запросы, уведомления.</summary>
-    public List<RpcMessage> Frames() => RpcFraming.DecodeAll(Output.ToString()).ToList();
+    public List<RpcMessage> Frames() => RpcFraming.DecodeAll(Output.CompleteLines()).ToList();
 
     public List<SessionEvent> Events() =>
         Frames().Where(f => f.Method == Methods.SessionEvent)

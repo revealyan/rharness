@@ -9,31 +9,6 @@ public class ApprovalBrokerTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
-    private static async Task<RpcMessage> WaitForRequestAsync(SessionsTestSetup setup, int count)
-    {
-        await setup.WaitUntilAsync(() => setup.Requests().Count >= count, Ct);
-        return setup.Requests()[count - 1];
-    }
-
-    [Fact]
-    public async Task ОжидающийАпрувНеБлокируетНасос_СобытияИдутДальше()
-    {
-        // таймаут апрува длинный: если насос ждёт решения, текст за апрувом не дойдёт за 5 с ожидания
-        var setup = new SessionsTestSetup(options: SessionsTestSetup.TestOptions with { ApprovalTimeoutMs = 60_000 });
-        var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
-
-        adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        await WaitForRequestAsync(setup, 1);
-        adapter.Emit(new TextDeltaEvent(result.SessionId, 0, default, "работаю дальше"));
-
-        var events = await setup.WaitForEventsAsync(3, Ct);
-        Assert.Equal(new[] { Kinds.ProcessState, Kinds.Approval, Kinds.TextDelta }, events.Select(e => e.Kind).ToArray());
-        Assert.Equal(SessionPhase.WaitingApproval, setup.Manager.List()[0].Phase);
-        Assert.True(setup.Manager.Broker.IsPending("a_1"));
-
-        await setup.Manager.CloseAsync(new SessionCloseParams(result.SessionId), Ct);
-        Assert.False(setup.Manager.Broker.IsPending("a_1"));
-    }
 
     [Fact]
     public async Task Pending_ЗапросОболочке_RespondAllow_АдаптерПолучилAllow_ФазаВернулась()
@@ -42,7 +17,7 @@ public class ApprovalBrokerTests
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        var request = await WaitForRequestAsync(setup, 1);
+        var request = await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
 
         Assert.Equal(Methods.ApprovalRequest, request.Method);
         var parms = request.Params!.Value.Deserialize(ProtocolJson.Wire.ApprovalRequestParams)!;
@@ -75,7 +50,7 @@ public class ApprovalBrokerTests
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        await WaitForRequestAsync(setup, 1);
+        await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
         await setup.WaitUntilAsync(() => setup.Events().Count >= 3, Ct);
 
         Assert.Equal(new[] { ("a_1", ApprovalDecision.Deny) }, adapter.Responses);
@@ -95,7 +70,7 @@ public class ApprovalBrokerTests
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        var request = await WaitForRequestAsync(setup, 1);
+        var request = await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
         Assert.True(setup.Outbound.HandleResponse(RpcMessage.Failure(request.Id!.Value, RpcError.MethodNotFound(Methods.ApprovalRequest))));
         await setup.WaitUntilAsync(() => adapter.Responses.Count == 1, Ct);
 
@@ -109,7 +84,7 @@ public class ApprovalBrokerTests
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        await WaitForRequestAsync(setup, 1);
+        await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
         await setup.Manager.ResolveApprovalAsync(new ApprovalRespondParams("a_1", ApprovalDecision.AllowForSession), Ct);
         await setup.WaitUntilAsync(() => adapter.Responses.Count == 1, Ct);
 
@@ -119,7 +94,7 @@ public class ApprovalBrokerTests
         Assert.Equal(ApprovalDecision.AllowForSession, adapter.Responses[1].Decision);
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_3", "Edit", ApprovalStatus.Pending));
-        var third = await WaitForRequestAsync(setup, 2);
+        var third = await SessionAssert.WaitForRequestAsync(setup, 2, Ct);
         Assert.Contains("\"approvalId\":\"a_3\"", third.Params!.Value.GetRawText());
     }
 
@@ -130,7 +105,7 @@ public class ApprovalBrokerTests
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        await WaitForRequestAsync(setup, 1);
+        await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
 
         // interrupt в харнесе: адаптер закрывает апрув без решения
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Resolved, reason: ApprovalReason.Interrupted));
@@ -148,7 +123,7 @@ public class ApprovalBrokerTests
         var setup = new SessionsTestSetup();
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
-        await WaitForRequestAsync(setup, 1);
+        await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
 
         await setup.Manager.CloseAsync(new SessionCloseParams(result.SessionId), Ct);
 

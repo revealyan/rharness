@@ -5,7 +5,7 @@ using Rharness.Supervisor.Tests.Host;
 
 namespace Rharness.Supervisor.Tests.Sessions;
 
-/// <summary>Сообщение, прерывание, закрытие, список; смерть процесса; фазы; «молчит»; конец работы супервизора.</summary>
+/// <summary>Сообщение, прерывание, закрытие сессии через SessionManager.</summary>
 public class SessionManagerTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
@@ -106,91 +106,4 @@ public class SessionManagerTests
         Assert.Equal((int)RpcErrorCode.SessionNotFound, again.Code);
     }
 
-    [Fact]
-    public async Task СмертьПроцесса_ExitedВСпискеСКодомИХвостом_СобытияПоПорядку()
-    {
-        var setup = new SessionsTestSetup();
-        var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
-        adapter.Emit(new TextDeltaEvent(result.SessionId, 0, default, "Готов"));
-        adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 5, StopReason.EndTurn));
-        adapter.Die(1, "Error: boom");
-
-        var events = await setup.WaitForEventsAsync(5, Ct);
-
-        Assert.Equal(
-            new[] { Kinds.ProcessState, Kinds.TextDelta, Kinds.TurnEnd, Kinds.ProcessState, Kinds.SessionEnd },
-            events.Select(e => e.Kind).ToArray());
-        Assert.Equal(new long[] { 1, 2, 3, 4, 5 }, events.Select(e => e.Seq).ToArray());
-        Assert.All(events, e => Assert.Equal(result.SessionId, e.SessionId));
-
-        var session = Assert.Single(setup.Manager.List());
-        Assert.Equal(SessionPhase.Exited, session.Phase);
-        Assert.Equal(SessionState.Exited, session.State);
-        Assert.Equal(1, session.ExitCode);
-        Assert.Equal("Error: boom", session.StderrTail);
-        Assert.Equal("ProcessExited", session.EndReason);
-        Assert.Null(session.Pid);
-        Assert.True(adapter.Disposed); // насос освободил дескрипторы умершего процесса
-
-        // умершая остаётся в списке, пока её не закрыли
-        await setup.Manager.CloseAsync(new(result.SessionId), Ct);
-        Assert.Empty(setup.Manager.List());
-    }
-
-    [Fact]
-    public async Task Апрув_ФазаWaiting_ПоРешениюВозвратВХод()
-    {
-        var setup = new SessionsTestSetup();
-        var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
-        var pending = new ApprovalEvent(result.SessionId, 0, default, "a_1", "Bash", HostTest.Element("""{"command":"x"}"""), "Запустить", ApprovalStatus.Pending);
-        adapter.Emit(pending);
-        await setup.WaitForEventsAsync(2, Ct);
-
-        var waiting = setup.Manager.List()[0];
-        Assert.Equal(SessionPhase.WaitingApproval, waiting.Phase);
-        Assert.Equal(SessionState.Waiting, waiting.State);
-        Assert.True(waiting.WaitingForApproval);
-        Assert.True(waiting.TurnActive);
-
-        adapter.Emit(pending with { Status = ApprovalStatus.Resolved, Decision = ApprovalDecision.Allow });
-        adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 1, StopReason.EndTurn));
-        await setup.WaitForEventsAsync(4, Ct);
-        var idle = setup.Manager.List()[0];
-        Assert.Equal(SessionPhase.Idle, idle.Phase);
-        Assert.False(idle.WaitingForApproval);
-        Assert.False(idle.TurnActive);
-    }
-
-    [Fact]
-    public async Task Молчит_ФлагПокаИдётХод_БезХодаНетВозраста()
-    {
-        var setup = new SessionsTestSetup(options: SessionsTestSetup.TestOptions with { SilentAfter = TimeSpan.FromMilliseconds(40) });
-        var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
-
-        await Task.Delay(80, Ct);
-        var silent = setup.Manager.List()[0];
-        Assert.True(silent.IsSilent);
-        Assert.True(silent.SilentFor >= TimeSpan.FromMilliseconds(40));
-
-        adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 1, StopReason.EndTurn));
-        await setup.WaitForEventsAsync(2, Ct);
-        var idle = setup.Manager.List()[0];
-        Assert.False(idle.IsSilent);
-        Assert.Null(idle.SilentFor);
-    }
-
-    [Fact]
-    public async Task КонецРаботыСупервизора_УбиваетВсеСессии()
-    {
-        var setup = new SessionsTestSetup();
-        var (first, _) = await setup.StartAsync(ct: Ct);
-        var (second, _) = await setup.StartAsync(ct: Ct);
-
-        await setup.Manager.DisposeAsync();
-
-        Assert.True(first.Disposed);
-        Assert.True(second.Disposed);
-        Assert.Empty(setup.Manager.List());
-        Assert.Equal(2, setup.Events().OfType<SessionEndEvent>().Count());
-    }
 }
