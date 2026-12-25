@@ -12,7 +12,7 @@ public class MethodRouterTests
     [Fact]
     public async Task ДоИнициализации_ЛюбойМетод_Ошибка32000()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         var response = await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","id":5,"method":"session/list"}"""), Ct);
         Assert.Equal(5, response!.Id);
         Assert.Equal((int)RpcErrorCode.NotInitialized, response.Error!.Code);
@@ -22,7 +22,7 @@ public class MethodRouterTests
     [Fact]
     public async Task Initialize_РукопожатиеИзSupervisorInfo()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         var response = await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
         Assert.Equal(HandshakeState.Initialized, router.State);
         Assert.Equal(1, response!.Id);
@@ -36,7 +36,7 @@ public class MethodRouterTests
     [Fact]
     public async Task ПовторныйInitialize_ТотЖеОтвет()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         var first = await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
         var second = await router.HandleAsync(HostTest.Decode(HostTest.Initialize.Replace("\"id\":1", "\"id\":2")), Ct);
         Assert.Equal(2, second!.Id);
@@ -47,7 +47,7 @@ public class MethodRouterTests
     [Fact]
     public async Task НесовпадениеВерсии_32001_Терминально()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         var response = await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2"}}"""), Ct);
         Assert.Equal(HandshakeState.VersionMismatch, router.State);
         Assert.Equal((int)RpcErrorCode.ProtocolVersionMismatch, response!.Error!.Code);
@@ -57,7 +57,7 @@ public class MethodRouterTests
     [Fact]
     public async Task InitializeБезВерсии_32602_КаналОткрыт()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         var response = await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"""), Ct);
         Assert.Equal((int)RpcErrorCode.InvalidParams, response!.Error!.Code);
         Assert.Contains("protocolVersion", response.Error.Data!.Value.GetRawText());
@@ -71,7 +71,7 @@ public class MethodRouterTests
     public async Task Initialize_СообщаетClientInfoВЛог()
     {
         var clients = new List<string?>();
-        var router = SupervisorMethods.CreateRouter(client => clients.Add(client?.Name));
+        var router = HostTest.CreateRouter(client => clients.Add(client?.Name));
         await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
         await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"1"}}"""), Ct);
         Assert.Equal(["rharness", null], clients);
@@ -80,7 +80,7 @@ public class MethodRouterTests
     [Fact]
     public async Task НеизвестныйМетод_32601_СИменемВData()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
         var response = await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","id":7,"method":"foo/bar"}"""), Ct);
         Assert.Equal(7, response!.Id);
@@ -91,7 +91,7 @@ public class MethodRouterTests
     [Fact]
     public async Task Уведомление_НикогдаБезОтвета()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         Assert.Null(await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","method":"session/list"}"""), Ct));
         await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
         Assert.Null(await router.HandleAsync(HostTest.Decode("""{"jsonrpc":"2.0","method":"foo/bar"}"""), Ct));
@@ -101,7 +101,7 @@ public class MethodRouterTests
     [Fact]
     public async Task НетJsonrpc_32600()
     {
-        var router = SupervisorMethods.CreateRouter();
+        var router = HostTest.CreateRouter();
         var response = await router.HandleAsync(HostTest.Decode("""{"id":3,"method":"initialize"}"""), Ct);
         Assert.Equal(3, response!.Id);
         Assert.Equal((int)RpcErrorCode.InvalidRequest, response.Error!.Code);

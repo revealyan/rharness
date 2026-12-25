@@ -1,0 +1,105 @@
+using System.Threading.Channels;
+using Rharness.Adapters;
+using Rharness.Protocol;
+using Rharness.Supervisor.Tests.Host;
+
+namespace Rharness.Supervisor.Tests.Sessions;
+
+/// <summary>
+/// Фейковый адаптер харнеса: init завершается тестом, события пишутся в канал по порядку seq; сообщения,
+/// решения по апрувам и interrupt записываются. Освобождение, если поток ещё не закрыт, — как у настоящего:
+/// <c>processState(exited, closed)</c> + <c>sessionEnd(closed)</c> и конец потока.
+/// </summary>
+internal sealed class FakeHarnessAdapter : IHarnessAdapter
+{
+    private readonly Channel<SessionEvent> _events = Channel.CreateUnbounded<SessionEvent>();
+    private readonly TaskCompletionSource<HarnessInit> _init = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private long _seq;
+
+    public Capabilities Capabilities { get; set; } = new(Thinking: true, Usage: true, FileEdit: true, Command: true, Approval: true, Interrupt: true);
+
+    public RunSpec? Spec { get; private set; }
+
+    /// <summary>Бросить при StartAsync (как IProcessLauncher без exe).</summary>
+    public Exception? ThrowOnStart { get; set; }
+
+    /// <summary>RespondApprovalAsync ставит в поток событие resolved — как настоящий адаптер.</summary>
+    public bool EchoResolved { get; set; } = true;
+
+    public List<string> Messages { get; } = [];
+
+    public List<(string ApprovalId, ApprovalDecision Decision)> Responses { get; } = [];
+
+    public int Interruptions { get; private set; }
+
+    public bool Disposed { get; private set; }
+
+    public bool Ended { get; private set; }
+
+    public Task<HarnessRun> StartAsync(RunSpec spec, CancellationToken ct)
+    {
+        if (ThrowOnStart is { } error)
+        {
+            throw error;
+        }
+
+        Spec = spec;
+        Emit(new ProcessStateEvent(spec.SessionId, 0, default, ProcessState.Running, 4242));
+        return Task.FromResult(new HarnessRun(_init.Task, _events.Reader.ReadAllAsync(ct)));
+    }
+
+    /// <summary>Init пришёл: сессия опубликована.</summary>
+    public void Initialize(string model = "glm-test", PermissionMode mode = PermissionMode.Default, string? cwd = null) =>
+        _init.TrySetResult(new HarnessInit(model, mode, cwd ?? Spec!.WorkingDirectory, "h_1", "1.0", []));
+
+    /// <summary>Процесс умер сам: exited + sessionEnd(processExited), конец потока; до init — init падает HarnessStartException.</summary>
+    public void Die(int exitCode = 1, string? stderr = "Error: boom")
+    {
+        var sessionId = Spec!.SessionId;
+        Emit(new ProcessStateEvent(sessionId, 0, default, ProcessState.Exited, null, exitCode, "exited", stderr));
+        Emit(new SessionEndEvent(sessionId, 0, default, SessionEndReason.ProcessExited));
+        Ended = true;
+        _events.Writer.TryComplete();
+        _init.TrySetException(new HarnessStartException("умер до init", exitCode, stderr));
+    }
+
+    public void Emit(SessionEvent evt) => _events.Writer.TryWrite(evt with { Seq = ++_seq, At = DateTime.UtcNow });
+
+    public Task SendMessageAsync(string text, CancellationToken ct)
+    {
+        Messages.Add(text);
+        return Task.CompletedTask;
+    }
+
+    public Task RespondApprovalAsync(string approvalId, ApprovalDecision decision, CancellationToken ct)
+    {
+        Responses.Add((approvalId, decision));
+        if (EchoResolved)
+        {
+            Emit(new ApprovalEvent(Spec!.SessionId, 0, default, approvalId, "Bash", HostTest.Element("""{"command":"x"}"""), "Запустить", ApprovalStatus.Resolved, decision));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task InterruptAsync(CancellationToken ct)
+    {
+        Interruptions++;
+        return Task.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Disposed = true;
+        if (Spec is not null && !Ended)
+        {
+            var sessionId = Spec!.SessionId;
+            Emit(new ProcessStateEvent(sessionId, 0, default, ProcessState.Exited, null, 0, "closed", null));
+            Emit(new SessionEndEvent(sessionId, 0, default, SessionEndReason.Closed));
+            Ended = true;
+            _events.Writer.TryComplete();
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}

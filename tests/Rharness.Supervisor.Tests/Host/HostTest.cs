@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Rharness.Protocol;
 using Rharness.Supervisor.Host;
+using Rharness.Supervisor.Tests.Sessions;
 
 namespace Rharness.Supervisor.Tests.Host;
 
@@ -11,12 +12,16 @@ internal static class HostTest
     public const string Initialize =
         """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1","clientInfo":{"name":"rharness","version":"0.1.0"}}}""";
 
+    /// <summary>Роутер по умолчанию: реестр со всеми методами на фейковом блоке Sessions (стартовать в нём нечего).</summary>
+    public static MethodRouter CreateRouter(Action<ClientInfo?>? onInitialized = null) =>
+        SupervisorMethods.CreateRouter(new SessionsTestSetup().Manager, onInitialized);
+
     /// <summary>Прогоняет вход до конца stdin на StringReader/StringWriter; возвращает код выхода и ответы по порядку.</summary>
     public static async Task<(int ExitCode, List<RpcMessage> Responses)> RunAsync(string input, MethodRouter? router = null)
     {
         var output = new StringWriter();
         var writer = new RpcWriter(output);
-        var host = new RpcHost(new StringReader(input), writer, router ?? SupervisorMethods.CreateRouter(), new OutboundCalls(writer));
+        var host = new RpcHost(new StringReader(input), writer, router ?? CreateRouter(), new OutboundCalls(writer));
         var code = await host.RunAsync();
         return (code, RpcFraming.DecodeAll(output.ToString()).ToList());
     }

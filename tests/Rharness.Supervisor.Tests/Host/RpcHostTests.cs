@@ -109,7 +109,7 @@ public class RpcHostTests
 
         // подтверждение result:null на наш запрос — по id, без method
         var ack = $$"""{"jsonrpc":"2.0","id":{{request.Id}},"result":null}""" + "\n";
-        var host = new RpcHost(new StringReader(ack), writer, SupervisorMethods.CreateRouter(), outbound);
+        var host = new RpcHost(new StringReader(ack), writer, HostTest.CreateRouter(), outbound);
         Assert.Equal(RpcHost.ExitCodeEof, await host.RunAsync(TestContext.Current.CancellationToken));
 
         Assert.False(approval.IsCompleted);
