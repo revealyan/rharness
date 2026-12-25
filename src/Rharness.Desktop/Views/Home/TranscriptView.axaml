@@ -21,11 +21,11 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type session:ThinkingItem}">
-      <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,2">
+      <Expander Classes="chevronless" IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,2">
         <Expander.Header>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Classes="body" Text="✦" />
-            <TextBlock Classes="body" Text="{Binding Title}" />
+            <TextBlock Classes="body dim" Text="✦" />
+            <TextBlock Classes="body dim" Text="{Binding Title}" />
           </StackPanel>
         </Expander.Header>
         <TextBlock Classes="body dim" FontStyle="Italic" Text="{Binding Text}" TextWrapping="Wrap" MaxHeight="220"

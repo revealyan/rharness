@@ -116,14 +116,14 @@ public sealed class SessionTitle : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Путь к папке проекта → имя (последняя папка); пусто — «не выбран». То же правило, что ProjectGroupViewModel.Name.</summary>
+/// <summary>Путь к папке проекта → имя (последняя папка); пусто — пусто (чип показывает подпись). То же правило, что ProjectGroupViewModel.Name.</summary>
 public sealed class ProjectName : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not string path || path.Trim().Length == 0)
         {
-            return "не выбран";
+            return string.Empty;
         }
 
         var trimmed = path.TrimEnd('\\', '/');

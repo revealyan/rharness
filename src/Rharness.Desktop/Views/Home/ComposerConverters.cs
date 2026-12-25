@@ -20,3 +20,15 @@ public sealed class OrDash : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>
+/// Подпись чипа композера (кадр H: в ряду только значения — «Claude Code», «ak-pro», «Opus 4.6»): есть значение — подпись скрыта
+/// (уходит в подсказку), нет значения — показываем подпись («Ветка», «Модель»). Порядок: Label, ValueText.
+/// </summary>
+public sealed class ChipLabel : IMultiValueConverter
+{
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Count > 1 && values[1] is string { Length: > 0 } ? null : values.Count > 0 ? values[0] : null;
+
+    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

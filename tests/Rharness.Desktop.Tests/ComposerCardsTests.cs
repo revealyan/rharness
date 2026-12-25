@@ -26,24 +26,27 @@ public sealed class ComposerCardsTests : HeadlessTest
             var composer = window.Find<ComposerView>()!;
             var chips = composer.All<Chip>().ToList();
             Assert.Equal(8, chips.Count); // 7 чипов спеки + «этот ПК»
-            Assert.Contains(chips, chip => chip is ChoiceChip && chip.Label == "Харнес" && chip.DisplayText == "claude");
-            Assert.Contains(chips, chip => chip is ChoiceChip && chip.Label == "Аккаунт" && chip.DisplayText == "Claude Code (OAuth)");
-            Assert.Contains(chips, chip => chip is ChoiceChip && chip.Label == "Права" && chip.DisplayText == "по умолчанию");
-            var project = chips.Single(chip => chip.Label == "Проект"); // путь → имя папки
-            Assert.Equal("app", project.DisplayText);
+            // в ряду — значения (кадр H); подпись скрыта, пока есть значение, и уходит в подсказку
+            Assert.Equal(("claude", null), (ChipOf(composer, "Харнес").DisplayText, ChipOf(composer, "Харнес").Label));
+            Assert.IsType<ChoiceChip>(ChipOf(composer, "Харнес"));
+            Assert.Equal("Claude Code (OAuth)", ChipOf(composer, "Аккаунт").DisplayText);
+            Assert.Equal("по умолчанию", ChipOf(composer, "Права").DisplayText);
+            Assert.Equal("app", ChipOf(composer, "Проект").DisplayText); // путь → имя папки
+            Assert.Equal(("", "Модель"), (ChipOf(composer, "Модель").DisplayText, ChipOf(composer, "Модель").Label)); // пусто — подпись
             Assert.Contains(chips, chip => chip.DisplayText == "этот ПК"); // одна машина — статичный чип
-            foreach (var label in new[] { "Ветка", "Усилие" }) // в сборке 1 выключены — тусклые
+            foreach (var label in new[] { "Ветка", "Усилие" }) // в сборке 1 выключены — тусклые, подпись видна (значения нет)
             {
-                var chip = chips.Single(candidate => candidate.Label == label);
+                var chip = ChipOf(composer, label);
+                Assert.Equal(label, chip.Label);
                 Assert.False(chip.IsEnabled);
                 Assert.Equal(0.5, chip.Opacity);
             }
 
             // выбор из списка → view-model; изменение в view-model → текст чипа
-            var harness = chips.OfType<ChoiceChip>().Single(chip => chip.Label == "Харнес");
+            var harness = Assert.IsType<ChoiceChip>(ChipOf(composer, "Харнес"));
             harness.SelectedValue = "codex";
             Assert.Equal("codex", session.Composer.Harness.SelectedValue);
-            var permission = chips.OfType<ChoiceChip>().Single(chip => chip.Label == "Права");
+            var permission = Assert.IsType<ChoiceChip>(ChipOf(composer, "Права"));
             permission.SelectedValue = "Plan";
             Assert.Equal(PermissionMode.Plan, session.Composer.Permission.SelectedValue);
             session.Composer.Permission.Selected = ComposerViewModel.Modes.First(mode => mode.Value == PermissionMode.BypassPermissions);
@@ -57,9 +60,13 @@ public sealed class ComposerCardsTests : HeadlessTest
             await Ui.SettleAsync(app);
             window.UpdateLayout();
             Assert.All(composer.All<Chip>().Where(chip => chip.DisplayText != "этот ПК"), chip => Assert.False(chip.IsEnabled));
-            Assert.Equal("claude-sonnet-4-5", window.Find<ComposerView>()!.All<Chip>().Single(chip => chip.Label == "Модель").DisplayText);
+            Assert.Equal("claude-sonnet-4-5", ChipOf(window.Find<ComposerView>()!, "Модель").DisplayText);
         });
     }
+
+    /// <summary>Чип спеки по подписи его view-model (в ряду подпись скрыта, поэтому ищем по DataContext).</summary>
+    private static Chip ChipOf(Visual composer, string label) =>
+        composer.Find<Chip>(chip => chip.DataContext is ChipViewModel model && model.Label == label) ?? throw new InvalidOperationException("Нет чипа " + label);
 
     [Fact]
     public async Task Enter_in_composer_sends_and_running_turns_send_into_interrupt()

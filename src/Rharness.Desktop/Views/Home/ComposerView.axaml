@@ -11,8 +11,9 @@
 
   <!-- Композер (кадр H, features 10.1, 10.2): карточка снизу чата — поле «Написать агенту…» (Enter — отправить, Shift+Enter —
        строка), ряд чипов = спека запуска («+» — заглушка: файлы и навыки позже; харнес · аккаунт · проект · ветка · права ·
-       модель · усилие из Composer.Chips; «этот ПК» — одна машина), справа контекст-метр (клик — поповер с токенами) и круглая
-       кнопка отправки; пока идёт ход — «■ Прервать». Ошибка — красной строкой под полем. DataContext — SessionViewModel. -->
+       модель · усилие из Composer.Chips, переносятся строкой; «этот ПК» — одна машина), справа контекст-метр (клик — поповер
+       с токенами) и круглая кнопка отправки; пока идёт ход — «■ Прервать». Ошибка — красной строкой под полем.
+       DataContext — SessionViewModel. -->
   <Border Classes="card" Padding="12,10">
     <StackPanel Spacing="8">
       <TextBox x:Name="Input" Text="{Binding Composer.Text, Mode=TwoWay}"
@@ -20,53 +21,53 @@
                VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent" />
       <TextBlock Classes="body danger" Text="{Binding Composer.Error}" TextWrapping="Wrap"
                  IsVisible="{Binding Composer.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <Grid ColumnDefinitions="*,Auto,Auto">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <Button Classes="ghost" Content="+" Padding="0" Width="26" Height="26" MinHeight="0" VerticalAlignment="Center"
-                  FontSize="15" ToolTip.Tip="Файлы и навыки — позже" />
-          <ItemsControl ItemsSource="{Binding Composer.Chips}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="6" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <!-- Тип чипа (текст / выбор) — по view-model в коде: DataType для дженерика в XAML не написать -->
-                <home:ComposerChipView />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+        <Button Classes="ghost" Content="+" Padding="0" Width="26" Height="26" MinHeight="0" VerticalAlignment="Top" Margin="0,1,0,0"
+                FontSize="15" ToolTip.Tip="Файлы и навыки — позже" />
+        <ItemsControl Grid.Column="1" ItemsSource="{Binding Composer.Chips}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <!-- Тип чипа (текст / выбор) — по view-model в коде: DataType для дженерика в XAML не написать -->
+              <home:ComposerChipView Margin="0,0,6,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,0,0,0">
           <ctl:Chip DisplayText="этот ПК" VerticalAlignment="Center" />
+          <Button Classes="ghost" MinHeight="26" Padding="8,4" ToolTip.Tip="Контекст">
+            <Button.Flyout>
+              <Flyout Placement="Top">
+                <StackPanel Spacing="6" MinWidth="240">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Контекст:" />
+                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
+                  </StackPanel>
+                  <ctl:ProgressLine Percent="{Binding Usage.ContextFraction, Converter={StaticResource ContextPercent}}"
+                                    IsVisible="{Binding Usage.HasUsage}" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="caption" Text="вход" />
+                    <TextBlock Classes="caption mono" Text="{Binding Usage.InputText}" />
+                    <TextBlock Classes="caption" Text="выход" Margin="8,0,0,0" />
+                    <TextBlock Classes="caption mono" Text="{Binding Usage.OutputText}" />
+                  </StackPanel>
+                  <TextBlock Classes="caption dim" TextWrapping="Wrap" MaxWidth="280"
+                             Text="Сожмётся на 80 % — тогда харнес начнёт забывать начало разговора." />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+            <TextBlock Classes="caption" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
+          </Button>
+          <Button Classes="accent" Width="34" Height="34" MinHeight="0" Padding="0" VerticalAlignment="Center"
+                  Content="↑" FontSize="15" ToolTip.Tip="Отправить (Enter)" Command="{Binding SendCommand}"
+                  IsVisible="{Binding !IsRunning}" />
+          <Button Classes="ghost" Content="■ Прервать" Command="{Binding InterruptCommand}"
+                  IsVisible="{Binding IsRunning}" />
         </StackPanel>
-        <Button Grid.Column="1" Classes="ghost" MinHeight="26" Padding="8,4" Margin="8,0,0,0" ToolTip.Tip="Контекст">
-          <Button.Flyout>
-            <Flyout Placement="Top">
-              <StackPanel Spacing="6" MinWidth="240">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Контекст:" />
-                  <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
-                </StackPanel>
-                <ctl:ProgressLine Percent="{Binding Usage.ContextFraction, Converter={StaticResource ContextPercent}}"
-                                  IsVisible="{Binding Usage.HasUsage}" />
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Classes="caption" Text="вход" />
-                  <TextBlock Classes="caption mono" Text="{Binding Usage.InputText}" />
-                  <TextBlock Classes="caption" Text="выход" Margin="8,0,0,0" />
-                  <TextBlock Classes="caption mono" Text="{Binding Usage.OutputText}" />
-                </StackPanel>
-                <TextBlock Classes="caption dim" TextWrapping="Wrap" MaxWidth="280"
-                           Text="Сожмётся на 80 % — тогда харнес начнёт забывать начало разговора." />
-              </StackPanel>
-            </Flyout>
-          </Button.Flyout>
-          <TextBlock Classes="caption" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
-        </Button>
-        <Button Grid.Column="2" Classes="accent" Width="34" Height="34" MinHeight="0" Padding="0" Margin="8,0,0,0"
-                Content="↑" FontSize="15" ToolTip.Tip="Отправить (Enter)" Command="{Binding SendCommand}"
-                IsVisible="{Binding !IsRunning}" />
-        <Button Grid.Column="2" Classes="ghost" Margin="8,0,0,0" Content="■ Прервать" Command="{Binding InterruptCommand}"
-                IsVisible="{Binding IsRunning}" />
       </Grid>
     </StackPanel>
   </Border>

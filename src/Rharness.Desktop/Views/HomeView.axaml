@@ -3,9 +3,25 @@
              xmlns:home="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.HomeView">
   <UserControl.Styles>
-    <!-- Разворот (размышление, группа шагов, проект в сайдбаре; шаблон — Themes/Steklo.Controls.axaml): hover шапки — плитка «Стекла». -->
+    <!-- Разворот (размышление, группа шагов, проект в сайдбаре; шаблон — Themes/Steklo.Controls.axaml): шапка прозрачная и в
+         развёрнутом состоянии (Fluent красит checked кнопку акцентом), hover — плитка «Стекла», текст — цветом «Стекла». -->
     <Style Selector="Expander /template/ ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <!-- Разворот без шеврона (размышление: свой знак ✦ в заголовке, как в кадре H) -->
+    <Style Selector="Expander.chevronless /template/ Path#PART_Chevron">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
     <!-- Ссылка-кнопка (карточка апрува: «На сессию», «Всегда»): без фона, текст акцентом; hover — только цвет текста. -->
     <Style Selector="Button.link">
