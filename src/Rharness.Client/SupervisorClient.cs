@@ -1,0 +1,131 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Rharness.Protocol;
+
+namespace Rharness.Client;
+
+/// <summary>
+/// Фасад «всё, что нужно оболочке, чтобы говорить с супервизором» (задача 9): подключение (spawn + <c>initialize</c>),
+/// типизированные методы по ресурсам (<see cref="Accounts"/>, <see cref="Harnesses"/>, <see cref="Env"/>, <see cref="Sessions"/>,
+/// <see cref="Approval"/>), события канала — в <see cref="SupervisorClient.Events"/>. Транспорт подменяется: конструктор с
+/// <see cref="IDuplexTransport"/> (в тестах — <see cref="InMemoryTransport"/>), реальный потомок — <see cref="Spawn"/>.
+/// Пока супервизор на часть методов отвечает NOT_SUPPORTED — клиент просто пробрасывает <see cref="RpcException"/>.
+/// </summary>
+public sealed partial class SupervisorClient : IAsyncDisposable
+{
+    /// <summary><c>clientInfo</c> по умолчанию — имя и версия оболочки, только для лога супервизора.</summary>
+    public static readonly ClientInfo DefaultClientInfo = new("rharness", "0.1.0");
+
+    private readonly RpcConnection _connection;
+    private int _disposed;
+
+    /// <param name="transport">Канал (уже запущенный потомок или фейк).</param>
+    /// <param name="clientInfo">Имя и версия оболочки для <c>initialize</c>.</param>
+    /// <param name="defaultTimeout">Ожидание ответов по умолчанию — <see cref="RpcTimeouts.Default"/>.</param>
+    public SupervisorClient(IDuplexTransport transport, ClientInfo? clientInfo = null, TimeSpan? defaultTimeout = null)
+    {
+        _connection = new RpcConnection(transport, defaultTimeout);
+        ClientInfo = clientInfo ?? DefaultClientInfo;
+        Accounts = new AccountsApi(_connection);
+        Harnesses = new HarnessesApi(_connection);
+        Env = new EnvApi(_connection);
+        Sessions = new SessionsApi(_connection);
+        Approval = new ApprovalApi(_connection);
+    }
+
+    /// <summary>Имя и версия оболочки — ушли в <c>initialize</c>.</summary>
+    public ClientInfo ClientInfo { get; }
+
+    /// <summary>Ответ <c>initialize</c>: версия супервизора, capabilities уровня протокола. null, пока не подключены.</summary>
+    public InitializeResult? Supervisor { get; private set; }
+
+    /// <summary>Сырой канал — для методов вне фасада и диагностики (таймауты, Closed).</summary>
+    public RpcConnection Connection => _connection;
+
+    /// <summary>Супервизор вышел: код выхода, хвост stderr. Завершается и при <see cref="DisposeAsync"/>.</summary>
+    public Task<TransportClosed> Closed => _connection.Closed;
+
+    /// <summary><c>accounts/*</c>.</summary>
+    public AccountsApi Accounts { get; }
+
+    /// <summary><c>harnesses/*</c>.</summary>
+    public HarnessesApi Harnesses { get; }
+
+    /// <summary><c>env/*</c>.</summary>
+    public EnvApi Env { get; }
+
+    /// <summary><c>session/*</c>.</summary>
+    public SessionsApi Sessions { get; }
+
+    /// <summary><c>approval/respond</c>.</summary>
+    public ApprovalApi Approval { get; }
+
+    /// <summary>Спавнит rharness-supervisor как потомка (режим child, АДР-002) там, где его нашёл локатор.</summary>
+    /// <exception cref="SupervisorNotFoundException">Ни настройка, ни папка оболочки не дали exe.</exception>
+    public static SupervisorClient Spawn(ISupervisorLocator? locator = null, ClientInfo? clientInfo = null, TimeSpan? defaultTimeout = null)
+    {
+        locator ??= new SupervisorLocator();
+        var exe = locator.Locate() ?? throw new SupervisorNotFoundException(locator.Candidates());
+        return new SupervisorClient(new StdioChildTransport(exe), clientInfo, defaultTimeout);
+    }
+
+    /// <summary>
+    /// Запускает канал и делает handshake: <c>initialize</c> с <see cref="ProtocolInfo.Version"/>. Несовпадение версии →
+    /// <see cref="ProtocolVersionMismatchException"/> (супервизор после ответа закрывает канал). При любой неудаче канал закрывается.
+    /// </summary>
+    public async Task<InitializeResult> ConnectAsync(CancellationToken ct = default)
+    {
+        _connection.Start();
+        try
+        {
+            var parms = new InitializeParams(ProtocolInfo.Version, ClientInfo).ToJson();
+            var hello = await _connection.CallAsync<InitializeResult>(Methods.Initialize, parms, ct).ConfigureAwait(false);
+            if (hello.ProtocolVersion != ProtocolInfo.Version)
+            {
+                // супервизор ответил успехом с другой версией — по протоколу так не бывает, но оболочка защищается
+                var data = new JsonObject { ["supported"] = new JsonArray(hello.ProtocolVersion) };
+                var error = new RpcError((int)RpcErrorCode.ProtocolVersionMismatch, "Protocol version mismatch",
+                    JsonSerializer.SerializeToElement(data, ProtocolJson.Wire.JsonObject));
+                throw new ProtocolVersionMismatchException(error);
+            }
+
+            return Supervisor = hello;
+        }
+        catch
+        {
+            await DisposeAsync().ConfigureAwait(false); // не оставлять потомка висеть
+            throw;
+        }
+    }
+
+    /// <summary>События одной сессии (фильтр общего <see cref="SessionEventReceived"/> по <c>sessionId</c>); Dispose — отписка.</summary>
+    public IDisposable SubscribeSessionEvents(string sessionId, Action<SessionEvent> handler)
+    {
+        Action<SessionEvent> filter = e =>
+        {
+            if (e.SessionId == sessionId)
+            {
+                handler(e);
+            }
+        };
+
+        SessionEventReceived += filter;
+        return new Subscription(() => SessionEventReceived -= filter);
+    }
+
+    /// <summary>Закрывает канал: stdin потомка → EOF (супервизор убивает сессии, выходит с кодом 0), иначе kill-tree.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        await _connection.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private sealed class Subscription(Action release) : IDisposable
+    {
+        public void Dispose() => release();
+    }
+}
