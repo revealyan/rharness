@@ -18,8 +18,11 @@ internal sealed record PendingApproval(string Tool, JsonElement Input, string De
 internal sealed class ClaudeSessionState
 {
     private readonly Dictionary<string, ToolCall> _tools = [];
-    private readonly Dictionary<string, PendingApproval> _approvals = [];
     private readonly Dictionary<int, DateTime> _thinkingBlocks = [];
+
+    // апрувы трогают два потока: чтение stdout (pending, закрытие по result) и ответ человека (resolved)
+    private readonly Dictionary<string, PendingApproval> _approvals = [];
+    private readonly object _approvalLock = new();
 
     public ClaudeSessionState(string sessionId, Action<SessionEvent> sink) => Events = new EventSequence(sessionId, sink);
 
@@ -57,15 +60,30 @@ internal sealed class ClaudeSessionState
 
     public ToolCall? ToolEnded(string id) => _tools.Remove(id, out var call) ? call : null;
 
-    public void ApprovalPending(string id, PendingApproval approval) => _approvals[id] = approval;
+    public void ApprovalPending(string id, PendingApproval approval)
+    {
+        lock (_approvalLock)
+        {
+            _approvals[id] = approval;
+        }
+    }
 
-    public PendingApproval? ApprovalResolved(string id) => _approvals.Remove(id, out var approval) ? approval : null;
+    public PendingApproval? ApprovalResolved(string id)
+    {
+        lock (_approvalLock)
+        {
+            return _approvals.Remove(id, out var approval) ? approval : null;
+        }
+    }
 
     /// <summary>Закрывает все ожидающие апрувы (interrupt, конец хода) — с их id, чтобы поставить событие resolved.</summary>
     public List<KeyValuePair<string, PendingApproval>> ClosePendingApprovals()
     {
-        var all = _approvals.ToList();
-        _approvals.Clear();
-        return all;
+        lock (_approvalLock)
+        {
+            var all = _approvals.ToList();
+            _approvals.Clear();
+            return all;
+        }
     }
 }

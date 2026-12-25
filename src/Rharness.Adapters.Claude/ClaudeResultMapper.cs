@@ -53,7 +53,7 @@ internal static class ClaudeResultMapper
         ctx.State.InterruptRequested = false;
 
         MapUsage(ctx, message);
-        ClaudeControlMapper.CloseApprovals(ctx, interrupted ? ApprovalReason.Interrupted : ApprovalReason.Policy);
+        ClaudeControlMapper.CloseApprovals(ctx.State, interrupted ? ApprovalReason.Interrupted : ApprovalReason.Policy);
 
         var sessionId = ctx.State.Events.SessionId;
         if (isError && !interrupted)

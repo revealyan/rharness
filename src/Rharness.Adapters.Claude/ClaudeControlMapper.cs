@@ -26,7 +26,7 @@ internal static class ClaudeControlMapper
                 break;
             case ClaudeProtocol.Interrupt:
                 await ctx.SendAsync(ClaudeFrames.ControlAck(requestId));
-                CloseApprovals(ctx, ApprovalReason.Interrupted);
+                CloseApprovals(ctx.State, ApprovalReason.Interrupted);
                 break;
             default:
                 await ctx.SendAsync(ClaudeFrames.ControlError(requestId, "rharness: control-запрос не поддерживается: " + request.String("subtype")));
@@ -42,7 +42,7 @@ internal static class ClaudeControlMapper
         if (ours && response.String("subtype") == ClaudeProtocol.Success)
         {
             // наш interrupt принят — прав, которые ждали ответа, харнес больше не спросит
-            CloseApprovals(ctx, ApprovalReason.Interrupted);
+            CloseApprovals(ctx.State, ApprovalReason.Interrupted);
         }
         else if (ours)
         {
@@ -52,18 +52,18 @@ internal static class ClaudeControlMapper
     }
 
     /// <summary>Решение человека: событие resolved ставится до отправки ответа харнесу.</summary>
-    public static void EmitResolved(ClaudeMapping ctx, string approvalId, PendingApproval approval, ApprovalDecision decision) =>
-        ctx.State.Events.Next((seq, at) => new ApprovalEvent(
-            ctx.State.Events.SessionId, seq, at, approvalId, approval.Tool, approval.Input.Clone(), approval.Description,
+    public static void EmitResolved(ClaudeSessionState state, string approvalId, PendingApproval approval, ApprovalDecision decision) =>
+        state.Events.Next((seq, at) => new ApprovalEvent(
+            state.Events.SessionId, seq, at, approvalId, approval.Tool, approval.Input.Clone(), approval.Description,
             ApprovalStatus.Resolved, decision));
 
     /// <summary>Закрывает всё ожидающее без решения человека (interrupt, конец хода).</summary>
-    public static void CloseApprovals(ClaudeMapping ctx, ApprovalReason reason)
+    public static void CloseApprovals(ClaudeSessionState state, ApprovalReason reason)
     {
-        foreach (var (id, approval) in ctx.State.ClosePendingApprovals())
+        foreach (var (id, approval) in state.ClosePendingApprovals())
         {
-            ctx.State.Events.Next((seq, at) => new ApprovalEvent(
-                ctx.State.Events.SessionId, seq, at, id, approval.Tool, approval.Input.Clone(), approval.Description,
+            state.Events.Next((seq, at) => new ApprovalEvent(
+                state.Events.SessionId, seq, at, id, approval.Tool, approval.Input.Clone(), approval.Description,
                 ApprovalStatus.Resolved, null, reason));
         }
     }
