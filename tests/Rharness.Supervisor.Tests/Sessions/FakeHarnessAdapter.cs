@@ -65,8 +65,16 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
 
     public void Emit(SessionEvent evt) => _events.Writer.TryWrite(evt with { Seq = ++_seq, At = DateTime.UtcNow });
 
+    /// <summary>Бросить при SendMessageAsync (канал харнеса сломан) — ход отменяется, реплика человека снимается.</summary>
+    public Exception? ThrowOnSend { get; set; }
+
     public Task SendMessageAsync(string text, CancellationToken ct)
     {
+        if (ThrowOnSend is { } error)
+        {
+            throw error;
+        }
+
         Messages.Add(text);
         return Task.CompletedTask;
     }

@@ -17,12 +17,12 @@ public class SessionLifecycleTests
         adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 5, StopReason.EndTurn));
         adapter.Die(1, "Error: boom");
 
-        var events = await setup.WaitForEventsAsync(5, Ct);
+        var events = await setup.WaitForEventsAsync(6, Ct);
 
         Assert.Equal(
-            new[] { Kinds.ProcessState, Kinds.TextDelta, Kinds.TurnEnd, Kinds.ProcessState, Kinds.SessionEnd },
+            new[] { Kinds.UserMessage, Kinds.ProcessState, Kinds.TextDelta, Kinds.TurnEnd, Kinds.ProcessState, Kinds.SessionEnd },
             events.Select(e => e.Kind).ToArray());
-        Assert.Equal(new long[] { 1, 2, 3, 4, 5 }, events.Select(e => e.Seq).ToArray());
+        Assert.Equal(new long[] { 1, 2, 3, 4, 5, 6 }, events.Select(e => e.Seq).ToArray());
         Assert.All(events, e => Assert.Equal(result.SessionId, e.SessionId));
 
         var session = Assert.Single(setup.Manager.List());
@@ -107,8 +107,8 @@ public class SessionLifecycleTests
         await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
         adapter.Emit(new TextDeltaEvent(result.SessionId, 0, default, "работаю дальше"));
 
-        var events = await setup.WaitForEventsAsync(3, Ct);
-        Assert.Equal(new[] { Kinds.ProcessState, Kinds.Approval, Kinds.TextDelta }, events.Select(e => e.Kind).ToArray());
+        var events = await setup.WaitForEventsAsync(4, Ct);
+        Assert.Equal(new[] { Kinds.UserMessage, Kinds.ProcessState, Kinds.Approval, Kinds.TextDelta }, events.Select(e => e.Kind).ToArray());
         Assert.Equal(SessionPhase.WaitingApproval, setup.Manager.List()[0].Phase);
         Assert.True(setup.Manager.Broker.IsPending("a_1"));
 
