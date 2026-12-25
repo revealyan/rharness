@@ -47,7 +47,7 @@ public sealed class HarnessTestSetup
         Locator = new HarnessLocator(Versions, Runtime);
     }
 
-    public HarnessDefinition Claude => Catalog.ClaudeCode;
+    public HarnessDefinition Claude => HarnessCatalog.ClaudeCode;
 
     /// <summary>Помечает версию Claude Code установленной и делает её текущей.</summary>
     public void InstallClaudeVersion(string version)

@@ -1,3 +1,5 @@
+using Rharness.Supervisor.Harnesses;
+
 namespace Rharness.Supervisor.Tests.Harnesses;
 
 /// <summary>Процессы не запускает: запоминает запросы, отвечает заготовленным результатом.</summary>

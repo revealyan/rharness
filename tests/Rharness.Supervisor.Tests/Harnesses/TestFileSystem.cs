@@ -1,4 +1,5 @@
 using System.Text;
+using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Tests.Harnesses;
 
