@@ -22,8 +22,10 @@
       <TextBlock Classes="body danger" Text="{Binding Composer.Error}" TextWrapping="Wrap"
                  IsVisible="{Binding Composer.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-        <Button Classes="ghost" Content="+" Padding="0" Width="26" Height="26" MinHeight="0" VerticalAlignment="Top" Margin="0,1,0,0"
-                FontSize="15" ToolTip.Tip="Файлы и навыки — позже" />
+        <Button Classes="ghost" Padding="0" Width="26" Height="26" MinHeight="0" VerticalAlignment="Top" Margin="0,1,0,0"
+                ToolTip.Tip="Файлы и навыки — позже">
+          <ctl:StekloIcon Data="{StaticResource IconPlus}" />
+        </Button>
         <ItemsControl Grid.Column="1" ItemsSource="{Binding Composer.Chips}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -65,10 +67,17 @@
             <TextBlock Classes="caption" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
           </Button>
           <Button Classes="accent" Width="34" Height="34" MinHeight="0" Padding="0" VerticalAlignment="Center"
-                  Content="↑" FontSize="15" ToolTip.Tip="Отправить (Enter)" Command="{Binding SendCommand}"
-                  IsVisible="{Binding !IsRunning}" />
-          <Button Classes="ghost" Content="■ Прервать" Command="{Binding InterruptCommand}"
-                  IsVisible="{Binding IsRunning}" />
+                  ToolTip.Tip="Отправить (Enter)" Command="{Binding SendCommand}"
+                  IsVisible="{Binding !IsRunning}">
+            <ctl:StekloIcon Data="{StaticResource IconUp}" Foreground="{DynamicResource StekloOnAccentBrush}" />
+          </Button>
+          <Button Classes="ghost" Command="{Binding InterruptCommand}"
+                  IsVisible="{Binding IsRunning}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctl:StekloIcon Data="{StaticResource IconStop}" VerticalAlignment="Center" />
+              <TextBlock Text="Прервать" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Grid>
     </StackPanel>

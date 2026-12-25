@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 
 namespace Rharness.Desktop.Controls;
 
@@ -90,7 +91,14 @@ public class ChoiceChip : Chip
         foreach (var option in Options)
         {
             var current = option.Value == SelectedValue;
-            var item = new MenuItem { Header = current ? "✓ " + option.Label : option.Label };
+            // выбранный пункт — галочка-иконка набора v2 (IconCheck из Themes/Steklo.Icons.axaml)
+            var item = new MenuItem
+            {
+                Header = option.Label,
+                Icon = current && Application.Current?.TryGetResource("IconCheck", out var check) == true && check is Geometry geometry
+                    ? new StekloIcon { Data = geometry, Size = 14 }
+                    : null,
+            };
             item.Click += (_, _) =>
             {
                 SelectedValue = option.Value;

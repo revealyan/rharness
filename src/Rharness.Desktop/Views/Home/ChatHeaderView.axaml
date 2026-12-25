@@ -24,8 +24,12 @@
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
       <home:ChoiceChipView DataContext="{Binding Mode}" />
-      <Button Classes="ghost icon" Padding="8,4" MinHeight="28" Content="☰" ToolTip.Tip="Режимы транскрипта" />
-      <Button Classes="ghost icon" Padding="8,4" MinHeight="28" Content="▤" ToolTip.Tip="Панели" />
+      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Режимы транскрипта">
+        <ctl:StekloIcon Data="{StaticResource IconTable}" />
+      </Button>
+      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Панели">
+        <ctl:StekloIcon Data="{StaticResource IconApp}" />
+      </Button>
     </StackPanel>
   </Grid>
 </UserControl>

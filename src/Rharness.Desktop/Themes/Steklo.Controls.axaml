@@ -4,6 +4,19 @@
 
   <!-- Шаблоны контролов «Стекла»: Chip (+ ChoiceChip) · StatusDot · ProgressLine · EmptyState · Expander. Свойства — в Controls/*.cs. -->
 
+  <!-- Иконка (Controls/StekloIcon.cs): контур 1.5 из Themes/Steklo.Icons.axaml цветом Foreground; геометрия прочерчена в 0–16,
+       при Size ≠ 16 масштабируется Viewbox'ом (штрих масштабируется вместе). -->
+  <ControlTheme x:Key="{x:Type ctl:StekloIcon}" TargetType="ctl:StekloIcon">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Viewbox Stretch="Uniform">
+          <Path Width="16" Height="16" Data="{TemplateBinding Data}" Fill="{x:Null}" Stroke="{TemplateBinding Foreground}"
+                StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
+        </Viewbox>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
   <ControlTheme x:Key="{x:Type ctl:Chip}" TargetType="ctl:Chip">
     <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
@@ -24,7 +37,9 @@
             <TextBlock Text="{TemplateBinding Label}" Classes="caption" VerticalAlignment="Center"
                        IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
-            <TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" IsVisible="{TemplateBinding ShowChevron}" />
+            <!-- шеврон списка — иконка набора v2, 12 px -->
+            <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Margin="0,1,0,0" VerticalAlignment="Center"
+                            IsVisible="{TemplateBinding ShowChevron}" />
           </StackPanel>
         </Border>
       </ControlTemplate>
@@ -115,10 +130,15 @@
                         Foreground="{DynamicResource StekloSecondaryBrush}"
                         IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}">
             <Panel>
-              <Path Name="PART_Chevron" Data="M 0 0 L 4 4 L 0 8" Stroke="{DynamicResource StekloMutedBrush}" StrokeThickness="1.5"
-                    Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+              <!-- шеврон: › свёрнуто → ⌄ развёрнуто (иконки набора v2, 12 px) -->
+              <Panel Name="PART_Chevron" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloMutedBrush}"
+                                IsVisible="{Binding !IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" />
+                <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{DynamicResource StekloMutedBrush}"
+                                IsVisible="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" />
+              </Panel>
               <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
-                                Margin="14,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                                Margin="16,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
                                 Foreground="{TemplateBinding Foreground}" />
             </Panel>
           </ToggleButton>
@@ -128,11 +148,6 @@
         </StackPanel>
       </ControlTemplate>
     </Setter>
-    <Style Selector="^:expanded /template/ Path#PART_Chevron">
-      <Setter Property="RenderTransform">
-        <RotateTransform Angle="90" />
-      </Setter>
-    </Style>
   </ControlTheme>
 
 </ResourceDictionary>

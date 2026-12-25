@@ -14,7 +14,7 @@ public sealed class LineCountText : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Заголовок карточки апрува по инструменту: «Разрешить команду?» для оболочек, «Разрешить правку?» для редакторов, иначе «Разрешить {инструмент}?».</summary>
+/// <summary>Заголовок карточки апрува по инструменту: «Разрешить команду?» для оболочек, «Разрешить правку?» для редакторов, иначе «Разрешить {инструмент}?». Знак предупреждения — иконка в ApprovalView.</summary>
 public sealed class ApprovalTitle : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -22,9 +22,9 @@ public sealed class ApprovalTitle : IValueConverter
         var tool = value as string ?? string.Empty;
         return tool.ToLowerInvariant() switch
         {
-            "bash" or "shell" or "powershell" or "execute" => "⚠ Разрешить команду?",
-            "edit" or "write" or "multiedit" or "notebookedit" => "⚠ Разрешить правку?",
-            _ => $"⚠ Разрешить {tool}?",
+            "bash" or "shell" or "powershell" or "execute" => "Разрешить команду?",
+            "edit" or "write" or "multiedit" or "notebookedit" => "Разрешить правку?",
+            _ => $"Разрешить {tool}?",
         };
     }
 

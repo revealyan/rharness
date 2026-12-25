@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
              x:Class="Rharness.Desktop.Views.FirstRunView">
 
   <!-- Кадр A «Ничего не настроено» (feature 0.1): карточка с причиной → «Открыть настройки» (вкладка Аккаунты);
@@ -18,7 +19,12 @@
                      Foreground="{DynamicResource StekloSecondaryBrush}"
                      Text="Чтобы начать, нужен аккаунт (ключ или вход) и харнес под него. Настройки открываются на вкладке «Аккаунты» — после готовности здесь появится «проект › сессии»." />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="0,12,0,0">
-            <Button Classes="accent" Content="Открыть настройки →" Command="{Binding GoToSettingsCommand}" />
+            <Button Classes="accent" Command="{Binding GoToSettingsCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Открыть настройки" VerticalAlignment="Center" />
+                <ctl:StekloIcon Data="{StaticResource IconArrow}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
             <Button Classes="ghost" Content="Сначала посмотреть главную" Command="{Binding DismissBannerCommand}" />
           </StackPanel>
         </StackPanel>

@@ -27,7 +27,7 @@
        состояние. DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloPanelBrush}">
     <DockPanel>
-      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,8,12,16" HorizontalAlignment="Stretch" Content="+ Карточка"
+      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,8,12,16" HorizontalAlignment="Stretch"
               IsEnabled="{Binding Shell.HasActiveSession}">
         <Button.Flyout>
           <home:CardsMenuFlyout Placement="Top" ItemsSource="{Binding Shell.ActiveSession.Cards.Menu}" ItemContainerTheme="{StaticResource CardMenuItem}">
@@ -42,6 +42,10 @@
             </MenuFlyout.ItemTemplate>
           </home:CardsMenuFlyout>
         </Button.Flyout>
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+          <ctl:StekloIcon Data="{StaticResource IconPlus}" VerticalAlignment="Center" />
+          <TextBlock Text="Карточка" VerticalAlignment="Center" />
+        </StackPanel>
       </Button>
       <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
                       Message="Карточки — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID, состояние и перезапуск. Выберите сессию слева или начните новую." />

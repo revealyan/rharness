@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:session="using:Rharness.Presentation.Session"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
              xmlns:home="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.TranscriptView">
   <!-- Шаблоны по типу элемента (кадр H, feature 10.6): сообщение человека (тонкая линия слева), текст ассистента с мигающим
@@ -36,7 +37,7 @@
         <Expander.RenderTransform><TranslateTransform /></Expander.RenderTransform>
         <Expander.Header>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Classes="body dim" Text="✦" />
+            <ctl:StekloIcon Data="{StaticResource IconSpark}" Size="14" Foreground="{DynamicResource StekloDimBrush}" VerticalAlignment="Center" />
             <TextBlock Classes="body dim" Text="{Binding Title}" />
           </StackPanel>
         </Expander.Header>
@@ -57,7 +58,7 @@
       <StackPanel Classes="enter" Spacing="4" Margin="0,6">
         <StackPanel.RenderTransform><TranslateTransform /></StackPanel.RenderTransform>
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Classes="body danger" Text="⚠" />
+          <ctl:StekloIcon Data="{StaticResource IconWarn}" VerticalAlignment="Center" Foreground="{DynamicResource StekloRedSoftBrush}" />
           <TextBlock Classes="body danger" Text="{Binding Title}" TextWrapping="Wrap" />
         </StackPanel>
         <TextBlock Classes="caption mono dim" Text="{Binding Detail}" TextWrapping="Wrap" MaxHeight="160"

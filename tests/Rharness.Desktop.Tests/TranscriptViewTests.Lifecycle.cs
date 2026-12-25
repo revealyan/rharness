@@ -26,7 +26,7 @@ public sealed partial class TranscriptViewTests : HeadlessTest
             var approval = Assert.Single(session.Transcript.OfType<ApprovalItem>());
             var card = window.Find<ApprovalView>()!;
             Assert.True(card.IsEffectivelyVisible);
-            Assert.NotNull(card.VisibleText("⚠ Разрешить команду?"));
+            Assert.NotNull(card.VisibleText("Разрешить команду?")); // знак предупреждения — иконка перед заголовком
             Assert.NotNull(card.VisibleText("Bash"));
             Assert.NotNull(card.VisibleText("Запустить команду: dotnet test"));
             Assert.NotNull(card.VisibleText("{\"command\":\"dotnet test\"}")); // аргументы — код-блоком

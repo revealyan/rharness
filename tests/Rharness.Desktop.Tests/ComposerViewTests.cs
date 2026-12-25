@@ -85,7 +85,7 @@ public sealed class ComposerViewTests : HeadlessTest
             Assert.Equal(string.Empty, session.Composer.Text); // перевод строки не вставился, промпт ушёл
             Assert.Contains(session.Transcript.OfType<UserMessageItem>(), item => item.Text == "Привет");
             window.UpdateLayout();
-            var interrupt = window.Find<Button>(button => button.Content as string == "■ Прервать");
+            var interrupt = window.Find<Button>(button => button.Command == session.InterruptCommand && button.IsEffectivelyVisible); // иконка + «Прервать»
             Assert.NotNull(interrupt);
             Assert.Same(session.InterruptCommand, interrupt!.Command);
             Assert.False(window.Button(session.SendCommand).IsEffectivelyVisible);

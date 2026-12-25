@@ -46,10 +46,20 @@
   <Border Background="{DynamicResource StekloPanelBrush}">
     <DockPanel>
       <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
-              HorizontalContentAlignment="Left" Content="⚙ Настройки" Command="{Binding OpenSettingsCommand}" />
+              HorizontalContentAlignment="Left" Command="{Binding OpenSettingsCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ctl:StekloIcon Data="{StaticResource IconSet}" VerticalAlignment="Center" />
+          <TextBlock Text="Настройки" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       <home:UpdateCardView DockPanel.Dock="Bottom" />
       <Button DockPanel.Dock="Top" Classes="accent" Margin="12,16,12,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-              Content="✎ Новая сессия" Command="{Binding Shell.NewSessionCommand}" />
+              Command="{Binding Shell.NewSessionCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ctl:StekloIcon Data="{StaticResource IconEdit}" VerticalAlignment="Center" />
+          <TextBlock Text="Новая сессия" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,2,16,10" Text="{Binding Shell.CountersText}" />
 
       <ScrollViewer>

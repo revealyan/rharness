@@ -46,14 +46,14 @@ public sealed class CardsViewTests : HeadlessTest
             var restart = process.Find<Button>(button => button.Content as string == "Перезапустить")!;
             Assert.Same(session.RestartCommand, restart.Command);
             Assert.True(restart.IsEffectivelyEnabled);
-            Assert.NotNull(window.Find<Button>(button => button.Content as string == "+ Карточка")); // заглушка меню карточек
+            Assert.NotNull(window.Find<Button>(button => button.Flyout is Rharness.Desktop.Views.Home.CardsMenuFlyout && button.IsEffectivelyVisible)); // «+ Карточка» (иконка + текст) — заглушка меню карточек
 
             supervisor.Event("s_1", 5, "processState", """{"state":"exited","exitCode":1,"reason":"crash","stderrTail":"boom"}""");
             await Ui.SettleAsync(app);
             window.UpdateLayout();
             Assert.NotNull(process.VisibleText("Умер · код 1 — crash"));
             Assert.NotNull(process.VisibleText("boom"));
-            Assert.Null(window.Find<Button>(button => button.Content as string == "■ Прервать" && button.IsEffectivelyVisible));
+            Assert.Null(window.Find<Button>(button => button.Command == session.InterruptCommand && button.IsEffectivelyVisible));
         });
     }
 }

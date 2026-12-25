@@ -20,7 +20,7 @@
       <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
     </Style>
     <!-- Разворот без шеврона (размышление: свой знак ✦ в заголовке, как в кадре H) -->
-    <Style Selector="Expander.chevronless /template/ Path#PART_Chevron">
+    <Style Selector="Expander.chevronless /template/ Panel#PART_Chevron">
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <!-- Ссылка-кнопка (карточка апрува: «На сессию», «Всегда»): без фона, текст акцентом; hover — только цвет текста. -->

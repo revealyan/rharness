@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:Rharness.Desktop.Views.Home"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
              xmlns:home="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.ToolStepView">
   <UserControl.Resources>
@@ -15,7 +16,8 @@
        аргументы — ArgumentsText view-model (без имени инструмента). DataContext — ToolStepItem. -->
   <StackPanel Spacing="6" Margin="0,2">
     <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-      <TextBlock Classes="body dim" Text="›" Margin="0,0,6,0" />
+      <ctl:StekloIcon Grid.Column="0" Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloDimBrush}"
+                      Margin="0,0,6,0" VerticalAlignment="Center" />
       <TextBlock Grid.Column="1" Classes="body dim">
         <TextBlock.Text>
           <MultiBinding Converter="{StaticResource ToolStepKind}">
