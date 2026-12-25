@@ -4,9 +4,6 @@ using Rharness.Adapters;
 
 namespace Rharness.Adapters.Claude.Tests;
 
-/// <summary>Сценарная пауза: следующие строки stdout выходят только после того, как в stdin придёт очередная строка.</summary>
-internal sealed record AwaitStdin;
-
 /// <summary>
 /// Фейковый процесс харнеса: stdout — по сценарию (строки и паузы в ожидании stdin), stdin пишется в память
 /// и по строкам попадает в канал (для пауз и проверок), код выхода и stderr задаются тестом.

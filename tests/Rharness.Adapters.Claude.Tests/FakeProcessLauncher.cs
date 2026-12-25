@@ -2,9 +2,15 @@ using Rharness.Adapters;
 
 namespace Rharness.Adapters.Claude.Tests;
 
+/// <summary>Сценарная пауза: следующие строки stdout выходят только после того, как в stdin придёт очередная строка.</summary>
+internal sealed record AwaitStdin;
+
+/// <summary>Ответ на строку stdin: ждёт её и выводит строку stdout, собранную из полученной (как CLI отвечает на interrupt).</summary>
+internal sealed record Reply(Func<string, string> MakeLine);
+
 /// <summary>
-/// Завод фейковых процессов: сценарий — строки stdout (<see cref="string"/>) и паузы (<see cref="AwaitStdin"/>),
-/// затем EOF с кодом выхода. Запоминает, с чем адаптер запустил процесс (аргументы машинного режима).
+/// Завод фейковых процессов: сценарий — строки stdout (<see cref="string"/>), паузы (<see cref="AwaitStdin"/>)
+/// и ответы (<see cref="Reply"/>), затем EOF с кодом выхода. Запоминает, с чем адаптер запустил процесс.
 /// </summary>
 internal sealed class FakeProcessLauncher
 {
@@ -18,7 +24,7 @@ internal sealed class FakeProcessLauncher
     {
     }
 
-    /// <param name="script">Строки (<see cref="string"/>) и паузы (<see cref="AwaitStdin"/>).</param>
+    /// <param name="script">Строки (<see cref="string"/>), паузы (<see cref="AwaitStdin"/>) и ответы (<see cref="Reply"/>).</param>
     public FakeProcessLauncher(int exitCode, string stderr, params object[] script)
     {
         _script = script;
@@ -44,13 +50,17 @@ internal sealed class FakeProcessLauncher
     {
         foreach (var item in _script)
         {
-            if (item is string line)
+            switch (item)
             {
-                await process.EmitAsync(line);
-            }
-            else if (item is AwaitStdin)
-            {
-                await process.StdinLines.ReadAsync();
+                case string line:
+                    await process.EmitAsync(line);
+                    break;
+                case AwaitStdin:
+                    await process.StdinLines.ReadAsync();
+                    break;
+                case Reply reply:
+                    await process.EmitAsync(reply.MakeLine(await process.StdinLines.ReadAsync()));
+                    break;
             }
         }
 
