@@ -59,6 +59,14 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(SessionRenameParams))]
 [JsonSerializable(typeof(EmptyResult))]
 
+// foreign/* — чужие сессии харнеса (R0.3b)
+[JsonSerializable(typeof(ForeignListParams))]
+[JsonSerializable(typeof(ForeignListResult))]
+[JsonSerializable(typeof(ForeignSessionInfo))]
+[JsonSerializable(typeof(ForeignImportParams))]
+[JsonSerializable(typeof(ForeignImportResult))]
+[JsonSerializable(typeof(ForeignForgetParams))]
+
 // approval
 [JsonSerializable(typeof(ApprovalRequestParams))]
 [JsonSerializable(typeof(ApprovalRespondParams))]

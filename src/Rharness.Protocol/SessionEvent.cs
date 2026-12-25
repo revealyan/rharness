@@ -20,6 +20,7 @@ namespace Rharness.Protocol;
 /// свои; чтобы читать примеры как есть, нужен ручной конвертер вместо union.
 /// </remarks>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(UserMessageEvent), Kinds.UserMessage)]
 [JsonDerivedType(typeof(TextDeltaEvent), Kinds.TextDelta)]
 [JsonDerivedType(typeof(ThinkingDeltaEvent), Kinds.ThinkingDelta)]
 [JsonDerivedType(typeof(ThinkingEndEvent), Kinds.ThinkingEnd)]
