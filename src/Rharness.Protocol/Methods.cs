@@ -37,4 +37,19 @@ public static class Methods
     // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
     public const string ApprovalRequest = "approval/request";
     public const string ApprovalRespond = "approval/respond";
+
+    // files/* — файлы проекта (R0.7): дерево, чтение, картинки, слежение; files/changed — уведомление супервизора
+    public const string FilesTree = "files/tree";
+    public const string FilesRead = "files/read";
+    public const string FilesImage = "files/image";
+    public const string FilesWatch = "files/watch";
+    public const string FilesUnwatch = "files/unwatch";
+    public const string FilesChanged = "files/changed";
+
+    // git/* — статус, дифф до коммита, история (R0.7)
+    public const string GitStatus = "git/status";
+    public const string GitDiff = "git/diff";
+    public const string GitLog = "git/log";
+    public const string GitShow = "git/show";
+    public const string GitBranches = "git/branches";
 }
