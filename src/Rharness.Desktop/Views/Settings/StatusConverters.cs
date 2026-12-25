@@ -64,6 +64,18 @@ public sealed class AccountStatusBrush : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Bool → кисть текста: true — мягкий зелёный (найден), false — тусклый.</summary>
+public sealed class BoolBrush : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var key = value is true ? "StekloGreenSoftBrush" : "StekloDimBrush";
+        return Application.Current is { } app && app.TryFindResource(key, out var brush) ? brush : Brushes.Gray;
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Число 0 / null / пустая коллекция → true (показать «пусто»).</summary>
 public sealed class IsEmpty : IValueConverter
 {
