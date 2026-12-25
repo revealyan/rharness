@@ -10,7 +10,7 @@ public class HarnessCatalogTests
     [Fact]
     public void Catalog_ОтдаётЗакреплённуюВерсиюClaudeCode()
     {
-        var claude = catalog.Find("claude-code");
+        var claude = catalog.Find("claude");
 
         Assert.NotNull(claude);
         Assert.Equal("Claude Code", claude.Title);

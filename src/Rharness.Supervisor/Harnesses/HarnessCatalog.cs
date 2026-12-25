@@ -15,7 +15,7 @@ public sealed record HarnessDefinition(
 /// </summary>
 public sealed class HarnessCatalog
 {
-    public const string ClaudeCodeName = "claude-code";
+    public const string ClaudeCodeName = "claude";
 
     public const string ClaudeCodeNpmPackage = "@anthropic-ai/claude-code";
 

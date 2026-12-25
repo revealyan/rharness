@@ -5,7 +5,7 @@ namespace Rharness.Supervisor.Tests.Harnesses;
 /// <summary>Версии: 0 / 1 / 2 установленных, указатель current, переключение, откат.</summary>
 public class HarnessVersionsTests
 {
-    private const string Harness = "claude-code";
+    private const string Harness = "claude";
 
     private readonly HarnessTestSetup setup = new();
 
@@ -28,7 +28,7 @@ public class HarnessVersionsTests
         Assert.False(Versions.IsInstalled(Harness, "2.1.354"));
         Assert.Throws<InvalidOperationException>(() => Versions.Rollback(Harness));
         Assert.Equal(
-            Path.Combine(HarnessTestSetup.Root, "harnesses", "claude-code", "2.1.354"),
+            Path.Combine(HarnessTestSetup.Root, "harnesses", "claude", "2.1.354"),
             Versions.InstallDirectory(Harness, "2.1.354"));
     }
 

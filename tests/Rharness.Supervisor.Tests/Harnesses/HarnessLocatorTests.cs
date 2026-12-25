@@ -17,11 +17,11 @@ public class HarnessLocatorTests
         var paths = setup.Locator.Locate(setup.Claude);
 
         Assert.NotNull(paths);
-        Assert.Equal("claude-code", paths.Harness);
+        Assert.Equal("claude", paths.Harness);
         Assert.Equal("2.1.354", paths.Version);
-        Assert.Equal(Path.Combine(Root, "harnesses", "claude-code", "2.1.354"), paths.InstallDirectory);
+        Assert.Equal(Path.Combine(Root, "harnesses", "claude", "2.1.354"), paths.InstallDirectory);
         Assert.Equal(
-            Path.Combine(Root, "harnesses", "claude-code", "2.1.354", "node_modules", ".bin", "claude.cmd"),
+            Path.Combine(Root, "harnesses", "claude", "2.1.354", "node_modules", ".bin", "claude.cmd"),
             paths.EntryPoint);
         Assert.Equal(Path.Combine(Root, "runtime", "node", setup.Runtime.Release.Version, "node.exe"), paths.NodeExecutable);
     }
@@ -41,7 +41,7 @@ public class HarnessLocatorTests
         var current = setup.Locator.Locate(setup.Claude);
 
         Assert.Equal("2.1.300", older.Version);
-        Assert.Equal(Path.Combine(Root, "harnesses", "claude-code", "2.1.300"), older.InstallDirectory);
+        Assert.Equal(Path.Combine(Root, "harnesses", "claude", "2.1.300"), older.InstallDirectory);
         Assert.Equal(setup.Runtime.NodeExecutable, older.NodeExecutable);
         Assert.Equal("2.1.354", current?.Version);
     }
