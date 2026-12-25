@@ -54,7 +54,7 @@ internal static class ClaudeControlMapper
     /// <summary>Решение человека: событие resolved ставится до отправки ответа харнесу.</summary>
     public static void EmitResolved(ClaudeSessionState state, string approvalId, PendingApproval approval, ApprovalDecision decision) =>
         state.Events.Next((seq, at) => new ApprovalEvent(
-            state.Events.SessionId, seq, at, approvalId, approval.Tool, approval.Input.Clone(), approval.Description,
+            state.Events.SessionId, seq, at, approvalId, approval.Tool, approval.Input, approval.Description,
             ApprovalStatus.Resolved, decision));
 
     /// <summary>Закрывает всё ожидающее без решения человека (interrupt, конец хода).</summary>
@@ -63,7 +63,7 @@ internal static class ClaudeControlMapper
         foreach (var (id, approval) in state.ClosePendingApprovals())
         {
             state.Events.Next((seq, at) => new ApprovalEvent(
-                state.Events.SessionId, seq, at, id, approval.Tool, approval.Input.Clone(), approval.Description,
+                state.Events.SessionId, seq, at, id, approval.Tool, approval.Input, approval.Description,
                 ApprovalStatus.Resolved, null, reason));
         }
     }
@@ -73,9 +73,11 @@ internal static class ClaudeControlMapper
         var tool = request.String("tool_name") ?? "unknown";
         var input = request.Get("input") is { ValueKind: JsonValueKind.Object } o ? o : ClaudeAssistantMapper.EmptyInput;
         var description = Describe(tool, input) ?? request.String("description") ?? tool;
-        ctx.State.ApprovalPending(requestId, new PendingApproval(tool, input, description));
+        // аргументы переживут освобождение JsonDocument строки: pending, resolved и control_response берут одну копию
+        var detached = input.Clone();
+        ctx.State.ApprovalPending(requestId, new PendingApproval(tool, detached, description));
         ctx.State.Events.Next((seq, at) => new ApprovalEvent(
-            ctx.State.Events.SessionId, seq, at, requestId, tool, input.Clone(), description, ApprovalStatus.Pending));
+            ctx.State.Events.SessionId, seq, at, requestId, tool, detached, description, ApprovalStatus.Pending));
     }
 
     /// <summary>Человекочитаемая строка для карточки апрува — её собирает адаптер (раздел 5).</summary>
