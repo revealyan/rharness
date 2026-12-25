@@ -1,3 +1,4 @@
+using System.Net;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Tests.Harnesses;
@@ -96,4 +97,13 @@ public sealed class AccountsTestSetup
     public void UseApiKey(string value = ApiKey) => Environment.Values[ClaudeAccountProvider.ApiKeyVariable] = value;
 
     public void InstallClaude() => Install = new HarnessPaths("claude", "2.1.354", InstallDirectory, EntryPoint, NodeExecutable);
+
+    /// <summary>Аккаунт-ключ без секрета — как его вернул бы detect.</summary>
+    public static AccountInfo ApiKeyAccount { get; } = new("claude:apiKey", "claude", "key", AccountKind.ApiKey, AccountSource.Env);
+
+    /// <summary>OAuth-аккаунт без секрета — как его вернул бы detect.</summary>
+    public static AccountInfo OAuthAccount { get; } = new("claude:oauth", "claude", "oauth", AccountKind.OAuth, AccountSource.Config);
+
+    /// <summary>Http отвечает заданным кодом с пустым телом.</summary>
+    public static FakeHttpMessageHandler Status(HttpStatusCode code) => new(_ => Task.FromResult(new HttpResponseMessage(code)));
 }
