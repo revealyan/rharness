@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ChoiceChipView">
+  <UserControl.Resources>
+    <conv:ChipLabel x:Key="ChipLabel" />
+  </UserControl.Resources>
+
+  <!-- Чип с выбором (харнес, аккаунт, права, ветка, усилие): адаптер дженерика ChoiceChipViewModel&lt;T&gt; → ctl:ChoiceChip —
+       варианты строками, выбор человека — обратно в view-model (код-бихайнд). В ряду — значение; подпись — пока значения нет
+       и в подсказке. DataContext — ChipViewModel. -->
+  <ctl:ChoiceChip x:Name="Chip" IsEnabled="{Binding IsEnabled}" ToolTip.Tip="{Binding Label}">
+    <ctl:ChoiceChip.Label>
+      <MultiBinding Converter="{StaticResource ChipLabel}">
+        <Binding Path="Label" />
+        <Binding Path="ValueText" />
+      </MultiBinding>
+    </ctl:ChoiceChip.Label>
+  </ctl:ChoiceChip>
+</UserControl>

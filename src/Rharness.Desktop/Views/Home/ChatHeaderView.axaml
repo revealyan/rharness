@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ChatHeaderView">
+  <UserControl.Resources>
+    <conv:SessionStateToDot x:Key="SessionStateToDot" />
+    <conv:SessionTitle x:Key="SessionTitle" />
+    <conv:ProjectName x:Key="ProjectName" />
+  </UserControl.Resources>
+
+  <!-- Шапка чата (кадр H, feature 10.3): поверх транскрипта — имя сессии, чип проекта, точка и текст статуса;
+       справа «Normal ▾» (режим транскрипта, пока один пункт) и две иконки-кнопки (заглушки — панели позже).
+       Титлбар чат не отрезает: транскрипт идёт под шапкой до верха. DataContext — SessionViewModel. -->
+  <Grid ColumnDefinitions="*,Auto" Margin="24,16,16,8">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title, Converter={StaticResource SessionTitle}}" />
+      <ctl:Chip Label="Проект" VerticalAlignment="Center" ToolTip.Tip="{Binding Composer.Project.ValueText}"
+                DisplayText="{Binding Composer.Project.ValueText, Converter={StaticResource ProjectName}}" />
+      <ctl:StatusDot VerticalAlignment="Center" Margin="6,0,0,0"
+                     State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
+      <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding StateText}" />
+    </StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+      <ctl:ChoiceChip x:Name="Mode" ShowChevron="True" />
+      <Button Classes="ghost" Padding="8,4" MinHeight="26" Content="☰" ToolTip.Tip="Режимы транскрипта" />
+      <Button Classes="ghost" Padding="8,4" MinHeight="26" Content="▤" ToolTip.Tip="Панели" />
+    </StackPanel>
+  </Grid>
+</UserControl>

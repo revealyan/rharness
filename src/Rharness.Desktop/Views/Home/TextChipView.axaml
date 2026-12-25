@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.TextChipView">
+  <UserControl.Resources>
+    <conv:ProjectName x:Key="ProjectName" />
+    <conv:ChipLabel x:Key="ChipLabel" />
+  </UserControl.Resources>
+
+  <!-- Чип со свободным текстом (проект — путь к папке, модель): в ряду — краткое значение (имя папки / имя модели; подпись —
+       пока значения нет), клик открывает поле для правки; значение уходит в view-model сразу. DataContext — TextChipViewModel. -->
+  <ctl:Chip x:Name="Chip" DisplayText="{Binding ValueText, Converter={StaticResource ProjectName}}"
+            IsEnabled="{Binding IsEnabled}" Cursor="Hand" ToolTip.Tip="{Binding ValueText}">
+    <ctl:Chip.Label>
+      <MultiBinding Converter="{StaticResource ChipLabel}">
+        <Binding Path="Label" />
+        <Binding Path="ValueText" />
+      </MultiBinding>
+    </ctl:Chip.Label>
+    <FlyoutBase.AttachedFlyout>
+      <Flyout Placement="Top">
+        <StackPanel Spacing="6" MinWidth="360">
+          <TextBlock Classes="caption" Text="{Binding Hint}" TextWrapping="Wrap" />
+          <TextBox Text="{Binding Value, Mode=TwoWay}" MinWidth="340" Watermark="{Binding Label}" />
+        </StackPanel>
+      </Flyout>
+    </FlyoutBase.AttachedFlyout>
+  </ctl:Chip>
+</UserControl>

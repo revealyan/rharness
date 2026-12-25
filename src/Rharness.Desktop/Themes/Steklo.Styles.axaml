@@ -61,6 +61,16 @@
     <Setter Property="Background" Value="{DynamicResource StekloAccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StekloOnAccentBrush}" />
   </Style>
+  <!-- Fluent красит ContentPresenter акцентной кнопки системным акцентом (AccentButtonBackground) и перекрывает TemplateBinding —
+       покой и disabled перекрываем тем же селектором, иначе кнопка синяя #0078E6 вместо акцента «Стекла». -->
+  <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloOnAccentBrush}" />
+  </Style>
+  <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloOnAccentBrush}" />
+  </Style>
   <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource StekloAccentLightBrush}" />
   </Style>

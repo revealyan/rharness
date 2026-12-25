@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ToolStepView">
+  <UserControl.Resources>
+    <conv:ToolStepKind x:Key="ToolStepKind" />
+    <conv:ToolStepText x:Key="ToolStepText" />
+    <conv:StepStatusBrush x:Key="StepStatusBrush" />
+    <conv:LineCountText x:Key="LineCountText" />
+    <conv:IsNotZero x:Key="IsNotZero" />
+  </UserControl.Resources>
+
+  <!-- Строка шага группы (кадр H): «› Поиск …», «› Правка ~/src/…», «› Команда npm test»; справа — ± правки (зелёным/красным),
+       состояние и время; под правкой — блок диффа. Вид шага — по событиям (правка/команда), иначе по имени инструмента.
+       DataContext — ToolStepItem. -->
+  <StackPanel Spacing="6" Margin="0,2">
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+      <TextBlock Classes="body dim" Text="›" Margin="0,0,6,0" />
+      <TextBlock Grid.Column="1" Classes="body dim">
+        <TextBlock.Text>
+          <MultiBinding Converter="{StaticResource ToolStepKind}">
+            <Binding Path="Name" />
+            <Binding Path="Command" />
+            <Binding Path="FileEdit" />
+          </MultiBinding>
+        </TextBlock.Text>
+      </TextBlock>
+      <TextBlock Grid.Column="2" Classes="body mono" Margin="10,0" TextTrimming="CharacterEllipsis"
+                 ToolTip.Tip="{Binding Summary}">
+        <TextBlock.Text>
+          <MultiBinding Converter="{StaticResource ToolStepText}">
+            <Binding Path="Summary" />
+            <Binding Path="Name" />
+          </MultiBinding>
+        </TextBlock.Text>
+      </TextBlock>
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="8,0,10,0"
+                  IsVisible="{Binding FileEdit, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Classes="caption success" IsVisible="{Binding FileEdit.AddLines, Converter={StaticResource IsNotZero}}"
+                   Text="{Binding FileEdit.AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
+        <TextBlock Classes="caption danger" IsVisible="{Binding FileEdit.DelLines, Converter={StaticResource IsNotZero}}"
+                   Text="{Binding FileEdit.DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
+      </StackPanel>
+      <TextBlock Grid.Column="4" Classes="caption" VerticalAlignment="Center"
+                 Foreground="{Binding IsError, Converter={StaticResource StepStatusBrush}}" Text="{Binding StatusText}" />
+    </Grid>
+    <home:DiffView Margin="18,0,0,4" Diff="{Binding FileEdit.Diff}"
+                   IsVisible="{Binding FileEdit, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

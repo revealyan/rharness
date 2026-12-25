@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ToolGroupView">
+  <!-- Группа шагов (кадр H, feature 10.6): карточка со сводкой «12 шагов · 3 мин · 2 файла +12 −4» (стрелка — от Expander),
+       свёрнута по умолчанию; внутри — строки шагов. DataContext — ToolGroupItem. -->
+  <Border Classes="card" Padding="4" Margin="0,4">
+    <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+      <Expander.Header>
+        <TextBlock Classes="body dim" Margin="6,0" Text="{Binding Summary}" />
+      </Expander.Header>
+      <ItemsControl ItemsSource="{Binding Steps}" Margin="14,0,10,8">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <home:ToolStepView />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Expander>
+  </Border>
+</UserControl>

@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ApprovalView">
+  <UserControl.Resources>
+    <conv:ApprovalTitle x:Key="ApprovalTitle" />
+    <conv:ApprovalDecisionBrush x:Key="ApprovalDecisionBrush" />
+  </UserControl.Resources>
+
+  <!-- Карточка запроса прав в транскрипте (кадр H, feature 5.3): оранжевая полоска слева, «⚠ Разрешить команду?», инструмент,
+       аргументы код-блоком, описание от адаптера; пока ждёт — «Разрешить» (accent) · «Отклонить» (ghost) · ссылки «На сессию» /
+       «Всегда»; после ответа — текст решения вместо кнопок. DataContext — ApprovalItem. -->
+  <Border Classes="card" Padding="0" Margin="0,4">
+    <Grid ColumnDefinitions="3,*">
+      <Border Background="{DynamicResource StekloOrangeBrush}" CornerRadius="16,0,0,16" />
+      <StackPanel Grid.Column="1" Margin="18,14,16,16" Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Tool, Converter={StaticResource ApprovalTitle}}" />
+          <ctl:Chip DisplayText="{Binding Tool}" VerticalAlignment="Center" />
+          <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding TimeText}" />
+        </StackPanel>
+        <Border Classes="code" IsVisible="{Binding InputText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Classes="mono" FontSize="12" Text="{Binding InputText}" TextWrapping="Wrap" />
+        </Border>
+        <TextBlock Classes="body" Text="{Binding Description}" TextWrapping="Wrap"
+                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsPending}">
+          <Button Classes="accent" Content="Разрешить" Command="{Binding AllowCommand}" />
+          <Button Classes="ghost" Content="Отклонить" Command="{Binding DenyCommand}" />
+          <Button Classes="link" Content="На сессию" Command="{Binding AllowForSessionCommand}" />
+          <Button Classes="link" Content="Всегда" Command="{Binding AllowAlwaysCommand}" />
+        </StackPanel>
+        <TextBlock Classes="caption" Text="{Binding OutcomeText}" IsVisible="{Binding !IsPending}"
+                   Foreground="{Binding Decision, Converter={StaticResource ApprovalDecisionBrush}}" />
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

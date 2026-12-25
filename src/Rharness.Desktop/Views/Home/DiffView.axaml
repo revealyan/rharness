@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.DiffView">
+  <UserControl.Resources>
+    <conv:DiffLineBrush x:Key="DiffLineBrush" />
+  </UserControl.Resources>
+
+  <!-- Блок диффа (кадр H: правка в группе шагов и выбранная строка карточки «Изменения»): тёмный код-блок, моно,
+       номер строки тусклым, добавленные — зелёным, удалённые — красным. Свойство Diff — unified diff строкой. -->
+  <Border Classes="code">
+    <ItemsControl x:Name="List">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Grid ColumnDefinitions="28,*">
+            <TextBlock Classes="mono dim" Text="{Binding Number}" TextAlignment="Right" Margin="0,0,8,0" />
+            <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" FontSize="12"
+                       Foreground="{Binding Kind, Converter={StaticResource DiffLineBrush}}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Border>
+</UserControl>
