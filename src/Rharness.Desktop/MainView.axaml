@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Rharness.Desktop.Views"
+             x:Class="Rharness.Desktop.MainView">
+
+  <!-- Хост экранов (задача 11): главная ⇄ настройки по AppViewModel.Page; баннер первого запуска — поверх главной,
+       пока ShowFirstRunBanner; не подключены — экран соединения с причиной и «Повторить». DataContext — AppViewModel. -->
+  <Panel>
+    <views:HomeView IsVisible="{Binding IsOnHome}" />
+    <views:FirstRunView IsVisible="{Binding ShowFirstRunBanner}" />
+    <views:SettingsView IsVisible="{Binding IsOnSettings}" />
+
+    <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding !IsConnected}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="560">
+        <TextBlock Classes="title" TextAlignment="Center" TextWrapping="Wrap" Text="Подключение к супервизору…"
+                   IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+        <TextBlock Classes="body danger" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ConnectionError}" />
+        <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
+                   Text="rharness-supervisor.exe ищется рядом с оболочкой (настройка, переменные окружения, папка оболочки); канал — stdio, JSON-RPC." />
+        <Button Classes="accent" HorizontalAlignment="Center" Margin="0,8,0,0" Content="Повторить"
+                Command="{Binding ReconnectCommand}"
+                IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

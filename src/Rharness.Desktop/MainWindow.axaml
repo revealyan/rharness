@@ -1,12 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Rharness.Desktop"
         x:Class="Rharness.Desktop.MainWindow"
         Title="rharness"
-        Width="800" Height="520">
-  <!-- Каркас задачи 0: экраны «Первый запуск» · «Настройки» · «Главное окно» — задача 11 (docs/ROADMAP.md). -->
-  <TextBlock Text="rharness"
-             FontSize="24"
-             FontWeight="SemiBold"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+        Width="1440" Height="900"
+        MinWidth="960" MinHeight="600">
+  <!-- Каркас задачи 11: MainView переключает экраны по AppViewModel (DataContext окна). Титлбар свой — полировка, позже. -->
+  <views:MainView />
 </Window>
