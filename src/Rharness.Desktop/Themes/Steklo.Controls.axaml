@@ -11,7 +11,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
     <Setter Property="Padding" Value="12,4" />
-    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="MinHeight" Value="28" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -34,7 +34,7 @@
       <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
     </Style>
     <Style Selector="^:disabled">
-      <Setter Property="Opacity" Value="0.5" />
+      <Setter Property="Opacity" Value="0.45" />
     </Style>
   </ControlTheme>
 

@@ -100,6 +100,26 @@
   <Style Selector="Button:disabled">
     <Setter Property="Opacity" Value="0.45" />
   </Style>
+  <!-- Клавиатурный фокус — рамка акцентом (у акцентной кнопки — белым, поверх заливки) -->
+  <Style Selector="Button:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.accent:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloOnAccentBrush}" />
+  </Style>
+  <!-- Иконка-кнопка (шапка чата «☰», «▤»): квадратная, высота чипа -->
+  <Style Selector="Button.icon">
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="MinWidth" Value="28" />
+    <Setter Property="Padding" Value="8,4" />
+  </Style>
+
+  <!-- Заголовок группы сайдбара (кадр H «rharness», «perimeter»): 13 Semi Bold, вторичный цвет -->
+  <Style Selector="TextBlock.group">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+  </Style>
 
   <!-- Поле ввода: цвета — из ресурсов TextControl* (Themes/Steklo.axaml), здесь только форма. -->
   <Style Selector="TextBox">

@@ -33,7 +33,7 @@ public sealed class ControlsTests : HeadlessTest
             chip.IsSelected = true;
             Assert.Equal(Avalonia.Media.Color.Parse("#7c8cff"), BrushColor(border.BorderBrush));
             chip.IsEnabled = false;
-            Assert.Equal(0.5, chip.Opacity);
+            Assert.Equal(0.45, chip.Opacity);
         });
     }
 

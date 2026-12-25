@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -47,6 +48,11 @@ internal static class Ui
     /// <summary>Видимый TextBlock с таким текстом — строка экрана по view-model.</summary>
     public static TextBlock? VisibleText(this Visual root, string text) =>
         root.Find<TextBlock>(block => block.Text == text && block.IsEffectivelyVisible);
+
+    /// <summary>Видимый TextBlock, чей Run (текст ассистента — Inlines с курсором) несёт этот текст.</summary>
+    public static TextBlock? VisibleRunText(this Visual root, string text) =>
+        root.Find<TextBlock>(block => block.IsEffectivelyVisible
+            && block.Inlines is { } inlines && inlines.OfType<Run>().Any(run => run.Text == text));
 
     public static IReadOnlyList<T> All<T>(this Visual root, Func<T, bool>? predicate = null) where T : Control
     {

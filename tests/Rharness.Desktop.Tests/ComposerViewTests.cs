@@ -37,7 +37,7 @@ public sealed class ComposerViewTests : HeadlessTest
                 var chip = ChipOf(composer, label);
                 Assert.Equal(label, chip.Label);
                 Assert.False(chip.IsEnabled);
-                Assert.Equal(0.5, chip.Opacity);
+                Assert.Equal(0.45, chip.Opacity);
             }
 
             // выбор из списка → view-model; изменение в view-model → текст чипа

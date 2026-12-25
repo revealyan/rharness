@@ -4,7 +4,8 @@
              x:Class="Rharness.Desktop.Views.Home.ToolGroupView">
   <!-- Группа шагов (кадр H, feature 10.6): карточка со сводкой «12 шагов · 3 мин · 2 файла +12 −4» (стрелка — от Expander),
        свёрнута по умолчанию; внутри — строки шагов. DataContext — ToolGroupItem. -->
-  <Border Classes="card" Padding="4" Margin="0,4">
+  <Border Classes="card enter" Padding="4" Margin="0,4">
+    <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
     <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
       <Expander.Header>
         <TextBlock Classes="body dim" Margin="6,0" Text="{Binding Summary}" />

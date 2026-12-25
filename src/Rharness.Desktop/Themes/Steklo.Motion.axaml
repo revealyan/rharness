@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Движение «Стекло» (кадр H): 150–200 мс, без пакетов — Style.Animations и Transitions из Avalonia.
+       Анимация стиля стартует, когда селектор начинает совпадать — для элемента шаблона это момент попадания в дерево
+       (контейнер ItemsControl реализован). FillMode="Forward" держит конечное состояние. -->
+
+  <!-- Появление элемента: fade + сдвиг 8 px вверх, 180 мс. Класс enter и RenderTransform=TranslateTransform на корне шаблона. -->
+  <Style Selector="Visual.enter">
+    <Style.Animations>
+      <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+          <Setter Property="TranslateTransform.Y" Value="8" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+          <Setter Property="TranslateTransform.Y" Value="0" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Курсор в конце печатающегося текста: мигает раз в секунду, пока IsStreaming (Border.caret в InlineUIContainer). -->
+  <Style Selector="Border.caret">
+    <Style.Animations>
+      <Animation Duration="0:0:1" IterationCount="Infinite">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="1" />
+        </KeyFrame>
+        <KeyFrame Cue="50%">
+          <Setter Property="Opacity" Value="0" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Раскрытие разворота (размышление, группа шагов, проект сайдбара): контент появляется простым fade 150 мс. -->
+  <Style Selector="Expander:expanded /template/ ContentPresenter#PART_Content">
+    <Style.Animations>
+      <Animation Duration="0:0:0.15" FillMode="Forward">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="1" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+</Styles>
