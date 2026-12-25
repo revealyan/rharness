@@ -98,6 +98,19 @@ internal static class Ui
         await Flush();
     }
 
+    /// <summary>Ждёт условие опросом (до Timeout): продолжения после ответа супервизора идут через пул потоков и могут опоздать к барьеру.</summary>
+    public static async Task UntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Условие не выполнено за 10 с");
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        await Flush();
+    }
+
     /// <summary>Кадр окна в PNG — только когда задан RHARNESS_SNAPSHOT_DIR (разбор глазами, не проверка).</summary>
     public static void Snapshot(this TopLevel window, string name)
     {

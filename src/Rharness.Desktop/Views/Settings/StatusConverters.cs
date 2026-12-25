@@ -76,6 +76,29 @@ public sealed class BoolBrush : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>
+/// Текст состояния харнеса из живых значений State · InstalledVersion · CatalogVersion (тот же текст, что
+/// <c>HarnessItemViewModel.StateText</c>, но тот не пересчитывается после установки версии: Apply ставит State первым
+/// и поднимает StateText с пустой версией, а InstalledVersion меняет молча). Порядок: State, InstalledVersion, CatalogVersion.
+/// </summary>
+public sealed class HarnessStateText : IMultiValueConverter
+{
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var state = values.Count > 0 && values[0] is HarnessState current ? current : HarnessState.NotInstalled;
+        var installed = values.Count > 1 && values[1] is string version && version.Length > 0 ? version : null;
+        var catalog = values.Count > 2 && values[2] is string latest && latest.Length > 0 ? latest : null;
+        return state switch
+        {
+            HarnessState.Installed => "установлен · " + installed,
+            HarnessState.InstalledOutdated => $"устарел · {installed} → {catalog}",
+            _ => "не установлен",
+        };
+    }
+
+    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Число 0 / null / пустая коллекция → true (показать «пусто»).</summary>
 public sealed class IsEmpty : IValueConverter
 {

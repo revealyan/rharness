@@ -5,6 +5,7 @@
              x:Class="Rharness.Desktop.Views.Settings.HarnessesTabView">
   <UserControl.Resources>
     <conv:HarnessStateToDot x:Key="HarnessStateToDot" />
+    <conv:HarnessStateText x:Key="HarnessStateText" />
   </UserControl.Resources>
 
   <!-- Вкладка «Харнесы» (кадр C, features 2.1, 2.2): карточки каталога — состояние, версия каталога, путь,
@@ -32,10 +33,19 @@
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <ctl:StatusDot State="{Binding State, Converter={StaticResource HarnessStateToDot}}" VerticalAlignment="Center" />
                     <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
-                    <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding StateText}" />
+                    <!-- Состояние — из живых значений: StateText view-model не пересчитывается после установки версии -->
+                    <TextBlock Classes="caption" VerticalAlignment="Center">
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{StaticResource HarnessStateText}">
+                          <Binding Path="State" />
+                          <Binding Path="InstalledVersion" />
+                          <Binding Path="CatalogVersion" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                     <TextBlock Classes="caption dim" VerticalAlignment="Center">
                       <TextBlock.Text>
-                        <MultiBinding StringFormat="каталог {0}{1}">
+                        <MultiBinding StringFormat="каталог {0} · {1}">
                           <Binding Path="CatalogVersion" />
                           <Binding Path="SizeText" />
                         </MultiBinding>

@@ -26,7 +26,7 @@ public static class HeadlessApp
 /// ломает шрифтовые сервисы. Тест создаёт окно внутри <see cref="OnUiAsync"/> и закрывает его там же.
 /// Исключение внутри действия ловится на месте и пробрасывается в тест: непойманное рвёт UI-поток сессии.
 /// </summary>
-public abstract class HeadlessTest
+public abstract partial class HeadlessTest
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
@@ -49,7 +49,12 @@ public abstract class HeadlessTest
                 return new Outcome<T>(default, error);
             }
         }, TestContext.Current.CancellationToken).WaitAsync(Timeout, TestContext.Current.CancellationToken);
-        return outcome.Error is { } failure ? throw failure : outcome.Value!;
+        if (outcome.Error is { } failure)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw(); // с исходным стеком
+        }
+
+        return outcome.Value!;
     }
 
     protected Task OnUiAsync(Func<Task> action) => OnUiAsync(async () =>

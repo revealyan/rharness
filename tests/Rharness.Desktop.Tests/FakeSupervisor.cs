@@ -11,7 +11,7 @@ namespace Rharness.Desktop.Tests;
 /// отвечает по реестру (метод → готовый результат), метод без обработчика — -32601. По умолчанию: handshake, ping (барьер),
 /// пустые списки — «ничего не настроено»; тесты перекрывают обработчики своими. Всё пришедшее — в <see cref="Requests"/>.
 /// </summary>
-internal sealed class FakeSupervisor : IAsyncDisposable
+public sealed class FakeSupervisor : IAsyncDisposable
 {
     public const string ClaudeCatalog =
         """{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354","sizeBytes":123456}]}""";
@@ -24,6 +24,10 @@ internal sealed class FakeSupervisor : IAsyncDisposable
 
     public const string ClaudeAccount =
         """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid","detail":"C:\\Users\\me\\.claude\\.credentials.json"}]}""";
+
+    /// <summary>Результат harnesses/install — статус харнеса под ключом harness.</summary>
+    public const string ClaudeInstallResult =
+        """{"harness":{"name":"claude","state":"installed","installedVersion":"2.1.354","path":"C:\\h\\claude.cmd","capabilities":["thinking"]}}""";
 
     public const string Tools =
         """{"tools":[{"name":"git","found":true,"version":"2.53","path":"C:\\git\\git.exe","purpose":"для диффов и worktree"},{"name":"uv","found":false,"purpose":"python","installHint":"winget install uv"}]}""";
@@ -58,6 +62,12 @@ internal sealed class FakeSupervisor : IAsyncDisposable
 
     /// <summary>Обработчик «готовый результат».</summary>
     public void On(string method, string resultJson) => On(method, request => RpcMessage.Success(request.Id!.Value, Element(resultJson)));
+
+    /// <summary>Уведомление от имени супервизора (прогресс установки, события) — в очередь клиента сейчас.</summary>
+    public void Notify(string method, string paramsJson) => Transport.Send(RpcFraming.Encode(RpcMessage.Notification(method, Element(paramsJson))));
+
+    /// <summary>Ответ на удержанный запрос (обработчик вернул null) — когда тесту нужно.</summary>
+    public void Reply(RpcMessage request, string resultJson) => Transport.Send(RpcFraming.Encode(RpcMessage.Success(request.Id!.Value, Element(resultJson))));
 
     /// <summary>Ждёт первый запрос с этим методом (сообщения до него пропускаются; второй ждущий продолжает с места первого).</summary>
     public async Task<RpcMessage> WaitFor(string method)

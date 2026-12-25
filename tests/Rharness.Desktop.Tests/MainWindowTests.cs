@@ -129,25 +129,4 @@ public sealed class MainWindowTests : HeadlessTest
             return true;
         });
     }
-
-    /// <summary>Показанное окно с подключённым приложением (после пересчёта «готово»); в конце — закрывается.</summary>
-    private Task WindowAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body) => OnUiAsync(async () =>
-    {
-        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher());
-        var window = new MainWindow(app);
-        try
-        {
-            window.Show();
-            await app.ConnectAsync();
-            await Ui.SettleAsync(app);
-            Assert.Equal(ConnectionState.Connected, app.ConnectionState);
-            await body(app, window);
-        }
-        finally
-        {
-            window.Close();
-        }
-
-        return true;
-    });
 }

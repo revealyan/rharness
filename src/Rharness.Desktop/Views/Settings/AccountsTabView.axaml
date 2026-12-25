@@ -80,7 +80,7 @@
         <ctl:EmptyState Title="Аккаунтов пока нет"
                         Message="«Обнаружить» читает родные конфиги харнесов (~/.claude, ~/.codex, ~/.gemini) и переменные окружения. «Войти» открывает родной вход провайдера."
                         ActionText="Обнаружить на этом компьютере" ActionCommand="{Binding DetectCommand}"
-                        IsVisible="{Binding Accounts, Converter={StaticResource IsEmpty}}" />
+                        IsVisible="{Binding Accounts.Count, Converter={StaticResource IsEmpty}}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
