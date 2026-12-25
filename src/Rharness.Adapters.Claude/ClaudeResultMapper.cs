@@ -6,19 +6,35 @@ namespace Rharness.Adapters.Claude;
 
 /// <summary>
 /// <c>system/init</c> → данные для <c>session/start</c> (повторный init перед следующим ходом Claude Code шлёт
-/// снова — игнорируется); <c>result</c> → <c>usage</c> (токены хода, окно
+/// снова — игнорируется); <c>system/compact_boundary</c> → <c>compactBoundary</c> (R0.6: после <c>/compact</c>
+/// и при автокомпакте); <c>result</c> → <c>usage</c> (токены хода, окно
 /// контекста — из <c>modelUsage</c>) и <c>turnEnd</c>; при ошибке хода — перед ним <c>error</c> (recoverable:
 /// сессия жива, человек может написать ещё). Остальные system-сообщения (thinking_tokens, notification,
-/// api_retry) — вне модели событий сборки 1.
+/// status, api_retry) — вне модели событий сборки 1.
 /// </summary>
 internal static class ClaudeResultMapper
 {
     public static void MapSystem(ClaudeMapping ctx, JsonElement message)
     {
-        if (message.String("subtype") == ClaudeProtocol.Init && !ctx.State.Initialized)
+        var subtype = message.String("subtype");
+        if (subtype == ClaudeProtocol.Init && !ctx.State.Initialized)
         {
             MapInit(ctx, message);
         }
+        else if (subtype == ClaudeProtocol.CompactBoundary)
+        {
+            MapCompactBoundary(ctx, message);
+        }
+    }
+
+    /// <summary><c>compact_metadata</c> живого прогона 2.1.229: <c>{trigger:"manual", pre_tokens, post_tokens, duration_ms, …}</c>.</summary>
+    private static void MapCompactBoundary(ClaudeMapping ctx, JsonElement message)
+    {
+        var metadata = message.Get("compact_metadata").GetValueOrDefault();
+        ctx.State.Events.Next((seq, at) => new CompactBoundaryEvent(
+            ctx.State.Events.SessionId, seq, at,
+            metadata.String("trigger") == "manual" ? CompactTrigger.Manual : CompactTrigger.Auto,
+            metadata.Int("pre_tokens"), metadata.Int("post_tokens"), metadata.Int("duration_ms")));
     }
 
     private static void MapInit(ClaudeMapping ctx, JsonElement message)
