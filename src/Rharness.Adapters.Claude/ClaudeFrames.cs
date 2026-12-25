@@ -66,6 +66,20 @@ internal static class ClaudeFrames
         writer.WriteEndObject();
     });
 
+    /// <summary>Пустой успешный ответ на control-запрос харнеса (например, его interrupt) — форма как у ответа CLI на наш interrupt.</summary>
+    public static string ControlAck(string requestId) => HarnessJson.Build(writer =>
+    {
+        writer.WriteStartObject();
+        writer.WriteString("type", ClaudeProtocol.ControlResponse);
+        writer.WriteStartObject("response");
+        writer.WriteString("subtype", ClaudeProtocol.Success);
+        writer.WriteString("request_id", requestId);
+        writer.WriteStartObject("response");
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+    });
+
     /// <summary>Ответ ошибкой на чужой control-запрос, который адаптер не понимает, — чтобы харнес не ждал вечно.</summary>
     public static string ControlError(string requestId, string message) => HarnessJson.Build(writer =>
     {
