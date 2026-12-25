@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rharness.Presentation.Settings"
+             xmlns:tabs="using:Rharness.Desktop.Views.Settings"
+             x:Class="Rharness.Desktop.Views.SettingsView">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="{x:Type vm:AccountsTabViewModel}">
+      <tabs:AccountsTabView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:HarnessesTabViewModel}">
+      <tabs:HarnessesTabView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:EnvironmentTabViewModel}">
+      <tabs:EnvironmentTabView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <UserControl.Styles>
+    <!-- Пункт навигации (кадры B–D): пилюля; выбранный — заливка акцентом на 45 % и рамка акцентом. -->
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="8,2" />
+      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloAccentFadeBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloAccentFadeBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected">
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Настройки (кадры B/C/D): слева навигация по вкладкам Settings.Tabs, справа — контент выбранной; «← на главную».
+       DataContext — AppViewModel. -->
+  <Grid ColumnDefinitions="220,*">
+    <Border Background="{DynamicResource StekloPanelBrush}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,20,16,8" Text="НАСТРОЙКИ" />
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
+                Content="← на главную" Command="{Binding GoHomeCommand}" />
+        <ListBox ItemsSource="{Binding Settings.Tabs}" SelectedItem="{Binding Settings.SelectedTab, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <Border Grid.Column="1" Background="{DynamicResource StekloWindowBrush}" Padding="24,20,24,16">
+      <ContentControl Content="{Binding Settings.SelectedTab}" />
+    </Border>
+  </Grid>
+</UserControl>

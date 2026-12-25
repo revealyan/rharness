@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Settings"
+             x:Class="Rharness.Desktop.Views.Settings.EnvironmentTabView">
+  <UserControl.Resources>
+    <conv:BoolToDot x:Key="BoolToDot" />
+    <conv:BoolBrush x:Key="BoolBrush" />
+  </UserControl.Resources>
+
+  <!-- Вкладка «Окружение» (кадр D, features 3.1–3.3): таблица инструментов — имя · версия · путь · «что даёт»;
+       не найден — подсказка установки; «Проверить» — env/detect заново. Шапка и строки — колонки одной ширины.
+       DataContext — EnvironmentTabViewModel. -->
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="title" Text="{Binding Title}" />
+        <TextBlock Classes="caption" TextWrapping="Wrap"
+                   Text="Что есть на машине и что из этого увидит харнес при запуске. Ничего не обязательно — но многое помогает." />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Top">
+        <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding Summary}" />
+        <Button Classes="ghost" Content="Проверить" Command="{Binding DetectCommand}" />
+      </StackPanel>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+    <ScrollViewer>
+      <StackPanel Spacing="4">
+        <Border Padding="12,4" Margin="0,0,0,0">
+          <Grid ColumnDefinitions="150,100,2*,3*" ColumnSpacing="12">
+            <TextBlock Classes="caption" Text="ИНСТРУМЕНТ" />
+            <TextBlock Classes="caption" Grid.Column="1" Text="ВЕРСИЯ" />
+            <TextBlock Classes="caption" Grid.Column="2" Text="ПУТЬ" />
+            <TextBlock Classes="caption" Grid.Column="3" Text="ЧТО ДАЁТ" />
+          </Grid>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Tools}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="tile">
+                <Grid ColumnDefinitions="150,100,2*,3*" ColumnSpacing="12">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctl:StatusDot State="{Binding Found, Converter={StaticResource BoolToDot}}" VerticalAlignment="Center" />
+                    <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Classes="caption mono" VerticalAlignment="Center" Text="{Binding StatusText}"
+                             Foreground="{Binding Found, Converter={StaticResource BoolBrush}}" />
+                  <TextBlock Grid.Column="2" Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding Path}"
+                             TextTrimming="CharacterEllipsis" />
+                  <StackPanel Grid.Column="3" Spacing="2">
+                    <TextBlock Classes="caption" Text="{Binding Purpose}" TextWrapping="Wrap" />
+                    <TextBlock Classes="caption" Foreground="{DynamicResource StekloOrangeBrush}" Text="{Binding InstallHint}"
+                               TextWrapping="Wrap" IsVisible="{Binding !Found}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,122 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Окно и базовый текст: Inter 13, цвет текста «Стекла». -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource StekloWindowBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <!-- Типографика: Caption 11 · Body 13 · Body2 14 · Subtitle 15 · Title 17; mono — пути и код; цвет — dim/danger/success/accent. -->
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.body">
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="TextBlock.body2">
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="TextBlock.subtitle">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource StekloMonoFontFamily}" />
+  </Style>
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+  </Style>
+  <Style Selector="TextBlock.danger">
+    <Setter Property="Foreground" Value="{DynamicResource StekloRedSoftBrush}" />
+  </Style>
+  <Style Selector="TextBlock.success">
+    <Setter Property="Foreground" Value="{DynamicResource StekloGreenSoftBrush}" />
+  </Style>
+  <Style Selector="TextBlock.accent">
+    <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
+  </Style>
+
+  <!-- Кнопки: базовая — пилюля на hover-заливке; классы accent (акцент, белый текст) · ghost · outline (рамка акцентом).
+       Состояния :pointerover/:pressed у Fluent красят ContentPresenter — перекрываем так же, иначе появится серый. -->
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="16,6" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.accent">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloOnAccentBrush}" />
+  </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentLightBrush}" />
+  </Style>
+  <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentBrush}" />
+  </Style>
+  <Style Selector="Button.ghost">
+    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+  </Style>
+  <Style Selector="Button.outline">
+    <Setter Property="Background" Value="{DynamicResource StekloTransparentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
+  </Style>
+  <Style Selector="Button.outline:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentFadeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
+  </Style>
+  <Style Selector="Button.outline:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloAccentFadeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
+  </Style>
+  <Style Selector="Button:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Поле ввода: цвета — из ресурсов TextControl* (Themes/Steklo.axaml), здесь только форма. -->
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadius}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+  <!-- Карточка (#212530, r16), блок кода (#0e0e0f, r8, моно), строка-плитка (hover-заливка, r10). -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource StekloCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
+    <Setter Property="Padding" Value="{DynamicResource StekloSpace3}" />
+  </Style>
+  <Style Selector="Border.code">
+    <Setter Property="Background" Value="{DynamicResource StekloCodeBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="{DynamicResource StekloSpace2}" />
+    <Setter Property="TextElement.FontFamily" Value="{DynamicResource StekloMonoFontFamily}" />
+    <Setter Property="TextElement.FontSize" Value="12" />
+  </Style>
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="{DynamicResource StekloSpace2}" />
+  </Style>
+
+</Styles>

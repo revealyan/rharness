@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Rharness.Desktop.Views.FirstRunView">
+
+  <!-- Кадр A «Ничего не настроено» (feature 0.1): карточка с причиной → «Открыть настройки» (вкладка Аккаунты);
+       ниже тускло — что будет дальше. Видимостью управляет MainView (ShowFirstRunBanner). DataContext — AppViewModel. -->
+  <Border Background="{DynamicResource StekloWindowBrush}" Padding="48">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="24" MaxWidth="880">
+
+      <Border Classes="card" Padding="32">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="title" FontSize="24" TextAlignment="Center" TextWrapping="Wrap"
+                     Text="Сори, у тебя тут ничего не настроено" />
+          <TextBlock Classes="body" TextAlignment="Center" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StekloSecondaryBrush}"
+                     Text="{Binding FirstRunMessage}" />
+          <TextBlock Classes="body" TextAlignment="Center" TextWrapping="Wrap"
+                     Foreground="{DynamicResource StekloSecondaryBrush}"
+                     Text="Чтобы начать, нужен аккаунт (ключ или вход) и харнес под него. Настройки открываются на вкладке «Аккаунты» — после готовности здесь появится «проект › сессии»." />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12" Margin="0,12,0,0">
+            <Button Classes="accent" Content="Открыть настройки →" Command="{Binding GoToSettingsCommand}" />
+            <Button Classes="ghost" Content="Сначала посмотреть главную" Command="{Binding DismissBannerCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Что будет дальше: три шага, тускло (feature 0.3 — «готово» = аккаунт + харнес). -->
+      <UniformGrid Columns="3" Opacity="0.75">
+        <Border Classes="card" Margin="0,0,8,0" Padding="20">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource StekloOrangeBrush}">
+                <TextBlock Text="1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource StekloOnAccentBrush}" />
+              </Border>
+              <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="Аккаунт" />
+            </StackPanel>
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="ключ, обнаруженный логин или вход через провайдера" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Margin="8,0,8,0" Padding="20">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource StekloMutedBrush}">
+                <TextBlock Text="2" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource StekloOnAccentBrush}" />
+              </Border>
+              <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="Харнес" />
+            </StackPanel>
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="скачаем и поставим сами, изолированно, нужной версии" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Margin="8,0,0,0" Padding="20">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource StekloGreenBrush}">
+                <TextBlock Text="3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource StekloOnAccentBrush}" />
+              </Border>
+              <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="Работай" />
+            </StackPanel>
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="главная «проект › сессии», новая сессия в один Enter" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+    </StackPanel>
+  </Border>
+</UserControl>

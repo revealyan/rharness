@@ -1,0 +1,100 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctl="using:Rharness.Desktop.Controls">
+
+  <!-- Шаблоны контролов «Стекла»: Chip (+ ChoiceChip) · StatusDot · ProgressLine · EmptyState. Свойства — в Controls/*.cs. -->
+
+  <ControlTheme x:Key="{x:Type ctl:Chip}" TargetType="ctl:Chip">
+    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="{TemplateBinding Label}" Classes="caption" VerticalAlignment="Center"
+                       IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+            <TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" IsVisible="{TemplateBinding ShowChevron}" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:StatusDot}" TargetType="ctl:StatusDot">
+    <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:ok">
+      <Setter Property="Foreground" Value="{DynamicResource StekloGreenBrush}" />
+    </Style>
+    <Style Selector="^:warning">
+      <Setter Property="Foreground" Value="{DynamicResource StekloOrangeBrush}" />
+    </Style>
+    <Style Selector="^:error">
+      <Setter Property="Foreground" Value="{DynamicResource StekloRedBrush}" />
+    </Style>
+    <Style Selector="^:accent">
+      <Setter Property="Foreground" Value="{DynamicResource StekloAccentBrush}" />
+    </Style>
+    <Style Selector="^:busy">
+      <Setter Property="Foreground" Value="{DynamicResource StekloAccentBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:ProgressLine}" TargetType="ctl:ProgressLine">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto">
+          <ProgressBar Value="{TemplateBinding Percent}"
+                       IsIndeterminate="{TemplateBinding IsIndeterminate}"
+                       Maximum="100" Height="4" MinHeight="4" CornerRadius="999"
+                       Foreground="{DynamicResource StekloAccentBrush}"
+                       Background="{DynamicResource StekloLineBrush}"
+                       VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="caption" Margin="8,0,0,0" VerticalAlignment="Center"
+                     Text="{TemplateBinding Text}"
+                     IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:EmptyState}" TargetType="ctl:EmptyState">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                    Spacing="8" MaxWidth="520">
+          <TextBlock Classes="title" Text="{TemplateBinding Title}" TextAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock Classes="body" Foreground="{DynamicResource StekloSecondaryBrush}" Text="{TemplateBinding Message}"
+                     TextAlignment="Center" TextWrapping="Wrap" />
+          <Button Classes="accent" HorizontalAlignment="Center" Margin="0,8,0,0"
+                  Content="{TemplateBinding ActionText}" Command="{TemplateBinding ActionCommand}"
+                  IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+</ResourceDictionary>

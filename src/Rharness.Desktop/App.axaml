@@ -1,8 +1,19 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Rharness.Desktop.App"
-             RequestedThemeVariant="Default">
+             RequestedThemeVariant="Dark">
+  <!-- «Стекло» поверх Fluent: токены — в ресурсах приложения (перекрывают ресурсы темы), стили — после темы.
+       Имя сборки в avares — rharness (AssemblyName в csproj). -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://rharness/Themes/Steklo.axaml" />
+        <ResourceInclude Source="avares://rharness/Themes/Steklo.Controls.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://rharness/Themes/Steklo.Styles.axaml" />
   </Application.Styles>
 </Application>
