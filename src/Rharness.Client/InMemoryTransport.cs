@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using Rharness.Protocol;
 
 namespace Rharness.Client;
 
@@ -38,8 +37,8 @@ public sealed class InMemoryTransport : IDuplexTransport
         return frame.TrimEnd('\r', '\n');
     }
 
-    /// <summary>Кадр от имени супервизора клиенту; конечный <c>\n</c> добавляется, если его нет.</summary>
-    public void Send(string frame) => _toClient.Writer.TryWrite(frame.EndsWith('\n') ? frame : frame + RpcFraming.LineFeed);
+    /// <summary>Кадр от имени супервизора клиенту — как ReadLine у реального процесса: строка без конечного <c>\r\n</c>.</summary>
+    public void Send(string frame) => _toClient.Writer.TryWrite(frame.TrimEnd('\r', '\n'));
 
     /// <summary>Обрыв канала: клиент видит EOF, <see cref="Closed"/> завершается с кодом выхода и хвостом stderr.</summary>
     public void Close(int? exitCode = 0, string? stderrTail = null)

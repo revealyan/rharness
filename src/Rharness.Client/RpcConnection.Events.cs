@@ -9,8 +9,8 @@ public sealed partial class RpcConnection
     /// <summary>Строка канала, которая не разбирается как сообщение (не JSON, не объект) — в лог.</summary>
     public event Action<string>? InvalidFrame;
 
-    // События поднимаются в потоке цикла чтения; исключение обработчика глотается здесь, чтобы не рвать канал:
-    // один подписчик не должен лишать остальных (в том числе ожидающих ответов) своей очереди.
+    // События поднимаются в потоке цикла чтения; исключение обработчика глотается здесь, чтобы не рвать канал.
+    // Подписчики вызываются по одному: упавший не должен лишать остальных (и ожидающих ответов) своей очереди.
     private void Raise<T>(Action<T>? handlers, T arg)
     {
         if (handlers is null)
@@ -18,19 +18,22 @@ public sealed partial class RpcConnection
             return;
         }
 
-        try
-        {
-            handlers.Invoke(arg);
-        }
-        catch (Exception e)
+        foreach (var handler in handlers.GetInvocationList().Cast<Action<T>>())
         {
             try
             {
-                HandlerFailed?.Invoke(e);
+                handler(arg);
             }
-            catch
+            catch (Exception e)
             {
-                // сам обработчик ошибок упал — дальше тишина, канал не трогаем
+                try
+                {
+                    HandlerFailed?.Invoke(e);
+                }
+                catch
+                {
+                    // сам обработчик ошибок упал — дальше тишина, канал не трогаем
+                }
             }
         }
     }
