@@ -55,5 +55,6 @@ public static class HostErrors
         "Not supported",
         Data(new JsonObject { ["feature"] = feature }));
 
-    private static JsonElement Data(JsonObject obj) => JsonSerializer.SerializeToElement(obj, ProtocolJson.Wire.JsonObject);
+    /// <summary><c>data</c> ошибки из JSON-объекта — для кодов задач 5–8 (<c>{harness}</c>, <c>{accountId}</c>, …) через контекст канала.</summary>
+    public static JsonElement Data(JsonObject obj) => JsonSerializer.SerializeToElement(obj, ProtocolJson.Wire.JsonObject);
 }
