@@ -23,7 +23,7 @@ public class HarnessCatalogTests
     [Fact]
     public void Find_ИмяБезУчётаРегистра_НеизвестныйNull()
     {
-        Assert.Equal(HarnessCatalog.ClaudeCode, catalog.Find("Claude-Code"));
+        Assert.Equal(HarnessCatalog.ClaudeCode, catalog.Find("Claude"));
         Assert.Null(catalog.Find("codex"));
         Assert.Null(catalog.Find(string.Empty));
     }
