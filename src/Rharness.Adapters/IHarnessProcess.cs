@@ -11,7 +11,7 @@ public sealed record ProcessStart(
 /// Шов адаптера к живому процессу харнеса — длинный процесс с потоками и кодом выхода. Не IProcessRunner
 /// супервизора (тот — для коротких команд «запустил и дождался»): здесь stdin держат открытым всю сессию,
 /// stdout читают строками, stderr копят в хвост. Освобождение убивает всё дерево процесса (bash-команды
-/// харнеса — его дети, Job Object — задача 8).
+/// харнеса — его дети); на Windows процесс ещё и в Job Object с KILL_ON_JOB_CLOSE — смерть супервизора убивает дерево.
 /// </summary>
 public interface IHarnessProcess : IAsyncDisposable
 {
