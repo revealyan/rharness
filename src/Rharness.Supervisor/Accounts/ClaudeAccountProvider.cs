@@ -103,9 +103,15 @@ public sealed partial class ClaudeAccountProvider(
 
         var window = await loginWindow.RunAsync(CmdExe(), LoginArguments(install.EntryPoint), CliEnvironment(install), cancellationToken);
         var oauth = (await DetectAsync(cancellationToken)).FirstOrDefault(account => account.Kind == AccountKind.OAuth);
-        return oauth is { } account
-            ? new LoginResult(LoginOutcome.LoggedIn, account, null)
-            : new LoginResult(LoginOutcome.Cancelled, null, WindowClosedDetail(window));
+        if (oauth is { } account)
+        {
+            return new LoginResult(LoginOutcome.LoggedIn, account, null);
+        }
+
+        // Код выхода при закрытии окна крестиком бывает ненулевым — поэтому «не открылось» узнаём по выводу start.
+        return string.IsNullOrWhiteSpace(window.OutputTail)
+            ? new LoginResult(LoginOutcome.Cancelled, null, "Окно входа закрыто без входа.")
+            : new LoginResult(LoginOutcome.Failed, null, $"Окно входа не открылось (код {window.ExitCode}): {window.OutputTail}");
     }
 
     private string CmdExe() => environment.GetEnvironmentVariable(ComSpecVariable) ?? "cmd.exe";
@@ -143,9 +149,4 @@ public sealed partial class ClaudeAccountProvider(
 
         return null;
     }
-
-    private static string WindowClosedDetail(LoginWindowResult window) =>
-        string.IsNullOrWhiteSpace(window.OutputTail)
-            ? $"Окно входа закрыто без входа (код {window.ExitCode})."
-            : $"Окно входа закрыто без входа (код {window.ExitCode}): {window.OutputTail}";
 }
