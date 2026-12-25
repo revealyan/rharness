@@ -43,7 +43,8 @@ try {
   Start-Sleep -Seconds $IdleSeconds
 
   $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($shell.Id)" -ErrorAction SilentlyContinue)
-  $supervisorId = ($children | Where-Object { $_.Name -eq 'rharness-supervisor.exe' } | Select-Object -First 1).ProcessId
+  $supervisorId = $children | Where-Object { $_.Name -eq 'rharness-supervisor.exe' } |
+    Select-Object -ExpandProperty ProcessId | Select-Object -First 1
   $targets = [System.Collections.Generic.List[object]]::new()
   $targets.Add([pscustomobject]@{ Label = 'rharness (оболочка)'; Id = $shell.Id })
   if ($supervisorId) { $targets.Add([pscustomobject]@{ Label = 'rharness-supervisor'; Id = $supervisorId }) }
