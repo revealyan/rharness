@@ -57,14 +57,22 @@ public sealed partial class ShellViewModel
         Touch();
     }
 
-    /// <summary>Новая сессия — черновик: чипы подставлены (харнес из установленных, аккаунт из рабочих, проект — последний).</summary>
+    /// <summary>
+    /// Новая сессия — черновик: чипы подставлены (харнес из установленных, аккаунт и модель — база харнеса, иначе рабочий
+    /// аккаунт и модель харнеса по умолчанию; проект — последний). База — features 4.6 (R0.8a): супервизор взял бы её и без
+    /// чипов, но человек должен видеть, с чем стартует.
+    /// </summary>
     public SessionViewModel NewSession()
     {
         var session = new SessionViewModel(_client, _dispatcher);
         var harness = _installedHarnesses.FirstOrDefault() ?? "claude";
         session.Composer.Harness.SetOptions(_installedHarnesses.Select(name => new ChipOption<string>(name, name)).ToArray(), harness);
-        var account = _accounts.FirstOrDefault(candidate => candidate.Status == AccountStatus.Valid) ?? _accounts.FirstOrDefault();
-        session.Composer.Account.SetOptions(_accounts.Select(candidate => new ChipOption<string>(candidate.Id, candidate.Name)).ToArray(), account?.Id);
+        var defaults = _defaults.GetValueOrDefault(harness);
+        var preferred = defaults?.AccountId is { } defaultId && _accounts.Any(account => account.Id == defaultId)
+            ? defaultId
+            : (_accounts.FirstOrDefault(candidate => candidate.Status == AccountStatus.Valid) ?? _accounts.FirstOrDefault())?.Id;
+        session.Composer.Account.SetOptions(_accounts.Select(candidate => new ChipOption<string>(candidate.Id, candidate.Name)).ToArray(), preferred);
+        session.Composer.Model.Value = defaults?.Model ?? string.Empty;
         session.Composer.Project.Value = _items.Values.OrderByDescending(item => item.LastEventAt ?? item.CreatedAt).Select(item => item.ProjectPath).FirstOrDefault() ?? string.Empty;
         Wire(session);
         Sessions.Add(session);

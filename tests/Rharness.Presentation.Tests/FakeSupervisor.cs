@@ -17,6 +17,14 @@ internal sealed class FakeSupervisor : IAsyncDisposable
     private const string Handshake =
         """{"protocolVersion":"1","supervisorVersion":"0.1.0","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive"]}""";
 
+    /// <summary>Handshake супервизора с R0.8a: аккаунты по ключу и база харнеса.</summary>
+    public const string HandshakeKeyAccounts =
+        """{"protocolVersion":"1","supervisorVersion":"0.1.0","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive","accounts.apiKey","defaults"]}""";
+
+    /// <summary>База не задана — ответ <c>defaults/get</c> по умолчанию.</summary>
+    public const string NoDefaults =
+        """{"harness":"claude"}""";
+
     public const string ClaudeCatalog =
         """{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354","sizeBytes":123456}]}""";
 
@@ -39,6 +47,7 @@ internal sealed class FakeSupervisor : IAsyncDisposable
         On(Methods.HarnessesCatalog, request => Ok(request, ClaudeCatalog));
         On(Methods.SessionList, request => Ok(request, """{"sessions":[]}"""));
         On(Methods.EnvDetect, request => Ok(request, """{"tools":[]}"""));
+        On(Methods.DefaultsGet, request => Ok(request, NoDefaults)); // R0.8a: база харнеса — не задана
         configure?.Invoke(this);
         _loop = RunAsync();
     }
