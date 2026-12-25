@@ -39,7 +39,7 @@ internal static class ClientTest
     /// <summary>JSON без учёта порядка свойств и пробелов.</summary>
     public static bool SameJson(JsonElement a, JsonElement b) => JsonElement.DeepEquals(a, b);
 
-    /// <summary>Ждёт, пока цикл чтения обработает всё отправленное раньше: запрос-ответ после уведомлений.</summary>
+    /// <summary>Ждёт, пока цикл чтения обработает всё отправленное раньше: запрос-ответ после уведомлений (голый транспорт).</summary>
     public static async Task BarrierAsync(RpcConnection connection, InMemoryTransport transport)
     {
         var pending = connection.RequestAsync("ping", RpcMessage.EmptyObject, Ct);
@@ -47,4 +47,8 @@ internal static class ClientTest
         transport.Send(Ok(id, "{}"));
         await pending.WaitAsync(Timeout, Ct);
     }
+
+    /// <summary>То же поверх <see cref="FakeSupervisor"/>: он читает транспорт сам, поэтому ответ на «ping» даёт он.</summary>
+    public static Task BarrierAsync(SupervisorClient client) =>
+        client.Connection.RequestAsync("ping", RpcMessage.EmptyObject, Ct).WaitAsync(Timeout, Ct);
 }
