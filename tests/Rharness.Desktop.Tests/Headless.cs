@@ -2,38 +2,43 @@ using Avalonia;
 using Avalonia.Headless;
 using Xunit;
 
-// Тесты идут по очереди (xunit v3: ParallelMode.None): Application.Current — статический, две headless-сессии в одном процессе не дружат.
+// Тесты идут по очереди (xunit v3: ParallelMode.None): приложение и UI-поток — одни на сборку.
 [assembly: Xunit.v3.ParallelizationAttribute(Mode = Xunit.Sdk.ParallelMode.None)]
 
 namespace Rharness.Desktop.Tests;
 
 /// <summary>
-/// Headless-сессия Avalonia (пакет Avalonia.Headless, без xunit-хелперов): отдельный UI-поток на тест, приложение —
-/// настоящее, с темой «Стекло»; окно показывается и раскладывается как в реальном запуске.
+/// Headless-сессия Avalonia (пакет Avalonia.Headless, без xunit-хелперов): отдельный UI-поток, приложение — настоящее,
+/// с темой «Стекло»; окно показывается и раскладывается как в реальном запуске.
 /// </summary>
 public static class HeadlessApp
 {
+    /// <summary>Skia (не заглушка рисования): настоящий замер текста Inter и возможность снять кадр окна в PNG.</summary>
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WithInterFont();
+        AppBuilder.Configure<App>()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .UseSkia()
+            .WithInterFont();
 }
 
 /// <summary>
-/// База headless-теста: сессия на тест (PerTest — своё приложение и диспетчер), всё — в одном <see cref="OnUiAsync"/>,
-/// иначе каждое обращение создаст новое приложение. Исключение внутри действия ловится на месте и пробрасывается
-/// в тест: непойманное рвёт UI-поток сессии, и её Dispose висит.
+/// База headless-теста. Сессия — одна на сборку (PerAssembly): пересоздание приложения на тест после снятого кадра
+/// ломает шрифтовые сервисы. Тест создаёт окно внутри <see cref="OnUiAsync"/> и закрывает его там же.
+/// Исключение внутри действия ловится на месте и пробрасывается в тест: непойманное рвёт UI-поток сессии.
 /// </summary>
-public abstract class HeadlessTest : IDisposable
+public abstract class HeadlessTest
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
-    private readonly HeadlessUnitTestSession _session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApp));
+    private static readonly Lazy<HeadlessUnitTestSession> Shared = new(() =>
+        HeadlessUnitTestSession.StartNew(typeof(HeadlessApp), AvaloniaTestIsolationLevel.PerAssembly));
 
     private readonly record struct Outcome<T>(T? Value, Exception? Error);
 
     /// <summary>Выполняет действие в UI-потоке и ждёт результат; внутри — окно, подключение, проверки.</summary>
     protected async Task<T> OnUiAsync<T>(Func<Task<T>> action)
     {
-        var outcome = await _session.Dispatch(async () =>
+        var outcome = await Shared.Value.Dispatch(async () =>
         {
             try
             {
@@ -52,6 +57,4 @@ public abstract class HeadlessTest : IDisposable
         await action();
         return true;
     });
-
-    public void Dispose() => Task.Run(_session.Dispose).Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken); // не дольше: убитый UI-поток не отвечает
 }

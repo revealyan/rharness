@@ -13,18 +13,17 @@ public sealed class MainWindowTests : HeadlessTest
     {
         var supervisor = new FakeSupervisor(); // accounts/list пуст → «нет аккаунта»
         await using var _ = supervisor;
-        await OnUiAsync(async () =>
+        await WindowAsync(supervisor, (app, window) =>
         {
-            var (app, window) = await ConnectAsync(supervisor);
-
             var banner = window.Find<FirstRunView>();
             Assert.NotNull(banner);
             Assert.True(banner!.IsEffectivelyVisible);
+            window.UpdateLayout();
             Assert.NotNull(window.Find<TextBlock>(text => text.Text == app.FirstRunMessage));
             Assert.Contains("нет аккаунта", app.FirstRunMessage);
             Assert.False(window.Find<SettingsView>()!.IsEffectivelyVisible);
             window.Snapshot("first-run");
-            return true;
+            return Task.CompletedTask;
         });
     }
 
@@ -33,10 +32,8 @@ public sealed class MainWindowTests : HeadlessTest
     {
         var supervisor = new FakeSupervisor();
         await using var _ = supervisor;
-        await OnUiAsync(async () =>
+        await WindowAsync(supervisor, (app, window) =>
         {
-            var (app, window) = await ConnectAsync(supervisor);
-
             window.Click(window.Button(app.GoToSettingsCommand));
 
             Assert.Equal(AppPage.Settings, app.Page);
@@ -44,7 +41,7 @@ public sealed class MainWindowTests : HeadlessTest
             Assert.False(window.Find<FirstRunView>()!.IsEffectivelyVisible);
             Assert.Same(app.Settings!.Accounts, app.Settings.SelectedTab); // баннер ведёт на вкладку «Аккаунты»
             window.Snapshot("settings");
-            return true;
+            return Task.CompletedTask;
         });
     }
 
@@ -53,16 +50,14 @@ public sealed class MainWindowTests : HeadlessTest
     {
         var supervisor = new FakeSupervisor();
         await using var _ = supervisor;
-        await OnUiAsync(async () =>
+        await WindowAsync(supervisor, async (app, window) =>
         {
-            var (app, window) = await ConnectAsync(supervisor);
             await app.OpenSettings();
 
             window.Click(window.Button(app.GoHomeCommand));
 
             Assert.Equal(AppPage.Home, app.Page);
             Assert.True(window.Find<FirstRunView>()!.IsEffectivelyVisible);
-            return true;
         });
     }
 
@@ -71,10 +66,8 @@ public sealed class MainWindowTests : HeadlessTest
     {
         var supervisor = new FakeSupervisor();
         await using var _ = supervisor;
-        await OnUiAsync(async () =>
+        await WindowAsync(supervisor, (app, window) =>
         {
-            var (app, window) = await ConnectAsync(supervisor);
-
             window.Click(window.Button(app.DismissBannerCommand));
 
             Assert.True(app.BannerDismissed);
@@ -82,7 +75,7 @@ public sealed class MainWindowTests : HeadlessTest
             Assert.False(window.Find<FirstRunView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<HomeView>()!.IsEffectivelyVisible);
             window.Snapshot("home");
-            return true;
+            return Task.CompletedTask;
         });
     }
 
@@ -95,14 +88,12 @@ public sealed class MainWindowTests : HeadlessTest
             fake.On(Methods.HarnessesStatus, FakeSupervisor.ClaudeInstalled);
         });
         await using var _ = supervisor;
-        await OnUiAsync(async () =>
+        await WindowAsync(supervisor, (app, window) =>
         {
-            var (app, window) = await ConnectAsync(supervisor);
-
             Assert.True(app.IsConfigured);
             Assert.False(app.ShowFirstRunBanner);
             Assert.False(window.Find<FirstRunView>()!.IsEffectivelyVisible);
-            return true;
+            return Task.CompletedTask;
         });
     }
 
@@ -117,28 +108,46 @@ public sealed class MainWindowTests : HeadlessTest
             var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher());
             var window = new MainWindow(app);
             window.Show();
-            await app.ConnectAsync();
-            await Ui.Flush(); // ошибка ставится через IUiDispatcher.Post
+            try
+            {
+                await app.ConnectAsync();
+                await Ui.Flush(); // ошибка ставится через IUiDispatcher.Post
 
-            Assert.Equal(ConnectionState.Failed, app.ConnectionState);
-            Assert.False(string.IsNullOrEmpty(app.ConnectionError));
-            Assert.NotNull(window.Find<TextBlock>(text => text.Text == app.ConnectionError));
-            Assert.True(window.Button(app.ReconnectCommand).IsEffectivelyVisible);
-            Assert.False(window.Find<FirstRunView>()!.IsEffectivelyVisible);
-            window.Snapshot("connection-failed");
+                Assert.Equal(ConnectionState.Failed, app.ConnectionState);
+                Assert.False(string.IsNullOrEmpty(app.ConnectionError));
+                window.UpdateLayout();
+                Assert.NotNull(window.Find<TextBlock>(text => text.Text == app.ConnectionError));
+                Assert.True(window.Button(app.ReconnectCommand).IsEffectivelyVisible);
+                Assert.False(window.Find<FirstRunView>()!.IsEffectivelyVisible);
+                window.Snapshot("connection-failed");
+            }
+            finally
+            {
+                window.Close();
+            }
+
             return true;
         });
     }
 
-    /// <summary>Подключённое приложение в показанном окне (после пересчёта «готово»).</summary>
-    private static async Task<(AppViewModel App, MainWindow Window)> ConnectAsync(FakeSupervisor supervisor)
+    /// <summary>Показанное окно с подключённым приложением (после пересчёта «готово»); в конце — закрывается.</summary>
+    private Task WindowAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body) => OnUiAsync(async () =>
     {
         var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher());
         var window = new MainWindow(app);
-        window.Show();
-        await app.ConnectAsync();
-        await Ui.SettleAsync(app);
-        Assert.Equal(ConnectionState.Connected, app.ConnectionState);
-        return (app, window);
-    }
+        try
+        {
+            window.Show();
+            await app.ConnectAsync();
+            await Ui.SettleAsync(app);
+            Assert.Equal(ConnectionState.Connected, app.ConnectionState);
+            await body(app, window);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        return true;
+    });
 }
