@@ -54,7 +54,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ctl:StatusDot}" TargetType="ctl:StatusDot">
-    <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloFaintBrush}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" />

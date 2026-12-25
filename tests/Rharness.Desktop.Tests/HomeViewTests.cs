@@ -104,7 +104,8 @@ public sealed class HomeViewTests : HeadlessTest
         });
     }
 
-    /// <summary>Вложенный Border строки с заливкой акцентом на 45 % (StekloAccentFadeBrush) — признак активной строки; полоска акцента слева всегда в шаблоне, поэтому ищем по прозрачности.</summary>
+    /// <summary>Вложенный Border строки с заливкой выбранной строки (белое 10 %, StekloSelectedBrush) — признак активной строки;
+    /// полоска акцента слева всегда в шаблоне, поэтому ищем по прозрачности.</summary>
     private static Border? AccentFill(Control row) =>
-        row.Find<Border>(border => border.Background is ISolidColorBrush { Color: var color, Opacity: 0.45 } && color == Color.Parse("#7c8cff"));
+        row.Find<Border>(border => border.Background is ISolidColorBrush { Color: var color } && color == Color.Parse("#1AFFFFFF"));
 }
