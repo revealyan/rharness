@@ -25,10 +25,15 @@
 - **Jsonl-сессии**: `~/.claude/projects/<slug>/*.jsonl`, slug = путь проекта с `/`→`-`, `:` убирается (`C--Users-alexa-perimeter-projects-rharness`); одна строка = запись `user`/`assistant`/`attachment`/`system`/`custom-title`/`agent-name`/`last-prompt`/`cost-state`/`tools-used`/`file-history-snapshot`/`queue-operation`…; `--resume <id>`, `--fork-session`, `-n/--name`, `--session-id <uuid>`, `--replay-user-messages`.
 - **Панели** — в десктопе v1 есть полноценная система «BD2» (`lib/panelLayout.ts` + `Panel.tsx`): dock справа/снизу/слева или floating, Pointer Events без библиотек, snap-зоны 56 px, ресайз за 8 краёв, вкладки changes/files/terminal/browser/ports/tasks/context, сохранение `localStorage perimeter:panel`. В v2-пульте — только перестановка карточек за заголовок внутри колонки (HTML5 DnD, без сохранения) и drag сессии на среду. Поп-аутов в OS-окна нет нигде.
 - **«Архив и хранение» / «Среды и синхронизация»** — web-мокап v2 (`apps/web/src/views/settings/Archive.tsx`, `Envs.tsx`, данные `data/mock.ts`, в живом режиме скрыты); реальный архив — `archiveSession` в сайдбаре («В архив» / «Вернуть из архива»), у v1 в настройках «Останавливать процесс после простоя».
+- **Задачи: что важно не потерять** — Task*-инструменты у новых моделей только через opt-in (`CLAUDE_CODE_ENABLE_TODO_TOOLS=1` или `--allowedTools TaskCreate,…`; `CLAUDE_CODE_ENABLE_TASKS=0` возвращает `TodoWrite`); структурированный результат — в `tool_use_result`; `init.slash_commands` = готовый список `/`-команд (встроенные + skills + плагины). Codex: `update_plan {explanation?, plan[{step,status}]}`, `codex exec --json` отдаёт `todo_list{items[{text,completed}]}`, app-server — `turn/plan/updated`; TUI рисует «Updated Plan · N/M» с 3 шагами — как наш стикер.
+- **VS Code** — встроенно: Preview-вкладка (курсив, одна на группу, Keep Open), Markdown (CommonMark + KaTeX + Mermaid), картинки (jpg/png/gif/webp/avif/svg), **PDF с 1.149** (PDF.js), **видео/аудио с 1.72**; Source Control: Changes/Staged с U/M/D, drag&drop, построчный stage, Ctrl+Enter, Timeline + Local History, Source Control Graph (1.93). Минимум для rharness — таблица в `vscode.md`.
 
 ## Чего в референсах нет (чтобы не искать)
 
 - Реестр skills как отдельный источник — нет нигде (Perimeter, Claude Code): skills = каталог + плагины, отдаётся в `init.skills`.
 - `@`-упоминание символов через `#` (как в IDE) — в доках Claude Code нет.
 - Desktop: вставка картинки Ctrl+V, лимиты вложений, lightbox для картинок, newline в промпт-боксе, голосовой ввод — в доках не описаны.
-- Цвета/пороги контекст-метра (green/yellow/red) — не описаны; автокомпакт задаётся окном в токенах.
+- Цвета/пороги контекст-метра (green/yellow/red) — не описаны; автокомпакт задаётся окном в токенах (~92 %: 367K из 400K для 1M-моделей).
+- Поп-аут панелей в отдельные OS-окна — в Perimeter нет (только floating внутри окна); комментариев к строкам диффа в VS Code нет (это PR на GitHub) — берём из Claude Code desktop / Codex.
+- Постоянного «стикера» плана в Codex TUI нет — каждая `PlanUpdate` рисуется ячейкой транскрипта; `todo_list` в Codex app-server отсутствует (только в `codex exec --json`).
+- Официальный перечень типов jsonl-записей Claude Code — нет («format is internal … changes between versions»); дата «weekly limits с августа 2025» — только сторонние источники.
