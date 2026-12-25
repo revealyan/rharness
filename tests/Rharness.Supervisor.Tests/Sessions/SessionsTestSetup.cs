@@ -11,9 +11,9 @@ using HarnessAccount = Rharness.Supervisor.Accounts.AccountInfo;
 
 namespace Rharness.Supervisor.Tests.Sessions;
 
-/// Блок Sessions на фейках: изолированная версия Claude Code в памяти (настоящий HarnessLocator), аккаунт-заготовка, проект — каталог
-/// в памяти, адаптеры — фейки, канал — LockedStringWriter; таймауты короткие. Настройки и фабрика адаптеров — конструктором (менеджер строится там же).
-/// Настройки и фабрика адаптеров задаются конструктором — менеджер строится там же.
+/// <summary>
+/// Блок Sessions на фейках: изолированная версия Claude Code в памяти (настоящий HarnessLocator), аккаунт-заготовка,
+/// проект — каталог в памяти, адаптеры — фейки, канал — LockedStringWriter; таймауты короткие; настройки и фабрика — конструктором.
 /// </summary>
 internal sealed class SessionsTestSetup
 {
