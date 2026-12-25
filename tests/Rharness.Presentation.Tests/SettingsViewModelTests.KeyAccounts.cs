@@ -149,8 +149,8 @@ public partial class SettingsViewModelTests
         Assert.Empty(item.Models.Visible);
 
         item.Models.Search = "";
-        item.SelectModelCommand.Execute(item.Models.Visible[0]);
-        await PresentationTest.BarrierAsync(app.Client!);
+        Assert.True(item.SelectModelCommand.CanExecute(item.Models.Visible[0]));
+        await app.Settings.Accounts.SelectModelAsync(item, item.Models.Visible[0]); // команда только запускает — ждём сам вызов
         var set = PresentationTest.Params(supervisor.Request(Methods.DefaultsSet), ProtocolJson.Wire.DefaultsSetParams);
         Assert.Equal(("acc_2", "claude-opus-4-6"), (set.AccountId, set.Model));
         Assert.True(item.IsDefault);
