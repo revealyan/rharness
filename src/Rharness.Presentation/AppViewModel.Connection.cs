@@ -1,0 +1,131 @@
+using Rharness.Client;
+using Rharness.Presentation.Settings;
+using Rharness.Presentation.Shell;
+
+namespace Rharness.Presentation;
+
+/// <summary>
+/// Соединение с супервизором: фабрика → <see cref="Shell"/>/<see cref="Settings"/> (наполняются до того, как UI их
+/// увидит) → «готово» (AppViewModel.Readiness) → Connected. События канала приходят в потоке чтения — всё
+/// перебрасывается в UI через <see cref="IUiDispatcher"/>: событие сессии — в её строку сайдбара и активную сессию;
+/// <c>loginFinished</c> — во вкладку Аккаунты; <c>approval/request</c> — в открытую сессию.
+/// </summary>
+public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
+{
+    private SupervisorClient? _client;
+    private bool _disposed;
+
+    /// <summary>Подключённый клиент (диагностика, барьер в тестах); null — не подключены.</summary>
+    public SupervisorClient? Client => _client;
+
+    public async Task ConnectAsync(CancellationToken ct = default)
+    {
+        if (ConnectionState is ConnectionState.Connecting or ConnectionState.Connected)
+        {
+            return;
+        }
+
+        ConnectionState = ConnectionState.Connecting;
+        ConnectionError = null;
+        SupervisorClient? client = null;
+        try
+        {
+            client = await _factory.CreateAsync(ct).ConfigureAwait(false);
+            var shell = new ShellViewModel(client, _dispatcher);
+            var settings = new SettingsViewModel(client, _dispatcher);
+            await shell.RefreshAsync().ConfigureAwait(false);
+            await settings.RefreshAsync().ConfigureAwait(false);
+            var readiness = await ReadinessAsync(client).ConfigureAwait(false);
+            _client = client;
+            _dispatcher.Post(() => Attach(shell, settings, readiness));
+        }
+        catch (Exception e)
+        {
+            if (client is not null)
+            {
+                await client.DisposeAsync().ConfigureAwait(false);
+            }
+
+            var text = ErrorText.Describe(e);
+            _dispatcher.Post(() =>
+            {
+                ConnectionError = text;
+                ConnectionState = ConnectionState.Failed;
+            });
+        }
+    }
+
+    private void Attach(ShellViewModel shell, SettingsViewModel settings, Readiness readiness)
+    {
+        ApplyReadiness(shell, readiness);
+        Shell = shell;
+        Settings = settings;
+        settings.Changed += OnSettingsChanged;
+        var client = _client!;
+        client.SessionEventReceived += e => _dispatcher.Post(() => Shell?.OnSessionEvent(e));
+        client.ApprovalRequested += request => _dispatcher.Post(() => Shell?.OnApprovalRequested(request));
+        client.LoginFinished += notification => _dispatcher.Post(() => Settings?.Accounts.OnLoginFinished(notification));
+        client.HandlerFailed += error => Failed?.Invoke(error);
+        ConnectionState = ConnectionState.Connected;
+        _ = WatchClosedAsync(client);
+    }
+
+    /// <summary>Исключение в обработчике события канала или сбой I/O — в лог оболочки.</summary>
+    public event Action<Exception>? Failed;
+
+    public async Task ReconnectAsync()
+    {
+        var old = _client;
+        _client = null;
+        if (old is not null)
+        {
+            await old.DisposeAsync().ConfigureAwait(false); // WatchClosed увидит чужого клиента и промолчит
+        }
+
+        Shell = null;
+        Settings = null;
+        await ConnectAsync().ConfigureAwait(false);
+    }
+
+    private async Task WatchClosedAsync(SupervisorClient client)
+    {
+        try
+        {
+            var closed = await client.Closed.ConfigureAwait(false);
+            _dispatcher.Post(() => OnSupervisorClosed(closed, client));
+        }
+        catch (Exception)
+        {
+            // наблюдение за закрытием — не критично
+        }
+    }
+
+    private void OnSupervisorClosed(TransportClosed closed, SupervisorClient client)
+    {
+        if (_disposed || !ReferenceEquals(_client, client))
+        {
+            return;
+        }
+
+        _client = null;
+        Shell = null;
+        Settings = null;
+        IsConfigured = false;
+        var code = closed.ExitCode?.ToString() ?? "?";
+        ConnectionError = closed.StderrTail is { } tail
+            ? $"Супервизор вышел (код {code}). stderr: {tail}"
+            : $"Супервизор вышел (код {code}).";
+        ConnectionState = ConnectionState.Failed;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        var client = _client;
+        _client = null;
+        if (client is not null)
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+}
