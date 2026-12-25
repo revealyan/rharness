@@ -20,4 +20,47 @@
     <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
   </ItemGroup>
 
+  <!-- Супервизор — соседний exe, а не сборка-ссылка (АДР-002/004; границу держит арх-тест «Desktop не ссылается на Supervisor»).
+       · ReferenceOutputAssembly="false" — без ссылки на сборку (типы супервизора оболочке недоступны, его зависимости
+         не текут к нам как ссылки);
+       · Private="false" — SDK сам не копирует exe/deps/runtimeconfig супервизора ни в bin, ни в publish: копирует таргет ниже;
+       · Targets="Build;GetTargetPath" + OutputItemType — проект строится до оболочки и отдаёт путь к своему dll
+         (документированный способ забрать выход проекта-ссылки без ссылки на сборку);
+       · GlobalPropertiesToRemove — при publish оболочки её RuntimeIdentifier/SelfContained/Publish* не протекают в сборку
+         супервизора: он строится обычной сборкой (тот же набор файлов, что и в Debug), а не self-contained-копией рантайма. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rharness.Supervisor\Rharness.Supervisor.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false"
+                      Targets="Build;GetTargetPath"
+                      OutputItemType="_SupervisorTargetPath"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishSingleFile;PublishReadyToRun;PublishTrimmed;PublishAot" />
+  </ItemGroup>
+
+  <!-- Вывод сборки супервизора (exe, dll, deps/runtimeconfig, pdb, его зависимости) — рядом с rharness.exe:
+       там его ищет SupervisorLocator (AppContext.BaseDirectory). После CopyFilesToOutputDirectory — чтобы dotnet clean
+       знал о скопированном (FileWrites). Убираем дубликат пути (Build и GetTargetPath возвращают один и тот же). -->
+  <Target Name="CopySupervisorNextToShell" AfterTargets="CopyFilesToOutputDirectory">
+    <RemoveDuplicates Inputs="@(_SupervisorTargetPath)">
+      <Output TaskParameter="Filtered" ItemName="_SupervisorTargetPathUnique" />
+    </RemoveDuplicates>
+    <!-- Каталог вывода супервизора — из пути к его dll (RootDir + Directory — стандартные метаданные элемента;
+         @(…) внутри аргумента $([…]::GetDirectoryName(…)) MSBuild не раскрывает — поэтому так, а не функцией). -->
+    <PropertyGroup>
+      <_SupervisorOutDir>@(_SupervisorTargetPathUnique->'%(RootDir)%(Directory)')</_SupervisorOutDir>
+    </PropertyGroup>
+    <ItemGroup Condition="'@(_SupervisorTargetPathUnique)' != ''">
+      <_SupervisorOutput Include="$(_SupervisorOutDir)**\*" />
+      <FileWrites Include="@(_SupervisorOutput->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <Warning Condition="'@(_SupervisorOutput)' == ''"
+             Text="Вывод сборки супервизора не найден ($(_SupervisorOutDir)): rharness.exe не найдёт rharness-supervisor.exe — собери проект Rharness.Supervisor." />
+    <Message Importance="high" Condition="'@(_SupervisorOutput)' != ''"
+             Text="Супервизор рядом с оболочкой: $(_SupervisorOutDir) -> $(OutDir)" />
+    <Copy Condition="'@(_SupervisorOutput)' != ''"
+          SourceFiles="@(_SupervisorOutput)"
+          DestinationFiles="@(_SupervisorOutput->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>
