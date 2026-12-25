@@ -17,7 +17,7 @@ public static class Formatting
             return one;
         }
 
-        return mod10 is >= 2 and <= 4 && mod100 is not >= 12 and <= 14 ? few : many;
+        return mod10 is >= 2 and <= 4 && mod100 is not (>= 12 and <= 14) ? few : many;
     }
 
     /// <summary>Число с словом в правильной форме: <c>Count(3, "шаг", "шага", "шагов")</c> → «3 шага».</summary>
@@ -73,7 +73,7 @@ public static class Formatting
 
     /// <summary>Проценты: null (неизвестно) — пустая строка.</summary>
     public static string Percent(double? fraction) =>
-        fraction is { } f ? string.Format(Russian, "{0:0}%", Math.Clamp(fraction * 100, 0, 100)) : string.Empty;
+        fraction is { } f ? string.Format(Russian, "{0:0}%", Math.Clamp(f * 100, 0.0, 100.0)) : string.Empty;
 
     /// <summary>Токены с разрядами: «19 540».</summary>
     public static string Tokens(int count) => string.Format(Russian, "{0:N0}", count);
