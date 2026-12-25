@@ -25,10 +25,15 @@ public sealed partial class ShellViewModel : ViewModelBase
     private IReadOnlyList<string> _installedHarnesses = [];
     private IReadOnlyList<AccountInfo> _accounts = [];
 
-    public ShellViewModel(SupervisorClient client, IUiDispatcher dispatcher)
+    /// <param name="folderPicker">Диалог выбора папки для «+ Проект» (R0.3); null — кнопка ничего не делает (тесты).</param>
+    /// <param name="layout">Хранилище раскладки (свёртка сайдбара); null — в памяти.</param>
+    public ShellViewModel(SupervisorClient client, IUiDispatcher dispatcher, IFolderPicker? folderPicker = null, IShellLayoutStore? layout = null)
     {
         _client = client;
         _dispatcher = dispatcher;
+        _folderPicker = folderPicker ?? NullFolderPicker.None;
+        Layout = new ShellLayoutSettings(layout);
+        Machines = new MachineTabsViewModel(client.Supervisor); // handshake уже сделан — имя машины известно
         NewSessionCommand = new RharnessCommand(() =>
         {
             NewSession();
@@ -37,8 +42,11 @@ public sealed partial class ShellViewModel : ViewModelBase
         RefreshCommand = new RharnessCommand(RefreshAsync, dispatcher: dispatcher);
         CloseActiveCommand = new RharnessCommand(() => ActiveSession?.CloseCommand.ExecuteAsync() ?? Task.CompletedTask, () => ActiveSession is not null, dispatcher);
         OpenCommand = new ParameterCommand<SessionListItemViewModel>(item => Open(item));
+        InitSidebarCommands();
     }
 
+    /// <summary>Группы сайдбара: проекты (созданные вручную, с именем) и «прочие папки»; пустой проект без сессий тоже здесь.
+    /// Порядок — последние сверху (Touch). Архивные строки — в <see cref="Archive"/>.</summary>
     public ObservableCollection<ProjectGroupViewModel> Projects { get; } = [];
 
     /// <summary>Открытые сессии и черновики — вкладки/переключатели над транскриптом.</summary>
@@ -86,7 +94,7 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     public bool HasActiveSession => ActiveSession is not null;
 
-    public int TotalCount => _items.Count;
+    public int TotalCount => _items.Values.Count(item => !item.IsArchived);
 
     /// <summary>Есть живые сессии — умрут при перезапуске супервизора (обновление приложения, features 11.3); закрытые строки истории переживают.</summary>
     public bool HasLiveSessions => _items.Values.Any(item => item.IsLive);
@@ -130,5 +138,6 @@ public sealed partial class ShellViewModel : ViewModelBase
         session.Ended += OnSessionEnded;
         session.Discarded += OnSessionDiscarded;
         session.TitleChanged += OnTitleChanged;
+        session.ResumeCancelled += OnResumeCancelled;
     }
 }

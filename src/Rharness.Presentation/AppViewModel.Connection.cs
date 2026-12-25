@@ -32,7 +32,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         try
         {
             client = await _factory.CreateAsync(ct).ConfigureAwait(false);
-            var shell = new ShellViewModel(client, _dispatcher);
+            var shell = new ShellViewModel(client, _dispatcher, _folderPicker, _layoutStore);
             var settings = new SettingsViewModel(client, _dispatcher, Update);
             await shell.RefreshAsync().ConfigureAwait(false);
             await settings.RefreshAsync().ConfigureAwait(false);

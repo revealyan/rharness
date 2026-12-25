@@ -1,6 +1,6 @@
 namespace Rharness.Presentation.Shell;
 
-/// <summary>Строки сайдбара: реестр по id, группы по проекту (создаются/уходят вместе с первой/последней строкой), пересортировка и счётчики.</summary>
+/// <summary>Строки сайдбара: реестр по id, группы (проект по id / «прочая папка» по пути; создаются и уходят вместе с первой/последней строкой), пересортировка и счётчики.</summary>
 public sealed partial class ShellViewModel
 {
     /// <summary>Строка по id (создаётся с тем, что известно; остальное доделает <c>session/list</c>).</summary>
@@ -19,14 +19,7 @@ public sealed partial class ShellViewModel
     private void AddItem(SessionListItemViewModel item)
     {
         _items[item.SessionId] = item;
-        if (!_groups.TryGetValue(item.ProjectPath, out var group))
-        {
-            group = new ProjectGroupViewModel(item.ProjectPath);
-            _groups[item.ProjectPath] = group;
-            Projects.Add(group);
-        }
-
-        group.Add(item);
+        GroupFor(item).Add(item);
     }
 
     private void Remove(string sessionId)
@@ -36,17 +29,20 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        if (_groups.TryGetValue(item.ProjectPath, out var group) && group.Remove(sessionId) && group.Sessions.Count == 0)
+        Archive.Remove(item);
+        var group = GroupOf(item);
+        if (group is not null && group.Remove(sessionId) && group.Sessions.Count == 0)
         {
-            _groups.Remove(item.ProjectPath);
-            Projects.Remove(group);
+            RemoveGroup(group);
         }
     }
 
-    /// <summary>Что-то поменялось: проекты по свежести (последние сверху), счётчики.</summary>
+    /// <summary>Что-то поменялось: группы по свежести (последние сверху, пустые проекты — ниже, по имени), счётчики.</summary>
     private void Touch()
     {
-        var ordered = Projects.OrderByDescending(group => group.LastEventAt).ToList();
+        var ordered = Projects.OrderByDescending(group => group.LastEventAt ?? DateTime.MinValue)
+            .ThenBy(group => group.LastEventAt is null ? group.Name : string.Empty)
+            .ToList();
         for (var index = 0; index < ordered.Count; index++)
         {
             var current = Projects.IndexOf(ordered[index]);
@@ -57,5 +53,6 @@ public sealed partial class ShellViewModel
         }
 
         RaiseChanged(nameof(TotalCount), nameof(WaitingCount), nameof(CountersText));
+        RaiseSidebarCounters();
     }
 }

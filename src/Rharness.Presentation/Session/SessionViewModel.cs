@@ -46,6 +46,11 @@ public sealed partial class SessionViewModel : ViewModelBase
             IsRenaming = false;
             return Task.CompletedTask;
         }, () => IsRenaming, dispatcher);
+        CancelResumeCommand = new RharnessCommand(() =>
+        {
+            CancelResume();
+            return Task.CompletedTask;
+        }, () => CanCancelResume, dispatcher); // «Отмена» в режиме возобновления (R0.3)
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
         Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
         Cards.Process.RestartCommand = RestartCommand;

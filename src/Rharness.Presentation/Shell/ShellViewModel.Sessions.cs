@@ -10,7 +10,8 @@ public sealed partial class ShellViewModel
     private readonly SupervisorClient _client;
     private readonly IUiDispatcher _dispatcher;
 
-    /// <summary><c>session/list</c> → сайдбар: новые строки, обновление известных, уход исчезнувших.</summary>
+    /// <summary><c>session/list</c> (с архивом — архивная часть уходит в <see cref="Archive"/>, R0.3) и <c>project/list</c> →
+    /// сайдбар: новые строки, обновление известных, уход исчезнувших, группы проектов.</summary>
     public async Task RefreshAsync()
     {
         _dispatcher.Post(() =>
@@ -20,8 +21,26 @@ public sealed partial class ShellViewModel
         });
         try
         {
-            var list = await _client.Sessions.ListAsync().ConfigureAwait(false);
-            _dispatcher.Post(() => Apply(list));
+            var list = await _client.Sessions.ListAsync(includeArchived: true).ConfigureAwait(false);
+            ProjectListResult? projects = null;
+            try
+            {
+                projects = await _client.Projects.ListAsync().ConfigureAwait(false);
+            }
+            catch (RpcException e) when (e.Is(RpcErrorCode.MethodNotFound))
+            {
+                // старый супервизор без project/* — группы по папкам, как раньше
+            }
+
+            var listed = projects;
+            _dispatcher.Post(() =>
+            {
+                Apply(list);
+                if (listed is not null)
+                {
+                    ApplyProjects(listed);
+                }
+            });
         }
         catch (Exception e)
         {
@@ -39,13 +58,32 @@ public sealed partial class ShellViewModel
         foreach (var info in list.Sessions)
         {
             seen.Add(info.SessionId);
+            SessionListItemViewModel item;
             if (_items.TryGetValue(info.SessionId, out var existing))
             {
-                existing.Apply(info);
+                // сменился проект или строка ушла в архив / вернулась — переводим на новое место
+                if (existing.IsArchived != info.Archived || existing.ProjectId != info.ProjectId)
+                {
+                    Detach(existing);
+                    existing.Apply(info);
+                    Attach(existing);
+                }
+                else
+                {
+                    existing.Apply(info);
+                }
+
+                item = existing;
             }
             else
             {
-                AddItem(SessionListItemViewModel.From(info));
+                item = SessionListItemViewModel.From(info);
+                Attach(item);
+            }
+
+            if (!item.IsArchived && item.ParentId is null)
+            {
+                item.IsHidden = !item.Matches(_searchText.Trim());
             }
         }
 
@@ -54,6 +92,7 @@ public sealed partial class ShellViewModel
             Remove(gone.SessionId);
         }
 
+        ApplyFilter();
         Touch();
     }
 
