@@ -109,12 +109,20 @@ public sealed partial class SessionManager(
         return new EmptyResult();
     }
 
-    /// <summary><c>approval/respond</c>: решение передаётся ожидающему запросу; ошибка — если апрув уже закрыт.</summary>
+    /// <summary><c>approval/respond</c>: решение передаётся ожидающему запросу; ошибка — если апрув уже закрыт.
+    /// Работа синхронная, но ошибка уходит в задачу, а не бросается на вызове — как у остальных методов.</summary>
     public Task<EmptyResult> ResolveApprovalAsync(ApprovalRespondParams parms, CancellationToken ct)
     {
-        SessionErrors.Require(parms.ApprovalId, "approvalId");
-        Broker.Resolve(parms.ApprovalId, parms.Decision);
-        return Task.FromResult(new EmptyResult());
+        try
+        {
+            SessionErrors.Require(parms.ApprovalId, "approvalId");
+            Broker.Resolve(parms.ApprovalId, parms.Decision);
+            return Task.FromResult(new EmptyResult());
+        }
+        catch (RpcException e)
+        {
+            return Task.FromException<EmptyResult>(e);
+        }
     }
 
     /// <summary>Конец работы супервизора: убить все сессии (Job Object заменяет kill-tree адаптера).</summary>

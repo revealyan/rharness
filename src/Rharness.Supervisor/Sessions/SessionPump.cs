@@ -18,9 +18,11 @@ public static class SessionPump
         var forward = true;
         try
         {
-            await foreach (var evt in session.Run.Events)
+            await foreach (var raw in session.Run.Events)
             {
-                session.Apply(evt is ApprovalEvent approval ? broker.Annotate(approval) : evt);
+                // resolved после таймаута получает reason timeout — и в состояние, и в канал
+                var evt = raw is ApprovalEvent approval ? broker.Annotate(approval) : raw;
+                session.Apply(evt);
                 if (!forward)
                 {
                     continue;

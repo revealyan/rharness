@@ -120,7 +120,22 @@ public sealed class ApprovalBroker(OutboundCalls outbound, int defaultTimeoutMs 
             _pending[evt.ApprovalId] = pending;
         }
 
-        return answered ? AutoAllowAsync(pending) : RequestAsync(pending);
+        // фон: насос событий не ждёт решения человека (до 5 минут) — иначе transcript встаёт
+        _ = BackgroundAsync(answered ? AutoAllowAsync(pending) : RequestAsync(pending));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Фоновая задача брокера не должна ронять процесс непойманным исключением.</summary>
+    private static async Task BackgroundAsync(Task work)
+    {
+        try
+        {
+            await work;
+        }
+        catch (Exception)
+        {
+            // уже обработано внутри; здесь — страховка
+        }
     }
 
     private async Task RequestAsync(Pending pending)
