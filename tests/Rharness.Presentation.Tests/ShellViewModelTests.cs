@@ -61,7 +61,7 @@ public partial class ShellViewModelTests
 
         // запрос прав (раздел 5) — раньше события approval pending
         supervisor.Transport.Send("""{"jsonrpc":"2.0","id":101,"method":"approval/request","params":{"approvalId":"a_9","sessionId":"s_2","tool":"Edit","input":{"file_path":"x"},"description":"Изменить файл: x","timeoutMs":300000}}""");
-        await PresentationTest.BarrierAsync(app.Client!);
+        await PresentationTest.BarrierBothWaysAsync(app.Client!); // и ответ цикла чтения на запрос супервизор уже записал
         Assert.Equal(SessionState.Waiting, Row(shell, "s_2").State); // запрос прав до события approval
         Assert.Equal(1, shell.WaitingCount);
         Assert.Contains(supervisor.Requests, message => message.Id == 101L && message.Method is null && message.Error is null); // подтверждение «карточка показана»
