@@ -13,3 +13,6 @@ TestResults/
 # рабочие копии воркеров Perimeter
 .perimeter/
 .serena/
+
+# Результат упаковки (pack/pack.ps1)
+artifacts/
