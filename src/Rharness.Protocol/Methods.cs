@@ -32,7 +32,14 @@ public static class Methods
     public const string SessionClose = "session/close";
     public const string SessionHistory = "session/history";
     public const string SessionRename = "session/rename";
+    public const string SessionArchive = "session/archive";
     public const string SessionEvent = "session/event";
+
+    // project/* — проекты сайдбара (R0.3)
+    public const string ProjectList = "project/list";
+    public const string ProjectCreate = "project/create";
+    public const string ProjectRename = "project/rename";
+    public const string ProjectRemove = "project/remove";
 
     // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
     public const string ApprovalRequest = "approval/request";

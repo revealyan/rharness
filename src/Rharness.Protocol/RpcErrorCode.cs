@@ -32,4 +32,5 @@ public enum RpcErrorCode
     NotSupported = -32014,
     SupervisorBusy = -32015,
     ProcessDied = -32016,
+    ProjectUnknown = -32017,
 }

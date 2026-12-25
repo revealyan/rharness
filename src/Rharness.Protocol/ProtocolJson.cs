@@ -58,6 +58,15 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(SessionHistoryResult))]
 [JsonSerializable(typeof(SessionRenameParams))]
 [JsonSerializable(typeof(EmptyResult))]
+[JsonSerializable(typeof(SessionArchiveParams))]
+[JsonSerializable(typeof(SessionListParams))]
+
+// project/* (R0.3)
+[JsonSerializable(typeof(ProjectInfo))]
+[JsonSerializable(typeof(ProjectListResult))]
+[JsonSerializable(typeof(ProjectCreateParams))]
+[JsonSerializable(typeof(ProjectRenameParams))]
+[JsonSerializable(typeof(ProjectRemoveParams))]
 
 // approval
 [JsonSerializable(typeof(ApprovalRequestParams))]

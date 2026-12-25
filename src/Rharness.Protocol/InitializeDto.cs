@@ -13,4 +13,5 @@ public sealed record ClientInfo(string Name, string Version);
 /// <param name="SupervisorVersion">Семвер <c>rharness-supervisor</c>.</param>
 /// <param name="Encoding">Пока только "json" (АДР-003).</param>
 /// <param name="Capabilities">Возможности супервизора уровня протокола (<c>harnesses.install</c>, <c>accounts.login</c>, <c>env.detect</c>, <c>approval.interactive</c>); возможности харнеса — не здесь.</param>
-public sealed record InitializeResult(string ProtocolVersion, string SupervisorVersion, string Encoding, string[] Capabilities);
+/// <param name="SupervisorName">R0.3: имя машины, на которой работает супервизор — таб «Машины» в сайдбаре (features 2.1); null — «Этот компьютер» (до удалённых супервизоров, R0.10).</param>
+public sealed record InitializeResult(string ProtocolVersion, string SupervisorVersion, string Encoding, string[] Capabilities, string? SupervisorName = null);
