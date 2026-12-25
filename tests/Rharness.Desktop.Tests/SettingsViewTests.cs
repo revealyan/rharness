@@ -16,6 +16,7 @@ public sealed class SettingsViewTests : HeadlessTest
         var supervisor = new FakeSupervisor(fake =>
         {
             fake.On(Methods.AccountsList, FakeSupervisor.ClaudeAccount);
+            fake.On(Methods.AccountsDetect, FakeSupervisor.ClaudeAccount); // подключение ищет аккаунты само
             fake.On(Methods.HarnessesStatus, FakeSupervisor.ClaudeNotInstalled);
         });
         await using var _ = supervisor;
@@ -33,26 +34,27 @@ public sealed class SettingsViewTests : HeadlessTest
         });
     }
 
+    /// <summary>Баг-лист 8: аккаунты ищутся при подключении — строки появляются без кнопки «Обнаружить»; кнопка ищет ещё раз.</summary>
     [Fact]
-    public async Task Detect_button_runs_detect_and_rows_appear()
+    public async Task Connect_runs_detect_itself_and_rows_appear_detect_button_runs_it_again()
     {
         var supervisor = new FakeSupervisor(fake => fake.On(Methods.AccountsDetect, FakeSupervisor.ClaudeAccount));
         await using var _ = supervisor;
         await SettingsAsync(supervisor, async (app, window) =>
         {
             var accounts = app.Settings!.Accounts;
-            window.UpdateLayout();
-            Assert.NotEmpty(window.All<TextBlock>(text => text.Text == "Аккаунтов пока нет" && text.IsEffectivelyVisible)); // пусто → подсказка
-
-            window.Click(window.Button(accounts.DetectCommand));
-            await supervisor.WaitFor(Methods.AccountsDetect);
             await Ui.UntilAsync(() => accounts.Accounts.Count == 1 && !accounts.IsBusy);
             await Ui.SettleAsync(app);
             window.UpdateLayout();
-
+            Assert.Equal(1, supervisor.Count(Methods.AccountsDetect)); // один — при подключении
             Assert.Equal("Найдено: 1 аккаунт", accounts.StatusText);
             Assert.NotNull(window.Find<TextBlock>(text => text.Text == "Claude Code (OAuth)" && text.IsEffectivelyVisible));
             Assert.Empty(window.All<TextBlock>(text => text.Text == "Аккаунтов пока нет" && text.IsEffectivelyVisible));
+
+            window.Click(window.Button(accounts.DetectCommand));
+            await Ui.UntilAsync(() => supervisor.Count(Methods.AccountsDetect) == 2 && !accounts.IsBusy);
+            await Ui.SettleAsync(app);
+            Assert.Single(accounts.Accounts); // те же аккаунты — без дублей
         });
     }
 
@@ -62,6 +64,7 @@ public sealed class SettingsViewTests : HeadlessTest
         var supervisor = new FakeSupervisor(fake =>
         {
             fake.On(Methods.AccountsList, FakeSupervisor.ClaudeAccount);
+            fake.On(Methods.AccountsDetect, FakeSupervisor.ClaudeAccount);
             fake.On(Methods.HarnessesStatus, FakeSupervisor.ClaudeNotInstalled);
             fake.On(Methods.HarnessesInstall, FakeSupervisor.ClaudeInstallResult);
         });

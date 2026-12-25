@@ -45,6 +45,7 @@ public sealed class FakeSupervisor : IAsyncDisposable
         On(Methods.Initialize, request => RpcMessage.Success(request.Id!.Value, Element(Handshake)));
         On("ping", request => RpcMessage.Success(request.Id!.Value, RpcMessage.EmptyObject));
         On(Methods.AccountsList, """{"accounts":[]}""");
+        On(Methods.AccountsDetect, """{"accounts":[]}"""); // оболочка ищет аккаунты сама при подключении
         On(Methods.HarnessesStatus, """{"harnesses":[]}""");
         On(Methods.HarnessesCatalog, ClaudeCatalog);
         On(Methods.SessionList, """{"sessions":[]}""");

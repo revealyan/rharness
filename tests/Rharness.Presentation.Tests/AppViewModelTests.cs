@@ -8,7 +8,7 @@ namespace Rharness.Presentation.Tests;
 /// Первый запуск (features 0.1–0.3): баннер «ничего не настроено», пока нет рабочего аккаунта с установленным харнесом;
 /// уходит сам, когда они появляются (изменения в настройках пересчитывают «готово»). Навигация. Ошибки соединения.
 /// </summary>
-public class AppViewModelTests
+public partial class AppViewModelTests
 {
     /// <summary>Фабрика, которую тест переключает на другого фиктивного супервизора (Reconnect).</summary>
     private sealed class SwitchableFactory : ISupervisorFactory
