@@ -139,6 +139,10 @@ public sealed class MethodRouter
             _onInitialized?.Invoke(parms.ClientInfo);
             return RpcMessage.Success(id, JsonSerializer.SerializeToElement(_handshake, ProtocolJson.Wire.InitializeResult));
         }
+        catch (RpcException e)
+        {
+            return RpcMessage.Failure(id, e.Error);
+        }
         catch (JsonException e)
         {
             return RpcMessage.Failure(id, HostErrors.InvalidParams(Field(e.Path), e.Message));
