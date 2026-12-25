@@ -29,6 +29,10 @@ internal static class HostTest
 
     public static RpcMessage Decode(string json) => RpcFraming.Decode(json)!;
 
+    /// <summary>Запрос метода с params из JSON (по умолчанию <c>{}</c>) — как его послала бы оболочка.</summary>
+    public static Task<RpcMessage?> CallAsync(this MethodRouter router, long id, string method, string parms = "{}") =>
+        router.HandleAsync(RpcMessage.Request(id, method, Element(parms)), TestContext.Current.CancellationToken);
+
     public static RpcMessage Find(this List<RpcMessage> responses, long id) => responses.Single(r => r.Id == id);
 
     public static T Result<T>(this RpcMessage response, JsonTypeInfo<T> typeInfo) =>

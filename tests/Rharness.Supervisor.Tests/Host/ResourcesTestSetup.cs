@@ -47,6 +47,16 @@ internal sealed class ResourcesTestSetup
 
     public HarnessDefinition Claude => Harnesses.Claude;
 
+    /// <summary>OAuth-аккаунт, как его возвращает detect: источник — путь родного конфига.</summary>
+    public static Rharness.Supervisor.Accounts.AccountInfo OAuthAccount { get; } = new(
+        "claude:oauth", "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.OAuth, Rharness.Supervisor.Accounts.AccountSource.Config,
+        Detail: @"C:\Users\tester\.claude\.credentials.json");
+
+    /// <summary>Аккаунт-ключ, как его возвращает detect: источник — переменная, плюс маска секрета.</summary>
+    public static Rharness.Supervisor.Accounts.AccountInfo ApiKeyAccount { get; } = new(
+        "claude:apiKey", "claude", "Claude Code (ANTHROPIC_API_KEY)", Rharness.Supervisor.Accounts.AccountKind.ApiKey, Rharness.Supervisor.Accounts.AccountSource.Env,
+        Detail: "переменная окружения ANTHROPIC_API_KEY", SecretMask: "sk-…1234");
+
     /// <summary>Закреплённая версия Claude Code помечена установленной и текущей.</summary>
     public void InstallClaude() => Harnesses.InstallClaudeVersion(HarnessCatalog.ClaudeCodeVersion);
 
