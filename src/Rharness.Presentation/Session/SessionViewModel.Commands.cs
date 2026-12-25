@@ -3,9 +3,10 @@ using Rharness.Protocol;
 namespace Rharness.Presentation.Session;
 
 /// <summary>
-/// Команды сессии. До первого await работаем в потоке вызывающего (UI), после — только через <see cref="IUiDispatcher"/>.
+/// Отправка. До первого await работаем в потоке вызывающего (UI), после — только через <see cref="IUiDispatcher"/>.
 /// Сообщение человека попадает в транскрипт сразу; если канал не принял — снимается, текст возвращается в композер,
-/// ошибка — строкой под полем. Ожидаемые ошибки супервизора текстом, неожиданные — тоже текстом (команда не рвёт приложение).
+/// ошибка — строкой под полем. Ожидаемые ошибки супервизора текстом, неожидаемые — тоже текстом (команда не рвёт приложение).
+/// Прерывание, правка на лету, перезапуск, закрытие — в SessionViewModel.Control.
 /// </summary>
 public sealed partial class SessionViewModel
 {
@@ -96,100 +97,6 @@ public sealed partial class SessionViewModel
         Composer.Model.Value = model ?? string.Empty;
         Composer.Lock();
         SessionId = sessionId;
-    }
-
-    /// <summary>Прервать ход: эффект — <c>turnEnd</c> со <c>stopReason: interrupted</c>.</summary>
-    public async Task InterruptAsync()
-    {
-        Composer.Error = null;
-        try
-        {
-            await _client.Sessions.InterruptAsync(SessionId!).ConfigureAwait(false);
-        }
-        catch (Exception e)
-        {
-            _dispatcher.Post(() => Composer.Error = ErrorText.Describe(e));
-        }
-    }
-
-    /// <summary>Правка на лету: прервать, дождаться конца хода (до 10 с), отправить новый текст.</summary>
-    public async Task EditOnTheFlyAsync()
-    {
-        await InterruptAsync().ConfigureAwait(false);
-        try
-        {
-            await _turnEnded.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-        }
-        catch (TimeoutException)
-        {
-            // ход не закончился — отправляем всё равно; SESSION_BUSY будет показан как ошибка отправки
-        }
-
-        await SendAsync().ConfigureAwait(false);
-    }
-
-    /// <summary>Перезапуск: закрыть старую (если жива), стартовать новую с той же спекой и чистым контекстом.</summary>
-    public async Task RestartAsync()
-    {
-        var spec = Composer.BuildSpec(null);
-        Composer.Error = null;
-        try
-        {
-            if (SessionId is { } old && Cards.Process.IsRunning != false)
-            {
-                try
-                {
-                    await _client.Sessions.CloseAsync(old).ConfigureAwait(false);
-                }
-                catch (Exception)
-                {
-                    // уже мертва — стартуем новую
-                }
-            }
-
-            var start = await _client.Sessions.StartAsync(spec).ConfigureAwait(false);
-            _dispatcher.Post(() =>
-            {
-                Reset();
-                ApplyStarted(start, spec);
-            });
-        }
-        catch (Exception e)
-        {
-            _dispatcher.Post(() => Composer.Error = ErrorText.Describe(e));
-        }
-    }
-
-    private void Reset()
-    {
-        Transcript.Clear();
-        _steps.Clear();
-        _approvals.Clear();
-        Cards.Changes.BeginTurn();
-        Cards.Process.Reset();
-        Usage.Reset();
-        HasEnded = false;
-        IsRunning = false;
-        State = SessionState.Idle;
-    }
-
-    /// <summary>Закрыть: живую — <c>session/close</c> (процесс и sessionEnd придут событиями), черновик — локально.</summary>
-    public async Task CloseAsync()
-    {
-        if (SessionId is not { } id)
-        {
-            Discarded?.Invoke(this);
-            return;
-        }
-
-        try
-        {
-            await _client.Sessions.CloseAsync(id).ConfigureAwait(false);
-        }
-        catch (Exception e)
-        {
-            _dispatcher.Post(() => Composer.Error = ErrorText.Describe(e));
-        }
     }
 
     private static string FirstLine(string text)

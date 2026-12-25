@@ -24,8 +24,8 @@ public sealed class UserMessageItem(string text, DateTime at) : TranscriptItem(a
 }
 
 /// <summary>
-/// Ответ агента: склейка <c>textDelta</c> подряд (между другими элементами); <see cref="IsStreaming"/>, пока идёт ход.
-/// Новая дельта после инструмента или размышления начинает новый элемент.
+/// Ответ агента: склейка <c>textDelta</c> подряд (между другими элементами). <see cref="IsStreaming"/>, пока не придёт
+/// другой элемент или конец хода; новая дельта после инструмента или размышления начинает новый элемент.
 /// </summary>
 public sealed class AssistantTextItem : TranscriptItem
 {
@@ -38,7 +38,7 @@ public sealed class AssistantTextItem : TranscriptItem
 
     public string Text => _buffer.ToString();
 
-    /// <summary>Ход ещё идёт — курсор/анимация печатающегося текста.</summary>
+    /// <summary>Текст ещё растёт — курсор/анимация печатающегося текста.</summary>
     public bool IsStreaming
     {
         get => _isStreaming;
