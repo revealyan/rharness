@@ -14,11 +14,11 @@
   <!-- Строка шага группы (кадр H): «› Поиск …», «› Правка ~/src/…», «› Команда npm test»; справа — ± правки (зелёным/красным),
        состояние и время; под правкой — блок диффа. Вид шага — по событиям (правка/команда), иначе по имени инструмента;
        аргументы — ArgumentsText view-model (без имени инструмента). DataContext — ToolStepItem. -->
-  <StackPanel Spacing="6" Margin="0,2">
-    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+  <StackPanel Spacing="4" Margin="0,1">
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" MinHeight="30">
       <ctl:StekloIcon Grid.Column="0" Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloDimBrush}"
-                      Margin="0,0,6,0" VerticalAlignment="Center" />
-      <TextBlock Grid.Column="1" Classes="body dim">
+                      Margin="0,0,8,0" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Classes="body2" VerticalAlignment="Center">
         <TextBlock.Text>
           <MultiBinding Converter="{StaticResource ToolStepKind}">
             <Binding Path="Name" />
@@ -27,19 +27,19 @@
           </MultiBinding>
         </TextBlock.Text>
       </TextBlock>
-      <TextBlock Grid.Column="2" Classes="body mono" Margin="10,0" TextTrimming="CharacterEllipsis"
+      <TextBlock Grid.Column="2" Classes="mono dim" FontSize="13" Margin="12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  Text="{Binding ArgumentsText}" ToolTip.Tip="{Binding Summary}" />
-      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="8,0,10,0"
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="8,0" VerticalAlignment="Center"
                   IsVisible="{Binding FileEdit, Converter={x:Static ObjectConverters.IsNotNull}}">
         <TextBlock Classes="caption success" IsVisible="{Binding FileEdit.AddLines, Converter={StaticResource IsNotZero}}"
                    Text="{Binding FileEdit.AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
         <TextBlock Classes="caption danger" IsVisible="{Binding FileEdit.DelLines, Converter={StaticResource IsNotZero}}"
                    Text="{Binding FileEdit.DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
       </StackPanel>
-      <TextBlock Grid.Column="4" Classes="caption" VerticalAlignment="Center"
+      <TextBlock Grid.Column="4" Classes="meta dim" VerticalAlignment="Center" Margin="0,0,6,0"
                  Foreground="{Binding IsError, Converter={StaticResource StepStatusBrush}}" Text="{Binding StatusText}" />
     </Grid>
-    <home:DiffView Margin="18,0,0,4" Diff="{Binding FileEdit.Diff}"
+    <home:DiffView Margin="20,0,4,6" Diff="{Binding FileEdit.Diff}"
                    IsVisible="{Binding FileEdit, Converter={x:Static ObjectConverters.IsNotNull}}" />
   </StackPanel>
 </UserControl>

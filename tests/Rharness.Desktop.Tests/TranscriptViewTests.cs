@@ -33,7 +33,10 @@ public sealed partial class TranscriptViewTests : HeadlessTest
             var thinking = window.VisibleText("Размышление · 8 с"); // показано свёрнутым: только заголовок
             Assert.NotNull(thinking);
             Assert.Empty(window.All<TextBlock>(text => text.Text == "Сначала посмотрю тесты" && text.IsEffectivelyVisible));
-            Assert.NotNull(window.VisibleText("2 шага · 300 мс · 1 файл +2 −1")); // группа шагов: сводка
+            Assert.NotNull(window.VisibleText("2 шага")); // группа шагов: сводка одной строкой — «⌄ 2 шага · 300 мс · 1 файл … +2 −1»
+            Assert.NotNull(window.VisibleText("300 мс · 1 файл"));
+            Assert.NotNull(window.VisibleText("+2"));
+            Assert.NotNull(window.VisibleText("−1"));
             var group = window.Find<ToolGroupView>()!;
             Assert.Empty(group.All<ToolStepView>(step => step.IsEffectivelyVisible)); // свёрнута
 
@@ -53,6 +56,15 @@ public sealed partial class TranscriptViewTests : HeadlessTest
             Assert.Equal(Color.Parse("#7be394"), BrushOf(diff, "+\tvar added = 3;"));
             Assert.Equal(Color.Parse("#ffa8a2"), BrushOf(diff, "-\tvar old = 1;"));
             Assert.NotNull(diff.VisibleText("7")); // номер строки контекста из хунка @@ -6,4 +6,5 @@
+            Assert.Empty(diff.All<TextBlock>(text => text.Text is { } value && (value.StartsWith("@@") || value.StartsWith("--- ") || value.StartsWith("+++ ")) && text.IsEffectivelyVisible)); // без хунков и шапок
+            // фон строки — на всю ширину: добавленная зелёное 14 % (v2 diff/add-bg #30d158), удалённая красное 15 % (#ff453a)
+            var addedRow = Assert.IsType<Grid>(diff.Find<TextBlock>(text => text.Text == "+\tvar added = 3;")!.Parent);
+            var addedBg = Assert.IsAssignableFrom<ISolidColorBrush>(addedRow.Background);
+            Assert.Equal(Color.Parse("#30d158"), Color.FromArgb(255, addedBg.Color.R, addedBg.Color.G, addedBg.Color.B));
+            Assert.True(addedBg.Color.A < 64);
+            var removedRow = Assert.IsType<Grid>(diff.Find<TextBlock>(text => text.Text == "-\tvar old = 1;")!.Parent);
+            var removedBg = Assert.IsAssignableFrom<ISolidColorBrush>(removedRow.Background);
+            Assert.Equal(Color.Parse("#ff453a"), Color.FromArgb(255, removedBg.Color.R, removedBg.Color.G, removedBg.Color.B));
             window.Snapshot("home-session");
         });
     }
