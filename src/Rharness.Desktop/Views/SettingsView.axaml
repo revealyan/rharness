@@ -2,8 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rharness.Presentation.Settings"
              xmlns:tabs="using:Rharness.Desktop.Views.Settings"
+             xmlns:conv="using:Rharness.Desktop.Views.Settings"
              xmlns:ctl="using:Rharness.Desktop.Controls"
              x:Class="Rharness.Desktop.Views.SettingsView">
+  <UserControl.Resources>
+    <conv:TabIcon x:Key="TabIcon" />
+  </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type vm:AccountsTabViewModel}">
       <tabs:AccountsTabView />
@@ -20,15 +24,17 @@
   </UserControl.DataTemplates>
 
   <UserControl.Styles>
-    <!-- Пункт навигации (кадры B–D): пилюля; выбранный — заливка акцентом на 45 % и рамка акцентом. -->
+    <!-- Пункт навигации (кадры B–D, v2): иконка + название, пилюля r8; выбранный — заливка белое 10 % и рамка линией. -->
     <Style Selector="ListBox">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="ListBoxItem">
-      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Padding" Value="12,6" />
       <Setter Property="Margin" Value="8,2" />
+      <Setter Property="MinHeight" Value="36" />
       <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
     </Style>
@@ -41,11 +47,11 @@
       <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
     </Style>
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource StekloAccentFadeBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloLineStrongBrush}" />
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource StekloAccentFadeBrush}" />
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
     </Style>
     <Style Selector="ListBoxItem:selected">
       <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
@@ -68,7 +74,11 @@
         <ListBox ItemsSource="{Binding Settings.Tabs}" SelectedItem="{Binding Settings.SelectedTab, Mode=TwoWay}">
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding Title}" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <ctl:StekloIcon Data="{Binding Title, Converter={StaticResource TabIcon}}" Size="16" VerticalAlignment="Center"
+                                Foreground="{DynamicResource StekloDimBrush}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+              </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
