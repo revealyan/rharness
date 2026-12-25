@@ -1,6 +1,7 @@
 using Rharness.Supervisor.Env;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Tests.Accounts;
+using Rharness.Supervisor.Tests.Harnesses;
 
 namespace Rharness.Supervisor.Tests.Env;
 
