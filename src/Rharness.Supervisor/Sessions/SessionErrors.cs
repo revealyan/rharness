@@ -92,5 +92,5 @@ public static class SessionErrors
         return HostErrors.Data(obj);
     }
 
-    private static RpcException Fail(RpcErrorCode code, string message, JsonElement data) => new((int)code, message, data);
+    private static RpcException Fail(RpcErrorCode code, string message, JsonElement data) => new(code, message, data);
 }
