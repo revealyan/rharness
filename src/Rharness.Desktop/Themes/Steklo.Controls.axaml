@@ -2,10 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="using:Rharness.Desktop.Controls">
 
-  <!-- Шаблоны контролов «Стекла»: Chip (+ ChoiceChip) · StatusDot · ProgressLine · EmptyState · Expander. Свойства — в Controls/*.cs. -->
-
-  <!-- Иконка (Controls/StekloIcon.cs): контур 1.5 из Themes/Steklo.Icons.axaml цветом Foreground; геометрия прочерчена в 0–16,
-       при Size ≠ 16 масштабируется Viewbox'ом (штрих масштабируется вместе). -->
+  <!-- Шаблоны контролов «Стекла»: StekloIcon · Chip (+ ChoiceChip: 28 px, 13, MaxWidth 160 с многоточием, шеврон 12; выключенный — 0.75) ·
+       StatusDot · ProgressLine · EmptyState · Expander. Свойства — в Controls/*.cs, иконки — Themes/Steklo.Icons.axaml. -->
   <ControlTheme x:Key="{x:Type ctl:StekloIcon}" TargetType="ctl:StekloIcon">
     <Setter Property="Template">
       <ControlTemplate>
@@ -26,7 +24,6 @@
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="MinHeight" Value="28" />
     <Setter Property="FontSize" Value="13" />
-    <!-- длинные значения («Claude Code (OAuth)») не должны раздвигать ряд: обрезка многоточием, полный текст — в подсказке -->
     <Setter Property="MaxWidth" Value="160" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -40,7 +37,6 @@
                        IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
-            <!-- шеврон списка — иконка набора v2, 12 px -->
             <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Margin="0,1,0,0" VerticalAlignment="Center"
                             IsVisible="{TemplateBinding ShowChevron}" />
           </StackPanel>
@@ -51,7 +47,6 @@
       <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
     </Style>
-    <!-- выключенный чип (спека запущенной сессии «только показывает») — слегка притушен, в кадре H читается как обычный -->
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.75" />
     </Style>
@@ -81,8 +76,7 @@
     </Style>
   </ControlTheme>
 
-  <!-- ProgressLine: бегущая полоса — IsRunning (IsIndeterminate и видимость, см. Controls/ProgressLine.cs), чтобы
-       скрытый экран подключения не анимировался вхолостую и не держал таймер рендера. -->
+  <!-- ProgressLine: бегущая полоса — IsRunning (см. Controls/ProgressLine.cs), скрытая не анимирует. -->
   <ControlTheme x:Key="{x:Type ctl:ProgressLine}" TargetType="ctl:ProgressLine">
     <Setter Property="Template">
       <ControlTemplate>
@@ -118,9 +112,8 @@
     </Setter>
   </ControlTheme>
 
-  <!-- Разворот «Стекла» (главная: размышление, группа шагов, проект в сайдбаре): плоская шапка-кнопка на всю ширину с маленьким
-       шевроном слева (› свёрнуто → ⌄ развёрнуто), контент снизу без рамки. Шапка — ToggleButton: IsChecked ⇄ IsExpanded.
-       Hover шапки — стилем экрана (ContentPresenter кнопки), как у Button в Steklo.Styles. -->
+  <!-- Разворот «Стекла» (размышление, группа шагов, проект в сайдбаре): плоская шапка-кнопка, шеврон слева (› → ⌄), контент снизу;
+       шапка — ToggleButton: IsChecked ⇄ IsExpanded. Hover шапки — стилем HomeView. -->
   <ControlTheme x:Key="{x:Type Expander}" TargetType="Expander">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
