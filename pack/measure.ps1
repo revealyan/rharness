@@ -37,8 +37,9 @@ if (-not [IO.Path]::IsPathRooted($Exe)) { $Exe = Join-Path $repo $Exe }
 if (-not (Test-Path $Exe)) { throw "нет $Exe — собери через pwsh pack/pack.ps1" }
 
 $shell = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe -Parent) -PassThru
+$supervisorId = $null
 try {
-  Write-Host "► запущен rharness.exe (PID $($shell.Id)); простой $IdleSeconds с"
+  Write-Host "► запущен $(Split-Path $Exe -Leaf) (PID $($shell.Id)); простой $IdleSeconds с"
   Start-Sleep -Seconds $IdleSeconds
 
   $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($shell.Id)" -ErrorAction SilentlyContinue)
