@@ -91,7 +91,7 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
     public ValueTask DisposeAsync()
     {
         Disposed = true;
-        if (!Ended)
+        if (Spec is not null && !Ended)
         {
             var sessionId = Spec!.SessionId;
             Emit(new ProcessStateEvent(sessionId, 0, default, ProcessState.Exited, null, 0, "closed", null));

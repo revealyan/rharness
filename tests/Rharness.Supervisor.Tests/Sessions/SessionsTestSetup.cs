@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Rharness.Adapters;
 using Rharness.Protocol;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
@@ -41,6 +40,7 @@ internal sealed class FakeAccountProvider : IAccountProvider
 /// <summary>
 /// Блок Sessions на фейках: установленная изолированная версия Claude Code в памяти (через настоящий HarnessLocator),
 /// аккаунт-заготовка, проект — каталог в памяти, адаптеры — фейки, канал — StringWriter. Таймауты короткие.
+/// Настройки и фабрика адаптеров задаются конструктором — менеджер строится там же.
 /// </summary>
 internal sealed class SessionsTestSetup
 {
@@ -51,6 +51,14 @@ internal sealed class SessionsTestSetup
     public const string OAuthAccountId = "claude:oauth";
 
     public static readonly string NodeExecutable = Path.Combine(Root, "runtime", "node", NodeRelease.Pinned.Version, "node.exe");
+
+    public static readonly SessionManagerOptions TestOptions = new()
+    {
+        InitTimeout = TimeSpan.FromSeconds(2),
+        ApprovalTimeoutMs = 300,
+        MaxSessions = 2,
+        SilentAfter = TimeSpan.FromMilliseconds(100),
+    };
 
     public FakePathProvider Paths { get; } = new(Root);
 
@@ -66,16 +74,10 @@ internal sealed class SessionsTestSetup
 
     public HarnessLocator Locator { get; }
 
-    public SessionManagerOptions Options { get; set; } = new()
-    {
-        InitTimeout = TimeSpan.FromSeconds(2),
-        ApprovalTimeoutMs = 300,
-        MaxSessions = 2,
-        SilentAfter = TimeSpan.FromMilliseconds(100),
-    };
+    public SessionManagerOptions Options { get; }
 
     /// <summary>null — запуск изолированной установки; иначе — заданный exe.</summary>
-    public HarnessLaunch? LaunchOverride { get; set; }
+    public HarnessLaunch? LaunchOverride { get; }
 
     /// <summary>Каждый созданный адаптер попадает сюда — тест ждёт его, чтобы подать init.</summary>
     public System.Threading.Channels.Channel<FakeHarnessAdapter> Created { get; } =
@@ -83,8 +85,10 @@ internal sealed class SessionsTestSetup
 
     public SessionManager Manager { get; }
 
-    public SessionsTestSetup()
+    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null)
     {
+        Options = options ?? TestOptions;
+        LaunchOverride = launchOverride;
         var versions = new HarnessVersions(Paths, FileSystem);
         var runtime = new HarnessRuntime(Paths, FileSystem, () => throw new InvalidOperationException("сеть в тестах не нужна"));
         versions.MarkInstalled(HarnessCatalog.ClaudeCodeName, HarnessCatalog.ClaudeCodeVersion);
@@ -103,7 +107,7 @@ internal sealed class SessionsTestSetup
             new RunSpecBuilder(Environment),
             () =>
             {
-                var adapter = new FakeHarnessAdapter();
+                var adapter = adapterFactory?.Invoke() ?? new FakeHarnessAdapter();
                 Created.Writer.TryWrite(adapter);
                 return adapter;
             },
@@ -115,21 +119,45 @@ internal sealed class SessionsTestSetup
     public void UninstallClaude() =>
         FileSystem.DeleteFile(Path.Combine(Root, "harnesses", HarnessCatalog.ClaudeCodeName, HarnessVersions.CurrentFileName));
 
-    public static SessionStartParams StartParams(string? prompt = null, string? worktree = null, string? branch = null) =>
+    public SessionStartParams StartParams(string? prompt = null, string? worktree = null, string? branch = null) =>
         new("claude", ProjectPath, OAuthAccountId, Prompt: prompt, Worktree: worktree, Branch: branch);
 
     /// <summary>Кадры канала по порядку: ответы, запросы, уведомления.</summary>
     public List<RpcMessage> Frames() => RpcFraming.DecodeAll(Output.ToString()).ToList();
 
     public List<SessionEvent> Events() =>
-        Frames().Where(f => f.Method == Methods.SessionEvent).Select(f => (SessionEvent)f.Params!.Value.Deserialize(ProtocolJson.Wire.SessionEvent)!).ToList();
+        Frames().Where(f => f.Method == Methods.SessionEvent)
+            .Select(f => (SessionEvent)f.Params!.Value.Deserialize(ProtocolJson.Wire.SessionEvent)!)
+            .ToList();
+
+    /// <summary>Насос пишет в канал асинхронно — ждём, пока накопится <paramref name="count"/> событий сессии.</summary>
+    public async Task<List<SessionEvent>> WaitForEventsAsync(int count, CancellationToken ct = default)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        while (Events().Count < count)
+        {
+            await Task.Delay(10, timeout.Token);
+        }
+
+        return Events();
+    }
+
+    /// <summary>Кадры, у которых есть id с method — исходящие запросы супервизора (approval/request).</summary>
+    public List<RpcMessage> Requests() => Frames().Where(f => f.Id is not null && f.Method is not null).ToList();
 
     /// <summary>Старт с ожиданием адаптера и init: то, что делает настоящий харнес сразу после запуска.</summary>
     public async Task<(FakeHarnessAdapter Adapter, SessionStartResult Result)> StartAsync(string? prompt = null, CancellationToken ct = default)
     {
-        var start = Manager.StartAsync(StartParams(prompt), ct);
-        var adapter = await Created.Reader.ReadAsync(ct);
+        var (adapter, start) = await StartPending(ct);
         adapter.Initialize();
         return (adapter, await start);
+    }
+
+    /// <summary>Старт запущен, адаптер создан, init ещё не подан.</summary>
+    public async Task<(FakeHarnessAdapter Adapter, Task<SessionStartResult> Start)> StartPending(CancellationToken ct = default)
+    {
+        var start = Manager.StartAsync(StartParams(), ct);
+        return (await Created.Reader.ReadAsync(ct), start);
     }
 }
