@@ -9,11 +9,11 @@ using Rharness.Protocol;
 
 namespace Rharness.Desktop.Tests;
 
-/// <summary>Композер (кадр H, features 10.1, 10.2): чипы = спека запуска, Enter — отправка, «Прервать» пока идёт ход.</summary>
+/// <summary>Композер (кадр H, features 10.1, 10.2): ряд чипов одной строкой (значения без подписей, пустые скрыты, «⋯»), Enter — отправка, «Прервать» пока идёт ход.</summary>
 public sealed class ComposerViewTests : HeadlessTest
 {
     [Fact]
-    public async Task Chips_render_disabled_are_dim_and_selection_goes_to_view_model()
+    public async Task Chips_render_one_row_values_only_hide_empty_and_selection_goes_to_view_model()
     {
         var supervisor = SessionScenario.Supervisor(fake => fake.On(Methods.HarnessesStatus, SessionScenario.TwoHarnessesInstalled));
         await using var _ = supervisor;
@@ -22,43 +22,65 @@ public sealed class ComposerViewTests : HeadlessTest
             var session = SessionScenario.DraftWithProject(app);
             window.UpdateLayout();
             var composer = window.Find<ComposerView>()!;
-            var chips = composer.All<Chip>().ToList();
-            Assert.Equal(8, chips.Count); // 7 чипов спеки + «этот ПК»
-            // в ряду — значения (кадр H); подпись скрыта, пока есть значение, и уходит в подсказку
-            Assert.Equal(("claude", null), (ChipOf(composer, "Харнес").DisplayText, ChipOf(composer, "Харнес").Label));
-            Assert.IsType<ChoiceChip>(ChipOf(composer, "Харнес"));
-            Assert.Equal("Claude Code (OAuth)", ChipOf(composer, "Аккаунт").DisplayText);
-            Assert.Equal("по умолчанию", ChipOf(composer, "Права").DisplayText);
-            Assert.Equal("app", ChipOf(composer, "Проект").DisplayText); // путь → имя папки
-            Assert.Equal(("", "Модель"), (ChipOf(composer, "Модель").DisplayText, ChipOf(composer, "Модель").Label)); // пусто — подпись
-            Assert.Contains(chips, chip => chip.DisplayText == "этот ПК"); // одна машина — статичный чип
-            foreach (var label in new[] { "Ветка", "Усилие" }) // в сборке 1 выключены — тусклые, подпись видна (значения нет)
-            {
-                var chip = ChipOf(composer, label);
-                Assert.Equal(label, chip.Label);
-                Assert.False(chip.IsEnabled);
-                Assert.Equal(0.45, chip.Opacity);
-            }
-
-            // выбор из списка → view-model; изменение в view-model → текст чипа
-            var harness = Assert.IsType<ChoiceChip>(ChipOf(composer, "Харнес"));
-            harness.SelectedValue = "codex";
-            Assert.Equal("codex", session.Composer.Harness.SelectedValue);
-            var permission = Assert.IsType<ChoiceChip>(ChipOf(composer, "Права"));
-            permission.SelectedValue = "Plan";
-            Assert.Equal(PermissionMode.Plan, session.Composer.Permission.Selected!.Value); // контрол дал строку — view-model подобрал тип
-            session.Composer.Permission.Selected = ComposerViewModel.Modes.First(mode => mode.Value == PermissionMode.BypassPermissions);
-            Assert.Equal("без вопросов", permission.DisplayText);
+            // в черновике ряд: проект · харнес · аккаунт (модель пуста — придёт в init-ответе; права — под «⋯», лимит ряда 3) + «этот ПК»;
+            // пустые («Ветка», «Усилие», «Модель») в дереве отсутствуют
+            Assert.Equal(["Проект", "Харнес", "Аккаунт"], Labels(composer));
+            Assert.Contains(composer.All<Chip>(), chip => chip.DisplayText == "этот ПК"); // одна машина — статичный чип
+            Assert.Null(ChipOf(composer, "Модель"));
+            Assert.Null(ChipOf(composer, "Ветка"));
+            Assert.Null(ChipOf(composer, "Усилие"));
+            Assert.Null(ChipOf(composer, "Права"));
+            Assert.True(More(composer).IsEffectivelyVisible);
+            // в ряду — значения (кадр H); подпись скрыта и уходит в подсказку
+            var harnessChip = ChipOf(composer, "Харнес")!;
+            Assert.Equal("claude", harnessChip.DisplayText);
+            Assert.Null(harnessChip.Label);
+            Assert.Equal("Харнес: claude", ToolTip.GetTip(harnessChip));
+            Assert.IsType<ChoiceChip>(harnessChip);
+            Assert.Equal(28, harnessChip.Height);
+            Assert.Equal("Claude Code (OAuth)", ChipOf(composer, "Аккаунт")!.DisplayText);
+            Assert.Equal("app", ChipOf(composer, "Проект")!.DisplayText); // путь → имя папки
+            Assert.Equal("Проект: C:\\work\\app" + Environment.NewLine + "Папка проекта — станет рабочей папкой харнеса",
+                ToolTip.GetTip(ChipOf(composer, "Проект")!)); // полный путь и подсказка — в тултипе
             window.Snapshot("home-composer");
 
-            // сессия стартовала — спека ушла, чипы только показывают её
+            // выбор из списка → view-model; изменение в view-model → текст чипа
+            var harness = Assert.IsType<ChoiceChip>(harnessChip);
+            harness.SelectedValue = "codex";
+            Assert.Equal("codex", session.Composer.Harness.SelectedValue);
+            // права — под «⋯»: открываем, выбираем в списке — view-model подобрал тип, текст чипа обновился
+            var overflowWindow = TopLevel.GetTopLevel(window.OpenFlyout(More(composer)))!;
+            overflowWindow.UpdateLayout();
+            var permission = Assert.IsType<ChoiceChip>(ChipOf(overflowWindow as Visual, "Права"));
+            permission.SelectedValue = "Plan";
+            Assert.Equal(PermissionMode.Plan, session.Composer.Permission.Selected!.Value);
+            session.Composer.Permission.Selected = ComposerViewModel.Modes.First(mode => mode.Value == PermissionMode.BypassPermissions);
+            Assert.Equal("без вопросов", permission.DisplayText);
+            window.Snapshot("home-composer", overflowWindow);
+            More(composer).Flyout!.Hide(); // попап закрыт — не мешает клику по кнопке отправки
+
+            // сессия стартовала: ряд харнес · аккаунт · модель (проект — в шапке чата, права — под «⋯»); чипы только показывают спеку
             session.Composer.Text = "Привет";
             SessionScenario.ClickSend(window, session);
             await Ui.UntilAsync(() => session.SessionId == "s_1");
             await Ui.SettleAsync(app);
             window.UpdateLayout();
+            window.UpdateLayout(); // контейнеры чипов ряда пересоздаются после смены состава
+            composer = window.Find<ComposerView>()!;
+            Assert.Equal(["Харнес", "Аккаунт", "Модель"], Labels(composer));
+            Assert.Null(ChipOf(composer, "Права"));
+            Assert.Null(ChipOf(composer, "Проект"));
+            Assert.Equal("claude-sonnet-4-5", ChipOf(composer, "Модель")!.DisplayText);
+            Assert.True(More(composer).IsEffectivelyVisible);
             Assert.All(composer.All<Chip>().Where(chip => chip.DisplayText != "этот ПК"), chip => Assert.False(chip.IsEnabled));
-            Assert.Equal("claude-sonnet-4-5", ChipOf(window.Find<ComposerView>()!, "Модель").DisplayText);
+            window.Snapshot("home-overflow");
+
+            // «⋯» открывает список остальных — права и проект там
+            var popupWindow = TopLevel.GetTopLevel(window.OpenFlyout(More(composer)))!;
+            popupWindow.UpdateLayout();
+            Assert.Equal("правки разрешены", ChipOf(popupWindow as Visual, "Права")!.DisplayText); // права — как их понял харнес (init-ответ)
+            Assert.Equal("app", ChipOf(popupWindow as Visual, "Проект")!.DisplayText);
+            window.Snapshot("home-overflow", popupWindow);
         });
     }
 
@@ -85,9 +107,8 @@ public sealed class ComposerViewTests : HeadlessTest
             Assert.Equal(string.Empty, session.Composer.Text); // перевод строки не вставился, промпт ушёл
             Assert.Contains(session.Transcript.OfType<UserMessageItem>(), item => item.Text == "Привет");
             window.UpdateLayout();
-            var interrupt = window.Find<Button>(button => button.Command == session.InterruptCommand && button.IsEffectivelyVisible); // иконка + «Прервать»
+            var interrupt = window.Find<Button>(button => button.Command == session.InterruptCommand && button.IsEffectivelyVisible)!; // иконка стоп + «Прервать»
             Assert.NotNull(interrupt);
-            Assert.Same(session.InterruptCommand, interrupt!.Command);
             Assert.False(window.Button(session.SendCommand).IsEffectivelyVisible);
             window.Snapshot("home-running");
 
@@ -96,7 +117,15 @@ public sealed class ComposerViewTests : HeadlessTest
         });
     }
 
-    /// <summary>Чип спеки по подписи его view-model (в ряду подпись скрыта, поэтому ищем по DataContext).</summary>
-    private static Chip ChipOf(Visual composer, string label) =>
-        composer.Find<Chip>(chip => chip.DataContext is ChipViewModel model && model.Label == label) ?? throw new InvalidOperationException("Нет чипа " + label);
+    /// <summary>Подписи чипов спеки в ряду по порядку (DataContext — ChipViewModel); «этот ПК» не в счёт.</summary>
+    private static string[] Labels(Visual composer) =>
+        composer.All<Chip>(chip => chip.DataContext is ChipViewModel)
+            .Select(chip => ((ChipViewModel)chip.DataContext!).Label).ToArray();
+
+    /// <summary>Чип спеки по подписи его view-model (в ряду подписи нет, поэтому ищем по DataContext); нет — null.</summary>
+    private static Chip? ChipOf(Visual composer, string label) =>
+        composer.Find<Chip>(chip => chip.DataContext is ChipViewModel model && model.Label == label);
+
+    private static Button More(Visual composer) =>
+        composer.Find<Button>(button => ToolTip.GetTip(button) as string == "Ещё")!;
 }

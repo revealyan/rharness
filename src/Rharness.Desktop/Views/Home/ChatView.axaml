@@ -28,7 +28,7 @@
                       Title="Сессий пока нет"
                       Message="Выберите сессию в сайдбаре или начните новую: промпт уйдёт вместе с чипами композера — харнес, аккаунт, проект, права."
                       ActionText="Новая сессия" ActionCommand="{Binding Shell.NewSessionCommand}" />
-      <ContentControl Grid.Row="2" Margin="16,0,16,16" Content="{Binding Shell.ActiveSession}"
+      <ContentControl Grid.Row="2" Margin="16,0,16,18" Content="{Binding Shell.ActiveSession}"
                       ContentTemplate="{StaticResource ComposerTemplate}" IsVisible="{Binding Shell.HasActiveSession}" />
     </Grid>
   </Border>

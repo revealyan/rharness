@@ -4,18 +4,19 @@
              xmlns:conv="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.ChoiceChipView">
   <UserControl.Resources>
-    <conv:ChipLabel x:Key="ChipLabel" />
+    <conv:ChipTip x:Key="ChipTip" />
   </UserControl.Resources>
 
   <!-- Чип с выбором (харнес, аккаунт, права, ветка, усилие): адаптер ChoiceChipViewModel (не-дженерик поверхность: Options и
        SelectedValue строками) → ctl:ChoiceChip; выбор человека — обратно в view-model, изменение в view-model — в контрол
-       (код-бихайнд). В ряду — значение; подпись — пока значения нет и в подсказке. DataContext — ChoiceChipViewModel. -->
-  <ctl:ChoiceChip x:Name="Chip" IsEnabled="{Binding IsEnabled}" ToolTip.Tip="{Binding Label}">
-    <ctl:ChoiceChip.Label>
-      <MultiBinding Converter="{StaticResource ChipLabel}">
+       (код-бихайнд). В ряду — только значение (кадр H), 28 px, подпись уходит в подсказку («Харнес: claude»). DataContext — ChoiceChipViewModel. -->
+  <ctl:ChoiceChip x:Name="Chip" IsEnabled="{Binding IsEnabled}" Height="28" VerticalAlignment="Center">
+    <ToolTip.Tip>
+      <MultiBinding Converter="{StaticResource ChipTip}">
         <Binding Path="Label" />
         <Binding Path="ValueText" />
+        <Binding Path="Hint" />
       </MultiBinding>
-    </ctl:ChoiceChip.Label>
+    </ToolTip.Tip>
   </ctl:ChoiceChip>
 </UserControl>

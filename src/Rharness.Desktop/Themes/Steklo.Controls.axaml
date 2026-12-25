@@ -23,9 +23,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource StekloTransparentBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
-    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="Padding" Value="12,0" />
     <Setter Property="MinHeight" Value="28" />
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="13" />
+    <!-- длинные значения («Claude Code (OAuth)») не должны раздвигать ряд: обрезка многоточием, полный текст — в подсказке -->
+    <Setter Property="MaxWidth" Value="160" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -36,7 +38,8 @@
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="{TemplateBinding Label}" Classes="caption" VerticalAlignment="Center"
                        IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+            <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
             <!-- шеврон списка — иконка набора v2, 12 px -->
             <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Margin="0,1,0,0" VerticalAlignment="Center"
                             IsVisible="{TemplateBinding ShowChevron}" />
@@ -48,8 +51,9 @@
       <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
     </Style>
+    <!-- выключенный чип (спека запущенной сессии «только показывает») — слегка притушен, в кадре H читается как обычный -->
     <Style Selector="^:disabled">
-      <Setter Property="Opacity" Value="0.45" />
+      <Setter Property="Opacity" Value="0.75" />
     </Style>
   </ControlTheme>
 

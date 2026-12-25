@@ -26,11 +26,12 @@ internal static partial class Ui
         {
             Rharness.Desktop.Views.Home.CardsMenuFlyout menu => menu.Presenter,
             Rharness.Desktop.Views.Home.ContextFlyout popover => popover.Presenter,
+            Rharness.Desktop.Views.Home.OverflowFlyout overflow => overflow.Presenter, // «⋯» в композере
             _ => null,
         };
         if (presenter is null)
         {
-            throw new InvalidOperationException("Флайаут кнопки не открыт");
+            throw new InvalidOperationException($"Флайаут кнопки не открыт (Flyout={button.Flyout?.GetType().Name ?? "null"}, IsOpen={button.Flyout?.IsOpen}, bounds={button.Bounds})");
         }
 
         TopLevel.GetTopLevel(presenter)!.UpdateLayout();

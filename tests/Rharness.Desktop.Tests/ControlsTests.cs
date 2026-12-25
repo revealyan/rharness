@@ -24,7 +24,7 @@ public sealed class ControlsTests : HeadlessTest
     }
 
     [Fact]
-    public async Task Chip_selected_accent_border_disabled_half_opacity()
+    public async Task Chip_selected_accent_border_disabled_dimmed_opacity()
     {
         await ControlAsync<Chip>((chip, _) =>
         {
@@ -33,7 +33,7 @@ public sealed class ControlsTests : HeadlessTest
             chip.IsSelected = true;
             Assert.Equal(Avalonia.Media.Color.Parse("#7c8cff"), BrushColor(border.BorderBrush));
             chip.IsEnabled = false;
-            Assert.Equal(0.45, chip.Opacity);
+            Assert.Equal(0.75, chip.Opacity); // притушен, но читается (запущенная сессия показывает спеку)
         });
     }
 
