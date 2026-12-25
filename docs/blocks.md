@@ -41,7 +41,7 @@
 |---|---|
 | `Catalog` | наш список поддерживаемых харнесов с закреплённой версией и рецептом установки (Claude Code, Codex, Gemini CLI, OpenCode, Qwen Code…) |
 | `Runtime` | приватный портабельный Node в нашем каталоге — для npm-харнесов; нативные — бинарник; системный Node не нужен |
-| `Installer` | ставит в `%LOCALAPPDATA%\rharness\harnesses\<имя>\<версия>\`; checksums; прокси/зеркала для загрузок; в PATH не пишем |
+| `Installer` | ставит в `%LOCALAPPDATA%\rharness-data\harnesses\<имя>\<версия>\` (каталог данных — `%LOCALAPPDATA%\rharness-data`, отдельно от каталога программы `%LOCALAPPDATA%\rharness`, который занимает и сносит Velopack); checksums; прокси/зеркала для загрузок; в PATH не пишем |
 | `Versions` | несколько версий рядом, указатель `current`, откат переключением; `DISABLE_AUTOUPDATER=1` в спеке запуска |
 | `Capabilities` | что умеет эта версия в машинном режиме — проба при первом запуске версии |
 

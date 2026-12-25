@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Rharness.Presentation;
+using Rharness.Presentation.Updates;
 
 namespace Rharness.Desktop.Tests;
 
@@ -7,10 +8,11 @@ public abstract partial class HeadlessTest
 {
     /// <summary>
     /// Показанное окно с подключённым к фиктивному супервизору приложением (после пересчёта «готово»); в конце — закрывается.
+    /// <paramref name="updater"/> — фиктивный обновлятор для карточки и вкладки «О программе» (иначе — «не установлено»).
     /// </summary>
-    protected Task WindowAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body) => OnUiAsync(async () =>
+    protected Task WindowAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body, IUpdater? updater = null) => OnUiAsync(async () =>
     {
-        var (app, window) = await ConnectAsync(supervisor);
+        var (app, window) = await ConnectAsync(supervisor, updater);
         try
         {
             await body(app, window);
@@ -24,16 +26,16 @@ public abstract partial class HeadlessTest
     });
 
     /// <summary>То же, сразу на странице настроек (как по кнопке баннера).</summary>
-    protected Task SettingsAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body) =>
+    protected Task SettingsAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body, IUpdater? updater = null) =>
         WindowAsync(supervisor, async (app, window) =>
         {
             await app.OpenSettings();
             await body(app, window);
-        });
+        }, updater);
 
-    private static async Task<(AppViewModel App, MainWindow Window)> ConnectAsync(FakeSupervisor supervisor)
+    private static async Task<(AppViewModel App, MainWindow Window)> ConnectAsync(FakeSupervisor supervisor, IUpdater? updater)
     {
-        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher());
+        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher(), updater);
         var window = new MainWindow(app);
         window.Show();
         await app.ConnectAsync();

@@ -1,0 +1,60 @@
+using System.Globalization;
+using System.Text;
+using Rharness.Presentation.Updates;
+
+namespace Rharness.Desktop.Updates;
+
+/// <summary>
+/// Каталог данных оболочки: <c>%LOCALAPPDATA%\rharness-data</c> — тот же корень, что у супервизора
+/// (<c>LocalAppDataPathProvider.RootDirectoryName</c>; ссылаться на супервизор оболочка не может — АДР-002).
+/// Отдельно от каталога программы <c>%LOCALAPPDATA%\rharness</c>, который ставит и сносит Velopack.
+/// </summary>
+internal static class RharnessData
+{
+    public const string RootDirectoryName = "rharness-data";
+
+    public static string Root => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        RootDirectoryName);
+
+    /// <summary>Метка «когда последний раз проверяли обновления» — файлом в каталоге данных.</summary>
+    public static string UpdateCheckStampPath => Path.Combine(Root, "update-check.stamp");
+}
+
+/// <summary>
+/// Метка последней проверки обновлений файлом (одна строка, время в UTC, формат ISO 8601 «O»).
+/// Best effort: прочитать не вышло — «не проверяли», записать не вышло — молча (проверим снова при старте).
+/// </summary>
+internal sealed class FileUpdateCheckStamp(string path) : IUpdateCheckStamp
+{
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
+    public DateTime? LastCheckUtc
+    {
+        get
+        {
+            try
+            {
+                var text = File.ReadAllText(path).Trim();
+                return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? at : null;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+    }
+
+    public void Save(DateTime checkedAtUtc)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, checkedAtUtc.ToString("O", CultureInfo.InvariantCulture), Utf8);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // метка — удобство, не обязанность
+        }
+    }
+}

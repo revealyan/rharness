@@ -1,11 +1,20 @@
 using Avalonia;
+using Velopack;
 
 namespace Rharness.Desktop;
 
 internal static class Program
 {
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        // Хук Velopack — первой строкой, до любого Avalonia-кода (задача 15). Установщик и Update.exe запускают оболочку
+        // с аргументами --veloapp-install/updated/obsolete/uninstall (и legacy --squirrel-*): хук отрабатывает и завершает
+        // процесс здесь (VelopackApp.Run → Exit), окно не создаётся, супервизор-потомок не стартует. Обычный запуск —
+        // ничего не делает (не установлен — выходит сразу); скачанное, но не применённое обновление применяет и перезапускает.
+        VelopackApp.Build().Run();
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     // Avalonia живёт только в этом проекте (АДР-004); Diagnostics — только в Debug-сборке.
     public static AppBuilder BuildAvaloniaApp() =>

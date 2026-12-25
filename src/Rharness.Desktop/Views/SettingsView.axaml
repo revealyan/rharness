@@ -13,6 +13,9 @@
     <DataTemplate DataType="{x:Type vm:EnvironmentTabViewModel}">
       <tabs:EnvironmentTabView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AboutTabViewModel}">
+      <tabs:AboutTabView />
+    </DataTemplate>
   </UserControl.DataTemplates>
 
   <UserControl.Styles>
@@ -48,8 +51,8 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- Настройки (кадры B/C/D): слева навигация по вкладкам Settings.Tabs, справа — контент выбранной; «← на главную».
-       DataContext — AppViewModel. -->
+  <!-- Настройки (кадры B/C/D): слева навигация по вкладкам Settings.Tabs (Аккаунты · Харнесы · Окружение · О программе), справа —
+       контент выбранной; «← на главную». DataContext — AppViewModel. -->
   <Grid ColumnDefinitions="220,*">
     <Border Background="{DynamicResource StekloPanelBrush}">
       <DockPanel>

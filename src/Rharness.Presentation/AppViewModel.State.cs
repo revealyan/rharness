@@ -1,5 +1,6 @@
 using Rharness.Presentation.Settings;
 using Rharness.Presentation.Shell;
+using Rharness.Presentation.Updates;
 
 namespace Rharness.Presentation;
 
@@ -109,6 +110,9 @@ public sealed partial class AppViewModel
         get => _settings;
         private set => Set(ref _settings, value);
     }
+
+    /// <summary>Обновление приложения (features 11.2, 11.3): живёт независимо от супервизора — карточка в сайдбаре и вкладка «О программе».</summary>
+    public UpdateViewModel Update { get; }
 
     /// <summary>Последний запущенный пересчёт «готово» — тест ждёт его, чтобы не гадать.</summary>
     public Task ReadinessRefresh => _readinessRefresh;

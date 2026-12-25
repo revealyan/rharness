@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
              xmlns:conv="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.SidebarView">
   <UserControl.Resources>
@@ -39,12 +40,14 @@
 
   <!-- Сайдбар «проект › сессии» (кадр H, features 4.1, 4.4, 4.8): «Новая сессия», счётчики все/ждут, группы по папке
        проекта (заголовок 13 SemiBold, сворачиваются), строки 34 px с точкой статуса, именем, «харнес · модель» и временем;
-       активная строка — та, что выбрана в главной (Shell.SelectedSession). Внизу «Настройки».
+       активная строка — та, что выбрана в главной (Shell.SelectedSession). Внизу карточка обновления (feature 11.2,
+       UpdateCardView — видна, только когда есть что предложить) и «Настройки».
        Клик по строке — Shell.OpenCommand с параметром-строкой. DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloPanelBrush}">
     <DockPanel>
       <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Left" Content="⚙ Настройки" Command="{Binding OpenSettingsCommand}" />
+      <home:UpdateCardView DockPanel.Dock="Bottom" />
       <Button DockPanel.Dock="Top" Classes="accent" Margin="12,16,12,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
               Content="✎ Новая сессия" Command="{Binding Shell.NewSessionCommand}" />
       <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,2,16,10" Text="{Binding Shell.CountersText}" />

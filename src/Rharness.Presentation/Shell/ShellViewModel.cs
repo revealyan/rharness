@@ -87,6 +87,9 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     public int TotalCount => _items.Count;
 
+    /// <summary>Есть сессии, известные супервизору, — все умрут при его перезапуске (обновление приложения, features 11.3).</summary>
+    public bool HasLiveSessions => _items.Count > 0;
+
     public int WaitingCount => _items.Values.Count(item => item.NeedsAttention);
 
     public string CountersText => $"Все: {TotalCount} · Ждут: {WaitingCount}";

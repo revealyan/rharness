@@ -62,6 +62,18 @@ public class LayerBoundaryTests
         AssertPass(Presentation.ShouldNot().HaveDependencyOnAny("Avalonia"));
     }
 
+    /// <summary>Установка и обновление (задача 15): Velopack — пакет оболочки; Presentation знает лишь свой IUpdater.</summary>
+    [Fact]
+    public void Velopack_УпоминаетсяТолькоВDesktop()
+    {
+        AssertPass(Protocol.ShouldNot().HaveDependencyOnAny("Velopack"));
+        AssertPass(Adapters.ShouldNot().HaveDependencyOnAny("Velopack"));
+        AssertPass(AdaptersClaude.ShouldNot().HaveDependencyOnAny("Velopack"));
+        AssertPass(Supervisor.ShouldNot().HaveDependencyOnAny("Velopack"));
+        AssertPass(Client.ShouldNot().HaveDependencyOnAny("Velopack"));
+        AssertPass(Presentation.ShouldNot().HaveDependencyOnAny("Velopack"));
+    }
+
     private static Types Load(string dllName) => Types.InAssembly(Assembly.Load(dllName));
 
     private static void AssertPass(NetArchTest.Rules.ConditionList condition)
