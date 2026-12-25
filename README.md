@@ -16,7 +16,7 @@ dotnet test Rharness.slnx
 Супервизор (`rharness-supervisor.exe`) читает JSON-RPC из stdin и пишет ответы в stdout:
 
 ```bash
-printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n' \
+printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1"}}\n' \
   | ./src/Rharness.Supervisor/bin/Debug/net10.0/rharness-supervisor.exe
 ```
 
