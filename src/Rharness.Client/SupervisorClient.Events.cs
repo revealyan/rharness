@@ -1,0 +1,60 @@
+using Rharness.Protocol;
+
+namespace Rharness.Client;
+
+/// <summary>
+/// События канала — прямая трансляция с <see cref="RpcConnection"/>, поднимаются в потоке его цикла чтения:
+/// порядок (и seq событий одной сессии) сохраняется, обработчики не должны блокировать надолго — оболочка
+/// перебрасывает в свой UI-поток сама. Исключение обработчика не рвёт канал — уходит в <see cref="HandlerFailed"/>.
+/// </summary>
+public sealed partial class SupervisorClient
+{
+    /// <summary>Событие <c>session/event</c> — общий поток всех сессий; фильтр по сессии — <see cref="SubscribeSessionEvents"/>.</summary>
+    public event Action<SessionEvent>? SessionEventReceived
+    {
+        add => _connection.SessionEventReceived += value;
+        remove => _connection.SessionEventReceived -= value;
+    }
+
+    /// <summary>Прогресс установки <c>harnesses/installProgress</c> (все харнесы; для одного — <c>IProgress</c> в <c>InstallAsync</c>).</summary>
+    public event Action<InstallProgressNotification>? InstallProgress
+    {
+        add => _connection.InstallProgress += value;
+        remove => _connection.InstallProgress -= value;
+    }
+
+    /// <summary>Родной логин закончился: <c>accounts/loginFinished</c> (loggedIn / cancelled / failed).</summary>
+    public event Action<LoginFinishedNotification>? LoginFinished
+    {
+        add => _connection.LoginFinished += value;
+        remove => _connection.LoginFinished -= value;
+    }
+
+    /// <summary>Супервизор спросил прав (<c>approval/request</c>): показать карточку; решение — <see cref="ApprovalApi.RespondAsync"/>.</summary>
+    public event Action<ApprovalRequestParams>? ApprovalRequested
+    {
+        add => _connection.ApprovalRequested += value;
+        remove => _connection.ApprovalRequested -= value;
+    }
+
+    /// <summary>Уведомление, которого клиент не знает — сырьём.</summary>
+    public event Action<RpcMessage>? UnknownNotification
+    {
+        add => _connection.UnknownNotification += value;
+        remove => _connection.UnknownNotification -= value;
+    }
+
+    /// <summary>Исключение в обработчике события или сбой I/O канала — в лог оболочки.</summary>
+    public event Action<Exception>? HandlerFailed
+    {
+        add => _connection.HandlerFailed += value;
+        remove => _connection.HandlerFailed -= value;
+    }
+
+    /// <summary>Строка канала, которая не разбирается как сообщение — в лог.</summary>
+    public event Action<string>? InvalidFrame
+    {
+        add => _connection.InvalidFrame += value;
+        remove => _connection.InvalidFrame -= value;
+    }
+}
