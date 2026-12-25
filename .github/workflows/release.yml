@@ -1,5 +1,7 @@
-# Релиз по тегу v*: те же сборка и тесты, что в build.yml, затем zip через pack/pack.ps1 и релиз GitHub с заметками.
-# Имя zip знает только pack.ps1 (версия — из handshake супервизора), поэтому путь к файлу — маской.
+# Релиз по тегу v*: те же сборка и тесты, что в build.yml, затем zip через pack/pack.ps1, установщик и пакеты обновления
+# через pack/release.ps1 (Velopack) и релиз GitHub с заметками. Имена артефактов знают только скрипты (версия — из handshake
+# супервизора), поэтому пути — масками: zip и всё содержимое artifacts/velopack/ (Setup.exe, full/delta nupkg, RELEASES,
+# releases.win.json, assets.win.json — UpdateManager читает их из релиза).
 name: Релиз
 
 on:
@@ -11,7 +13,7 @@ permissions:
 
 jobs:
   release:
-    name: Сборка Release, тесты, zip, релиз
+    name: Сборка Release, тесты, zip + Velopack, релиз
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -33,16 +35,23 @@ jobs:
       - name: Тесты (Release)
         run: dotnet test Rharness.slnx -c Release
 
-      # Нужен pwsh 7: скрипт в UTF-8 без BOM, Windows PowerShell 5.1 читает его в ANSI (см. pack/pack.ps1)
-      - name: Упаковка (pack/pack.ps1)
+      # Нужен pwsh 7: скрипты в UTF-8 без BOM, Windows PowerShell 5.1 читает их в ANSI (см. pack/pack.ps1)
+      - name: Упаковка zip (pack/pack.ps1)
         shell: pwsh
         run: ./pack/pack.ps1
 
-      # bash раскрывает маску в путь к файлу; сам gh маски в аргументах не разворачивает.
+      # Velopack (задача 15): vpk — локальный tool из .config/dotnet-tools.json (release.ps1 делает dotnet tool restore);
+      # публикация уже выполнена pack.ps1 — передаём каталог, чтобы не публиковать дважды; -FetchPrevious подтягивает
+      # предыдущий релиз GitHub, чтобы собрать дельту.
+      - name: Упаковка установщика и пакетов обновления (pack/release.ps1)
+        shell: pwsh
+        run: ./pack/release.ps1 -PackDir artifacts/rharness/win-x64 -FetchPrevious
+
+      # bash раскрывает маски в пути к файлам; сам gh маски в аргументах не разворачивает.
       # Тег — через env, а не подстановкой в скрипт.
       - name: Релиз GitHub
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" artifacts/rharness-*-win-x64.zip --generate-notes
+        run: gh release create "$TAG" artifacts/rharness-*-win-x64.zip artifacts/velopack/* --generate-notes

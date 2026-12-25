@@ -44,19 +44,54 @@ pwsh pack/pack.ps1               # ReadyToRun включён; -NoReadyToRun — 
 `rharness.exe` в `src/Rharness.Desktop/bin/Debug/net10.0/` (MSBuild-шаг в `Rharness.Desktop.csproj`; ссылка на сборку
 супервизора при этом не появляется — границу держит арх-тест).
 
-## CI и релизы
+Установщик и пакеты обновления — `pack/release.ps1` (Velopack, ниже):
+
+```bash
+pwsh pack/release.ps1                                           # publish + vpk pack → artifacts/velopack/
+pwsh pack/release.ps1 -PackDir artifacts/rharness/win-x64        # после pack.ps1 — без повторной публикации (так делает CI)
+```
+
+`vpk` — локальный tool (`dotnet new tool-manifest` → `.config/dotnet-tools.json`, версия совпадает с пакетом `Velopack`);
+`release.ps1` сам делает `dotnet tool restore`.
+
+## Установка и обновления
+
+Способ распространения — [Velopack](https://velopack.io) (решение 2026-12-25, `docs/decisions.md`): один инструмент даёт установщик,
+деинсталлятор и автообновление из GitHub Releases. Zip (`pack/pack.ps1`) остаётся для ручной установки и как запасной путь.
+
+**Что куда ставится.** `rharness-win-Setup.exe` — one-click установщик без прав администратора: распаковывает приложение в
+`%LOCALAPPDATA%\rharness\` (`current\` — файлы, `Update.exe` — обновлятор, корневой `rharness.exe` — стабильная точка запуска для ярлыка),
+создаёт ярлык в «Пуске» (рабочий стол — параметр `-Shortcuts Desktop,StartMenuRoot` у `release.ps1`), запись в «Программы и компоненты»,
+запускает приложение. Оба exe (`rharness.exe` и `rharness-supervisor.exe`) едут в одном пакете — супервизор обновляется вместе с оболочкой.
+
+**Данные — отдельно.** `%LOCALAPPDATA%\rharness-data\` (харнесы, runtime, метка проверки обновлений) не трогается ни установкой,
+ни обновлением, ни удалением: Velopack при обновлении заменяет `current\` целиком, при удалении сносит `%LOCALAPPDATA%\rharness\`.
+Удалить начисто — «Удалить программу» в Windows и, по желанию, удалить `rharness-data`.
+
+**Обновления.** При старте (в фоне, не чаще раза в день) и по кнопке «Проверить обновления» (Настройки → «О программе») оболочка
+читает `releases.win.json` из релизов GitHub (`revealyan/rharness`, стабильные); если есть новая версия — карточка внизу сайдбара
+«Доступна версия X → Обновить»: скачивается дельта (только изменённые файлы; если дельт нет — полный пакет), затем «Обновить и перезапустить»
+— Velopack заменяет `current\` и перезапускает приложение. Живые сессии при этом умрут (супервизор — потомок оболочки), поэтому перед
+перезапуском показывается вопрос «Продолжить / Позже». Локально обновление можно проверить без GitHub: переменная окружения
+`RHARNESS_UPDATE_SOURCE` = каталог релизов (`artifacts/velopack`) или http-адрес ленты.
+
+**SmartScreen.** Подписи кода нет: при первом запуске `rharness-win-Setup.exe` Windows SmartScreen покажет «Windows защитила ваш компьютер»
+→ «Подробнее» → «Выполнить в любом случае». То же может появиться для `Update.exe`. Сертификат для подписи — когда будет.
+
+**Без подписи и иконки.** Иконки у приложения пока нет (`--icon` в `release.ps1` не передаётся): `Setup.exe`, `Update.exe` и ярлык — со
+стандартным значком Velopack, окно — со значком сборки.
 
 `.github/workflows/build.yml` — на каждый push в `main` и на каждый pull request (`windows-latest`, .NET 10 SDK):
 `dotnet restore` → `dotnet build -c Release` → `dotnet test`. При падении тестов их лог прикрепляется к прогону
 артефактом `test-logs`. Секреты не нужны — только штатный `GITHUB_TOKEN`.
 
-Релиз — по тегу `v*` (`.github/workflows/release.yml`):
+Релиз — по тегу `v*` (`.github/workflows/release.yml`); в релизе `rharness-<версия>-win-x64.zip`, `rharness-win-Setup.exe` и пакеты обновления:
 
 ```bash
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Workflow собирает Release, гоняет те же тесты, запускает `pwsh pack/pack.ps1` и создаёт релиз GitHub с
-`rharness-<версия>-win-x64.zip` и заметками, собранными автоматически из слитых PR (`--generate-notes`). Версию в имени zip
-скрипт берёт из handshake супервизора (`SupervisorInfo.Version`), поэтому тег ставим вида `v<версия>` — соответствие
-тега и версии CI не проверяет.
+Workflow собирает Release, гоняет те же тесты, запускает `pwsh pack/pack.ps1` (zip) и `pwsh pack/release.ps1 -PackDir … -FetchPrevious`
+(Velopack: Setup.exe, полный пакет, дельта от предыдущего релиза GitHub, `RELEASES`, `releases.win.json`, `assets.win.json`) и создаёт
+релиз GitHub со всеми этими файлами и заметками, собранными автоматически из слитых PR (`--generate-notes`). Версию в именах скрипты
+берут из handshake супервизора (`SupervisorInfo.Version`), поэтому тег ставим вида `v<версия>` — соответствие тега и версии CI не проверяет.
