@@ -2,7 +2,18 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="using:Rharness.Desktop.Controls">
 
-  <!-- Шаблоны контролов «Стекла»: Chip (+ ChoiceChip) · StatusDot · ProgressLine · EmptyState · Expander. Свойства — в Controls/*.cs. -->
+  <!-- Шаблоны контролов «Стекла»: StekloIcon · Chip (+ ChoiceChip: 28 px, 13, MaxWidth 160 с многоточием, шеврон 12; выключенный — 0.75) ·
+       StatusDot · ProgressLine · EmptyState · Expander. Свойства — в Controls/*.cs, иконки — Themes/Steklo.Icons.axaml. -->
+  <ControlTheme x:Key="{x:Type ctl:StekloIcon}" TargetType="ctl:StekloIcon">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Viewbox Stretch="Uniform">
+          <Path Width="16" Height="16" Data="{TemplateBinding Data}" Fill="{x:Null}" Stroke="{TemplateBinding Foreground}"
+                StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
+        </Viewbox>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ctl:Chip}" TargetType="ctl:Chip">
     <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
@@ -10,9 +21,10 @@
     <Setter Property="BorderBrush" Value="{DynamicResource StekloTransparentBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
-    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="Padding" Value="12,0" />
     <Setter Property="MinHeight" Value="28" />
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MaxWidth" Value="160" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}"
@@ -23,8 +35,10 @@
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Text="{TemplateBinding Label}" Classes="caption" VerticalAlignment="Center"
                        IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
-            <TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" IsVisible="{TemplateBinding ShowChevron}" />
+            <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Margin="0,1,0,0" VerticalAlignment="Center"
+                            IsVisible="{TemplateBinding ShowChevron}" />
           </StackPanel>
         </Border>
       </ControlTemplate>
@@ -34,12 +48,12 @@
       <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
     </Style>
     <Style Selector="^:disabled">
-      <Setter Property="Opacity" Value="0.45" />
+      <Setter Property="Opacity" Value="0.75" />
     </Style>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ctl:StatusDot}" TargetType="ctl:StatusDot">
-    <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloFaintBrush}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" />
@@ -62,8 +76,7 @@
     </Style>
   </ControlTheme>
 
-  <!-- ProgressLine: бегущая полоса — IsRunning (IsIndeterminate и видимость, см. Controls/ProgressLine.cs), чтобы
-       скрытый экран подключения не анимировался вхолостую и не держал таймер рендера. -->
+  <!-- ProgressLine: бегущая полоса — IsRunning (см. Controls/ProgressLine.cs), скрытая не анимирует. -->
   <ControlTheme x:Key="{x:Type ctl:ProgressLine}" TargetType="ctl:ProgressLine">
     <Setter Property="Template">
       <ControlTemplate>
@@ -99,9 +112,8 @@
     </Setter>
   </ControlTheme>
 
-  <!-- Разворот «Стекла» (главная: размышление, группа шагов, проект в сайдбаре): плоская шапка-кнопка на всю ширину с маленьким
-       шевроном слева (› свёрнуто → ⌄ развёрнуто), контент снизу без рамки. Шапка — ToggleButton: IsChecked ⇄ IsExpanded.
-       Hover шапки — стилем экрана (ContentPresenter кнопки), как у Button в Steklo.Styles. -->
+  <!-- Разворот «Стекла» (размышление, группа шагов, проект в сайдбаре): плоская шапка-кнопка, шеврон слева (› → ⌄), контент снизу;
+       шапка — ToggleButton: IsChecked ⇄ IsExpanded. Hover шапки — стилем HomeView. -->
   <ControlTheme x:Key="{x:Type Expander}" TargetType="Expander">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
@@ -115,10 +127,15 @@
                         Foreground="{DynamicResource StekloSecondaryBrush}"
                         IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}">
             <Panel>
-              <Path Name="PART_Chevron" Data="M 0 0 L 4 4 L 0 8" Stroke="{DynamicResource StekloMutedBrush}" StrokeThickness="1.5"
-                    Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+              <!-- шеврон: › свёрнуто → ⌄ развёрнуто (иконки набора v2, 12 px) -->
+              <Panel Name="PART_Chevron" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloMutedBrush}"
+                                IsVisible="{Binding !IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" />
+                <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{DynamicResource StekloMutedBrush}"
+                                IsVisible="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" />
+              </Panel>
               <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
-                                Margin="14,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                                Margin="16,0,4,0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
                                 Foreground="{TemplateBinding Foreground}" />
             </Panel>
           </ToggleButton>
@@ -128,11 +145,6 @@
         </StackPanel>
       </ControlTemplate>
     </Setter>
-    <Style Selector="^:expanded /template/ Path#PART_Chevron">
-      <Setter Property="RenderTransform">
-        <RotateTransform Angle="90" />
-      </Setter>
-    </Style>
   </ControlTheme>
 
 </ResourceDictionary>

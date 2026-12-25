@@ -78,8 +78,8 @@ pwsh pack/release.ps1 -PackDir artifacts/rharness/win-x64        # после pa
 **SmartScreen.** Подписи кода нет: при первом запуске `rharness-win-Setup.exe` Windows SmartScreen покажет «Windows защитила ваш компьютер»
 → «Подробнее» → «Выполнить в любом случае». То же может появиться для `Update.exe`. Сертификат для подписи — когда будет.
 
-**Без подписи и иконки.** Иконки у приложения пока нет (`--icon` в `release.ps1` не передаётся): `Setup.exe`, `Update.exe` и ярлык — со
-стандартным значком Velopack, окно — со значком сборки.
+**Без подписи.** Иконка приложения — `src/Rharness.Desktop/Assets/rharness.ico` (тёмный скруглённый квадрат с «r» акцентом, в стиле
+значка Perimeter v2): окно (`Icon` в `MainWindow.axaml`), exe (`ApplicationIcon`), `Setup.exe` и ярлык (`--icon` в `release.ps1`).
 
 `.github/workflows/build.yml` — на каждый push в `main` и на каждый pull request (`windows-latest`, .NET 10 SDK):
 `dotnet restore` → `dotnet build -c Release` → `dotnet test`. При падении тестов их лог прикрепляется к прогону

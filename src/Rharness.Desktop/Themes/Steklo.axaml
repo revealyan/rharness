@@ -1,17 +1,30 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Токены «Стекло» (Perimeter v2, кадр H). Контракт для экранов: кисти Steklo*Brush, радиусы StekloRadius*, отступы StekloSpace*. -->
-  <SolidColorBrush x:Key="StekloWindowBrush" Color="#0f1217" />
+  <!-- Токены «Стекло» (Perimeter v2, страница «01 · Токены» → «Стекло · Тема», тёмная колонка; кадр H). Контракт для экранов:
+       кисти Steklo*Brush, радиусы StekloRadius*, отступы StekloSpace*/StekloGap*, тени Steklo*Shadow. -->
+  <!-- Глубина: стена — вертикальный градиент (кадр H: #0f1217 вверху → #0b0c0f внизу); панели (сайдбар, колонка карточек) — #13151a;
+       карточка — светлее стены с градиентом «свет сверху» + мягкая рамка (белое 10 %) + тень (v2 «Тень»: #000 34 % · 0/10 · r30). -->
+  <LinearGradientBrush x:Key="StekloWindowBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#131720" Offset="0" />
+    <GradientStop Color="#0f1217" Offset="0.45" />
+    <GradientStop Color="#0b0c0f" Offset="1" />
+  </LinearGradientBrush>
   <SolidColorBrush x:Key="StekloPanelBrush" Color="#13151a" />
-  <SolidColorBrush x:Key="StekloCardBrush" Color="#212530" />
-  <SolidColorBrush x:Key="StekloHoverBrush" Color="#28282b" />
+  <LinearGradientBrush x:Key="StekloCardBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#2a2f3c" Offset="0" />
+    <GradientStop Color="#222632" Offset="1" />
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="StekloHoverBrush" Color="#0FFFFFFF" />
+  <SolidColorBrush x:Key="StekloSelectedBrush" Color="#1AFFFFFF" />
   <SolidColorBrush x:Key="StekloCodeBrush" Color="#0e0e0f" />
-  <SolidColorBrush x:Key="StekloLineBrush" Color="#3a3a3e" />
+  <SolidColorBrush x:Key="StekloLineBrush" Color="#17FFFFFF" />
+  <SolidColorBrush x:Key="StekloLineStrongBrush" Color="#2BFFFFFF" />
   <SolidColorBrush x:Key="StekloTextBrush" Color="#f5f5f7" />
   <SolidColorBrush x:Key="StekloSecondaryBrush" Color="#d1d1d6" />
   <SolidColorBrush x:Key="StekloMutedBrush" Color="#a1a1a6" />
-  <SolidColorBrush x:Key="StekloDimBrush" Color="#88888d" />
+  <SolidColorBrush x:Key="StekloDimBrush" Color="#a1a1a6" />
+  <SolidColorBrush x:Key="StekloFaintBrush" Color="#88888d" />
   <SolidColorBrush x:Key="StekloAccentBrush" Color="#7c8cff" />
   <SolidColorBrush x:Key="StekloAccentLightBrush" Color="#aab4ff" />
   <SolidColorBrush x:Key="StekloOnAccentBrush" Color="#ffffff" />
@@ -20,55 +33,77 @@
   <SolidColorBrush x:Key="StekloRedBrush" Color="#ff453a" />
   <SolidColorBrush x:Key="StekloRedSoftBrush" Color="#ffa8a2" />
   <SolidColorBrush x:Key="StekloOrangeBrush" Color="#ff9f0a" />
+  <SolidColorBrush x:Key="StekloVioletBrush" Color="#bf7af0" />
   <SolidColorBrush x:Key="StekloTransparentBrush" Color="Transparent" />
-  <!-- Производные: рамка карточки — линия палитры на 60 %; акцент на 45 % — заливка выбранной строки, выделение в поле. -->
-  <SolidColorBrush x:Key="StekloCardBorderBrush" Color="#3a3a3e" Opacity="0.6" />
-  <SolidColorBrush x:Key="StekloAccentFadeBrush" Color="#7c8cff" Opacity="0.45" />
+  <!-- Производные (v2: line 9 %, accent-soft 18 %, diff add/del — фон 14/15 % под текстом #7be394 / #ffa8a2).
+       Внимание: 8-значный hex в Avalonia — #AARRGGBB (альфа первой), не RGBA. -->
+  <SolidColorBrush x:Key="StekloCardBorderBrush" Color="#1AFFFFFF" />
+  <SolidColorBrush x:Key="StekloAccentFadeBrush" Color="#2E7C8CFF" />
+  <SolidColorBrush x:Key="StekloDiffAddBgBrush" Color="#2430D158" />
+  <SolidColorBrush x:Key="StekloDiffDelBgBrush" Color="#26FF453A" />
+  <!-- Подсветка кода (v2 syntax/*): kw · str · num · fn · cm -->
+  <SolidColorBrush x:Key="StekloSyntaxKwBrush" Color="#ff7ab2" />
+  <SolidColorBrush x:Key="StekloSyntaxStrBrush" Color="#a3e07a" />
+  <SolidColorBrush x:Key="StekloSyntaxNumBrush" Color="#ffb86c" />
+  <SolidColorBrush x:Key="StekloSyntaxFnBrush" Color="#7cb8ff" />
+  <SolidColorBrush x:Key="StekloSyntaxCmBrush" Color="#8e8e93" />
+  <!-- Тени (v2 «Эффекты»: тень карточки #000 34 % · смещение 0/10 · радиус 30; тень поповера #000 55 % · 0/24 · 70). Радиус Figma
+       (CSS) = 2σ → в Avalonia Blur (σ) половина. -->
+  <BoxShadows x:Key="StekloCardShadow">0 10 15 0 #57000000</BoxShadows>
+  <BoxShadows x:Key="StekloPopoverShadow">0 24 35 0 #8C000000</BoxShadows>
 
-  <!-- Размеры: радиусы 10/12/16 и пилюля; отступы 8/12/16 (Thickness — для Margin/Padding, Gap — для Spacing). -->
-  <CornerRadius x:Key="StekloRadiusSmall">10</CornerRadius>
+  <!-- Размеры (v2 «Радиусы» 6·8·10·12·14·16·20·999; геометрия: карточка 16, композер 20, поповер/меню 16, код 8, строки 10). -->
+  <CornerRadius x:Key="StekloRadiusSmall">8</CornerRadius>
   <CornerRadius x:Key="StekloRadius">12</CornerRadius>
   <CornerRadius x:Key="StekloRadiusLarge">16</CornerRadius>
+  <CornerRadius x:Key="StekloRadiusXLarge">20</CornerRadius>
   <CornerRadius x:Key="StekloRadiusPill">999</CornerRadius>
+  <!-- Отступы (v2 «Стекло · Отступы»: 2·4·6·8·10·12·14·16·20·24·32·40·48). -->
   <Thickness x:Key="StekloSpace1">8</Thickness>
   <Thickness x:Key="StekloSpace2">12</Thickness>
   <Thickness x:Key="StekloSpace3">16</Thickness>
+  <Thickness x:Key="StekloSpace4">20</Thickness>
+  <x:Double x:Key="StekloGap0">4</x:Double>
   <x:Double x:Key="StekloGap1">8</x:Double>
   <x:Double x:Key="StekloGap2">12</x:Double>
   <x:Double x:Key="StekloGap3">16</x:Double>
+  <x:Double x:Key="StekloGap4">20</x:Double>
+  <x:Double x:Key="StekloGap5">24</x:Double>
 
-  <!-- Шрифты: Inter (подключён в Program.WithInterFont, 11–17); моно — системный. -->
-  <FontFamily x:Key="StekloMonoFontFamily">Cascadia Mono, Consolas</FontFamily>
+  <!-- Шрифты — ассеты сборки (StekloFonts.cs: Assets/Fonts, Inter 4.1 + JetBrains Mono 2.304, OFL). Inter — семейство процесса
+       по умолчанию (AppBuilder.WithStekloFonts), здесь — ресурс для явных ссылок. Шкала v2 — классы TextBlock в Steklo.Styles. -->
+  <FontFamily x:Key="StekloFontFamily">avares://rharness/Assets/Fonts#Inter</FontFamily>
+  <FontFamily x:Key="StekloMonoFontFamily">avares://rharness/Assets/Fonts#JetBrains Mono</FontFamily>
 
   <!-- Подмена ресурсов Fluent: базовые кнопки, поля и скроллбар сразу в «Стекле», без правки их шаблонов.
        Приложение тёмное, поэтому без ThemeDictionaries — при появлении светлой темы разнести по вариантам. -->
-  <SolidColorBrush x:Key="ButtonBackground" Color="#28282b" />
-  <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#3a3a3e" />
-  <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#3a3a3e" />
-  <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#28282b" />
+  <SolidColorBrush x:Key="ButtonBackground" Color="#0FFFFFFF" />
+  <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#17FFFFFF" />
+  <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1FFFFFFF" />
+  <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#0AFFFFFF" />
   <StaticResource x:Key="ButtonForeground" ResourceKey="StekloTextBrush" />
   <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="StekloTextBrush" />
   <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="StekloTextBrush" />
-  <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="StekloDimBrush" />
+  <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="StekloFaintBrush" />
   <StaticResource x:Key="ButtonBorderBrush" ResourceKey="StekloTransparentBrush" />
   <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="StekloTransparentBrush" />
   <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="StekloTransparentBrush" />
   <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="StekloTransparentBrush" />
   <Thickness x:Key="ButtonBorderThemeThickness">0</Thickness>
-  <Thickness x:Key="ButtonPadding">16,6</Thickness>
+  <Thickness x:Key="ButtonPadding">14,6</Thickness>
 
-  <StaticResource x:Key="TextControlBackground" ResourceKey="StekloPanelBrush" />
-  <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="StekloPanelBrush" />
-  <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="StekloPanelBrush" />
-  <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="StekloPanelBrush" />
-  <StaticResource x:Key="TextControlBorderBrush" ResourceKey="StekloLineBrush" />
-  <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="StekloLineBrush" />
-  <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="StekloAccentBrush" />
-  <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="StekloLineBrush" />
+  <StaticResource x:Key="TextControlBackground" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBorderBrush" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="StekloTransparentBrush" />
+  <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="StekloTransparentBrush" />
   <StaticResource x:Key="TextControlForeground" ResourceKey="StekloTextBrush" />
   <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="StekloTextBrush" />
   <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="StekloTextBrush" />
-  <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="StekloDimBrush" />
+  <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="StekloFaintBrush" />
   <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="StekloDimBrush" />
   <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="StekloDimBrush" />
   <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="StekloDimBrush" />
@@ -77,7 +112,7 @@
 
   <!-- Скроллбар тонкий: 8 px, ползунок — линия палитры. -->
   <x:Double x:Key="ScrollBarSize">8</x:Double>
-  <StaticResource x:Key="ScrollBarForeground" ResourceKey="StekloLineBrush" />
+  <StaticResource x:Key="ScrollBarForeground" ResourceKey="StekloLineStrongBrush" />
   <StaticResource x:Key="ScrollBarBackground" ResourceKey="StekloTransparentBrush" />
   <StaticResource x:Key="ScrollBarBackgroundPointerOver" ResourceKey="StekloTransparentBrush" />
   <StaticResource x:Key="ScrollBarTrackFill" ResourceKey="StekloTransparentBrush" />

@@ -10,10 +10,11 @@
     <conv:ProjectName x:Key="ProjectName" />
   </UserControl.Resources>
 
-  <!-- Шапка чата (кадр H, feature 10.3): поверх транскрипта — имя сессии, чип проекта, точка и текст статуса;
+  <!-- Шапка чата (кадр H, feature 10.3): поверх транскрипта — имя сессии, чип проекта, точка и текст статуса; отступ сверху 36 —
+       под полосой рамки окна 32 (TitleBarView);
        справа «Normal ▾» (режим транскрипта — SessionViewModel.Mode: Normal / Thinking / Verbose) и две иконки-кнопки
        (заглушки — панели позже). Титлбар чат не отрезает: транскрипт идёт под шапкой до верха. DataContext — SessionViewModel. -->
-  <Grid ColumnDefinitions="*,Auto" Margin="24,16,16,8">
+  <Grid ColumnDefinitions="*,Auto" Margin="24,36,16,8">
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title, Converter={StaticResource SessionTitle}}" />
       <ctl:Chip Label="Проект" VerticalAlignment="Center" ToolTip.Tip="{Binding Composer.Project.ValueText}"
@@ -24,8 +25,12 @@
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
       <home:ChoiceChipView DataContext="{Binding Mode}" />
-      <Button Classes="ghost icon" Padding="8,4" MinHeight="28" Content="☰" ToolTip.Tip="Режимы транскрипта" />
-      <Button Classes="ghost icon" Padding="8,4" MinHeight="28" Content="▤" ToolTip.Tip="Панели" />
+      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Режимы транскрипта">
+        <ctl:StekloIcon Data="{StaticResource IconTable}" />
+      </Button>
+      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Панели">
+        <ctl:StekloIcon Data="{StaticResource IconApp}" />
+      </Button>
     </StackPanel>
   </Grid>
 </UserControl>

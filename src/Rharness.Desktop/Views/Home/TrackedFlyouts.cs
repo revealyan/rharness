@@ -21,3 +21,11 @@ public sealed class ContextFlyout : Flyout
 
     protected override Control CreatePresenter() => Presenter = (FlyoutPresenter)base.CreatePresenter();
 }
+
+/// <summary>«⋯» в композере — чипы, не влезшие в ряд; Flyout с доступом к presenter (тесты ищут чипы в попапе).</summary>
+public sealed class OverflowFlyout : Flyout
+{
+    public FlyoutPresenter? Presenter { get; private set; }
+
+    protected override Control CreatePresenter() => Presenter = (FlyoutPresenter)base.CreatePresenter();
+}

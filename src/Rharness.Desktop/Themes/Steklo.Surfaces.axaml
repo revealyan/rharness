@@ -1,0 +1,85 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Поверхности «Стекла» (кадр H, v2 «Геометрия»/«Эффекты»): карточка, код-блок, плитка, поповеры и меню, тултип.
+       Токены — Themes/Steklo.axaml. -->
+
+  <!-- Карточка: светлее стены (градиент «свет сверху»), мягкая рамка (белое 10 %), r16, тень v2 (0/10 · 34 %). -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource StekloCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
+    <Setter Property="Padding" Value="{DynamicResource StekloSpace3}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource StekloCardShadow}" />
+  </Style>
+  <!-- Карточка без тени (внутри другого блока: карточка апрува в транскрипте рядом с группой шагов) — та же плоскость. -->
+  <Style Selector="Border.flat">
+    <Setter Property="BoxShadow" Value="none" />
+  </Style>
+  <!-- Код-блок / терминал: #0e0e0f, r8, JetBrains Mono 12, строка 17. -->
+  <Style Selector="Border.code">
+    <Setter Property="Background" Value="{DynamicResource StekloCodeBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="TextElement.FontFamily" Value="{DynamicResource StekloMonoFontFamily}" />
+    <Setter Property="TextElement.FontSize" Value="12" />
+  </Style>
+  <!-- Строка-плитка (hover-заливка белое 6 %, r8). -->
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="{DynamicResource StekloSpace2}" />
+  </Style>
+
+  <!-- Поповеры и меню (v2: r16, фон surface-2, рамка, «тень большая»): Fluent-шаблоны берут эти свойства из презентера;
+       BoxShadow есть только у Border — тень вешаем на Border шаблона (в шаблонах Fluent он один). -->
+  <Style Selector="MenuFlyoutPresenter">
+    <Setter Property="Background" Value="#E61a1b20" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter /template/ Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource StekloPopoverShadow}" />
+  </Style>
+  <Style Selector="FlyoutPresenter /template/ Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource StekloPopoverShadow}" />
+  </Style>
+  <Style Selector="ToolTip /template/ Border">
+    <Setter Property="BoxShadow" Value="{DynamicResource StekloPopoverShadow}" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="MenuItem /template/ ContentPresenter#PART_LayoutRoot">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+  <Style Selector="MenuItem:pointerover /template/ ContentPresenter#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+  </Style>
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="Background" Value="#E61a1b20" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
+    <Setter Property="Padding" Value="14" />
+  </Style>
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="#E61a1b20" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+
+</Styles>

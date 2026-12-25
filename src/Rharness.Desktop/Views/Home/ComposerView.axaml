@@ -9,66 +9,102 @@
     <conv:OrDash x:Key="OrDash" />
   </UserControl.Resources>
 
-  <!-- Композер (кадр H, features 10.1, 10.2): карточка снизу чата — поле «Написать агенту…» (Enter — отправить, Shift+Enter —
-       строка), ряд чипов = спека запуска («+» — заглушка: файлы и навыки позже; харнес · аккаунт · проект · ветка · права ·
-       модель · усилие из Composer.Chips, переносятся строкой; «этот ПК» — одна машина), справа контекст-метр (клик — поповер
-       с токенами) и круглая кнопка отправки; пока идёт ход — «■ Прервать». Ошибка — красной строкой под полем.
-       DataContext — SessionViewModel. -->
-  <Border Classes="card" Padding="12,10">
+  <!-- Композер (кадр H, features 10.1, 10.2; v2: радиус 20, отступы 14/12/10, низ 18): карточка снизу чата — поле «Написать
+       агенту…» (Enter — отправить, Shift+Enter — строка), ряд чипов одной строкой = спека запуска (ComposerRow: только значения,
+       пустые скрыты, ≤3 видимых, остальные под «⋯»; подпись — в подсказке), справа «этот ПК», контекст-метр (кольцо + %, клик —
+       поповер с токенами) и круглая кнопка отправки; пока идёт ход — на её месте круглая «Прервать» (иконка стоп). Ошибка — красной строкой.
+       DataContext — SessionViewModel; DataContext ряда чипов — ComposerRow (код-бихайнд). -->
+  <Border Classes="card" CornerRadius="{DynamicResource StekloRadiusXLarge}" Padding="14,10,14,12">
     <StackPanel Spacing="8">
       <TextBox x:Name="Input" Text="{Binding Composer.Text, Mode=TwoWay}"
-               Watermark="Написать агенту…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="38" MaxHeight="160"
-               VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent" />
-      <TextBlock Classes="body danger" Text="{Binding Composer.Error}" TextWrapping="Wrap"
+               Watermark="Написать агенту…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="28" MaxHeight="160"
+               VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent" Padding="10,4" />
+      <TextBlock Classes="meta danger" Text="{Binding Composer.Error}" TextWrapping="Wrap" Margin="10,0"
                  IsVisible="{Binding Composer.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-        <Button Classes="ghost" Content="+" Padding="0" Width="26" Height="26" MinHeight="0" VerticalAlignment="Top" Margin="0,1,0,0"
-                FontSize="15" ToolTip.Tip="Файлы и навыки — позже" />
-        <ItemsControl Grid.Column="1" ItemsSource="{Binding Composer.Chips}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <!-- Тип чипа (текст / выбор) — по view-model в коде: DataType для дженерика в XAML не написать -->
-              <home:ComposerChipView Margin="0,0,6,4" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,0,0,0">
-          <ctl:Chip DisplayText="этот ПК" VerticalAlignment="Center" />
-          <Button Classes="ghost" MinHeight="28" Padding="8,4" ToolTip.Tip="Контекст">
+        <!-- «+» — файлы и навыки (заглушка) -->
+        <Button Classes="ghost" Padding="0" Width="28" Height="28" MinHeight="0" VerticalAlignment="Center" ToolTip.Tip="Файлы и навыки — позже">
+          <ctl:StekloIcon Data="{StaticResource IconPlus}" />
+        </Button>
+
+        <!-- ряд чипов: одна строка, без переноса; DataContext — ComposerRow (код-бихайнд) -->
+        <StackPanel x:Name="ChipsRow" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" ClipToBounds="True">
+          <ItemsControl ItemsSource="{Binding Visible}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <home:ComposerChipView />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- «⋯»: чипы, не влезшие в ряд -->
+          <Button Classes="ghost" Padding="0" Width="28" Height="28" MinHeight="0" VerticalAlignment="Center"
+                  ToolTip.Tip="Ещё" IsVisible="{Binding HasOverflow}">
+            <ctl:StekloIcon Data="{StaticResource IconMore}" />
+            <Button.Flyout>
+              <home:OverflowFlyout Placement="Top">
+                <ItemsControl ItemsSource="{Binding Overflow}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <home:ComposerChipView />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </home:OverflowFlyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+
+        <!-- справа: машина · контекст-метр · отправка / прервать -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <ctl:Chip DisplayText="этот ПК" VerticalAlignment="Center" ToolTip.Tip="Машина: сессия идёт на этом компьютере" />
+          <Button Classes="ghost" MinHeight="28" Padding="9,0" ToolTip.Tip="Контекст">
+            <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="6">
+              <ctl:StekloIcon Data="{StaticResource IconRing}" Size="14" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="meta" VerticalAlignment="Center" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
+            </Grid>
             <Button.Flyout>
               <!-- Поповер контекста (кадр H): «Контекст: 41 %» · полоса · «X / Y токенов» · «Вход · Выход» · «Сожмётся на 80 %» -->
               <home:ContextFlyout Placement="Top">
                 <StackPanel Spacing="8" MinWidth="260">
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Classes="body" FontWeight="SemiBold" Text="Контекст:" />
-                    <TextBlock Classes="body" FontWeight="SemiBold" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
+                    <TextBlock Classes="subtitle" Text="Контекст:" />
+                    <TextBlock Classes="subtitle" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
                   </StackPanel>
                   <ctl:ProgressLine Percent="{Binding Usage.ContextFraction, Converter={StaticResource ContextPercent}}"
                                     IsVisible="{Binding Usage.HasUsage}" />
-                  <TextBlock Classes="caption mono dim" Text="{Binding Usage.ContextTokensText}" />
+                  <TextBlock Classes="meta mono dim" Text="{Binding Usage.ContextTokensText}" />
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Classes="caption" Text="Вход · Выход" />
-                    <TextBlock Classes="caption mono" Text="{Binding Usage.InputText}" />
-                    <TextBlock Classes="caption dim" Text="·" />
-                    <TextBlock Classes="caption mono" Text="{Binding Usage.OutputText}" />
+                    <TextBlock Classes="meta" Text="Вход · Выход" />
+                    <TextBlock Classes="meta mono" Text="{Binding Usage.InputText}" />
+                    <TextBlock Classes="meta dim" Text="·" />
+                    <TextBlock Classes="meta mono" Text="{Binding Usage.OutputText}" />
                   </StackPanel>
-                  <TextBlock Classes="caption dim" TextWrapping="Wrap" MaxWidth="280"
+                  <TextBlock Classes="meta dim" TextWrapping="Wrap" MaxWidth="280"
                              Text="Сожмётся на 80 % — тогда харнес начнёт забывать начало разговора." />
                 </StackPanel>
               </home:ContextFlyout>
             </Button.Flyout>
-            <TextBlock Classes="caption" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
           </Button>
           <Button Classes="accent" Width="34" Height="34" MinHeight="0" Padding="0" VerticalAlignment="Center"
-                  Content="↑" FontSize="15" ToolTip.Tip="Отправить (Enter)" Command="{Binding SendCommand}"
-                  IsVisible="{Binding !IsRunning}" />
-          <Button Classes="ghost" Content="■ Прервать" Command="{Binding InterruptCommand}"
-                  IsVisible="{Binding IsRunning}" />
+                  ToolTip.Tip="Отправить (Enter)" Command="{Binding SendCommand}"
+                  IsVisible="{Binding !IsRunning}">
+            <ctl:StekloIcon Data="{StaticResource IconUp}" Foreground="{DynamicResource StekloOnAccentBrush}" />
+          </Button>
+          <Button Classes="accent" Width="34" Height="34" MinHeight="0" Padding="0" VerticalAlignment="Center"
+                  ToolTip.Tip="Прервать" Command="{Binding InterruptCommand}"
+                  IsVisible="{Binding IsRunning}">
+            <ctl:StekloIcon Data="{StaticResource IconStop}" Foreground="{DynamicResource StekloOnAccentBrush}" />
+          </Button>
         </StackPanel>
       </Grid>
     </StackPanel>

@@ -1,34 +1,47 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Окно и базовый текст: Inter 13, цвет текста «Стекла». -->
+  <!-- Окно и базовый текст: Inter 15 (v2 ui/15), цвет текста «Стекла». -->
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource StekloWindowBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource StekloFontFamily}" />
+    <Setter Property="FontSize" Value="15" />
   </Style>
   <Style Selector="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource StekloFontFamily}" />
+    <Setter Property="FontSize" Value="15" />
   </Style>
 
-  <!-- Типографика: Caption 11 · Body 13 · Body2 14 · Subtitle 15 · Title 17; mono — пути и код; цвет — dim/danger/success/accent. -->
+  <!-- Типографика v2 (кадр H, страница «Токены»): title 17 SemiBold/22 · subtitle 15 Medium/20 · body 15 Regular/20 · body2 14/18 ·
+       meta 13/17 · caption 11/14; mono — JetBrains Mono; цвет — dim (третичный) · faint (самый тусклый) · danger/success/accent. -->
   <Style Selector="TextBlock.caption">
     <Setter Property="FontSize" Value="11" />
+    <Setter Property="LineHeight" Value="14" />
     <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
   </Style>
-  <Style Selector="TextBlock.body">
+  <Style Selector="TextBlock.meta">
     <Setter Property="FontSize" Value="13" />
+    <Setter Property="LineHeight" Value="17" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.body">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="LineHeight" Value="20" />
   </Style>
   <Style Selector="TextBlock.body2">
     <Setter Property="FontSize" Value="14" />
+    <Setter Property="LineHeight" Value="18" />
   </Style>
   <Style Selector="TextBlock.subtitle">
     <Setter Property="FontSize" Value="15" />
-    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="FontWeight" Value="Medium" />
   </Style>
   <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="17" />
+    <Setter Property="LineHeight" Value="22" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="TextBlock.mono">
@@ -36,6 +49,9 @@
   </Style>
   <Style Selector="TextBlock.dim">
     <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+  </Style>
+  <Style Selector="TextBlock.faint">
+    <Setter Property="Foreground" Value="{DynamicResource StekloFaintBrush}" />
   </Style>
   <Style Selector="TextBlock.danger">
     <Setter Property="Foreground" Value="{DynamicResource StekloRedSoftBrush}" />
@@ -46,15 +62,22 @@
   <Style Selector="TextBlock.accent">
     <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
   </Style>
+  <!-- Заголовок группы сайдбара (кадр H «rharness», «perimeter»): 13 SemiBold, текст «Стекла» -->
+  <Style Selector="TextBlock.group">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+  </Style>
 
-  <!-- Кнопки: базовая — пилюля на hover-заливке; классы accent (акцент, белый текст) · ghost · outline (рамка акцентом).
+  <!-- Кнопки (v2: M 28–32 · пилюля · 14 Medium): базовая — прозрачная, на hover белое 6 %; классы accent (акцент, белый текст) ·
+       ghost (плитка) · outline (рамка акцентом) · icon (квадрат 28) · link (текст акцентом, в HomeView).
        Состояния :pointerover/:pressed у Fluent красят ContentPresenter — перекрываем так же, иначе появится серый. -->
   <Style Selector="Button">
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
-    <Setter Property="MinHeight" Value="34" />
-    <Setter Property="Padding" Value="16,6" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="14,6" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.accent">
@@ -108,45 +131,18 @@
   <Style Selector="Button.accent:focus /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource StekloOnAccentBrush}" />
   </Style>
-  <!-- Иконка-кнопка (шапка чата «☰», «▤»): квадратная, высота чипа -->
+  <!-- Иконка-кнопка (шапка чата): квадрат 28×28 без паддинга, только StekloIcon внутри -->
   <Style Selector="Button.icon">
     <Setter Property="MinHeight" Value="28" />
     <Setter Property="MinWidth" Value="28" />
-    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="Padding" Value="6" />
   </Style>
 
-  <!-- Заголовок группы сайдбара (кадр H «rharness», «perimeter»): 13 Semi Bold, вторичный цвет -->
-  <Style Selector="TextBlock.group">
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
-  </Style>
-
-  <!-- Поле ввода: цвета — из ресурсов TextControl* (Themes/Steklo.axaml), здесь только форма. -->
+  <!-- Поле ввода: прозрачное (промпт-бокс сидит на карточке композера), 15; цвета — из ресурсов TextControl* (Themes/Steklo.axaml). -->
   <Style Selector="TextBox">
-    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadius}" />
-    <Setter Property="MinHeight" Value="34" />
-    <Setter Property="FontSize" Value="13" />
-  </Style>
-
-  <!-- Карточка (#212530, r16), блок кода (#0e0e0f, r8, моно), строка-плитка (hover-заливка, r10). -->
-  <Style Selector="Border.card">
-    <Setter Property="Background" Value="{DynamicResource StekloCardBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource StekloCardBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
-    <Setter Property="Padding" Value="{DynamicResource StekloSpace3}" />
-  </Style>
-  <Style Selector="Border.code">
-    <Setter Property="Background" Value="{DynamicResource StekloCodeBrush}" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="{DynamicResource StekloSpace2}" />
-    <Setter Property="TextElement.FontFamily" Value="{DynamicResource StekloMonoFontFamily}" />
-    <Setter Property="TextElement.FontSize" Value="12" />
-  </Style>
-  <Style Selector="Border.tile">
-    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
-    <Setter Property="Padding" Value="{DynamicResource StekloSpace2}" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="FontSize" Value="15" />
   </Style>
 
 </Styles>

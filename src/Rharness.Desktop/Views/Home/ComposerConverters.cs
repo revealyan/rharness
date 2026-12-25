@@ -22,13 +22,24 @@ public sealed class OrDash : IValueConverter
 }
 
 /// <summary>
-/// Подпись чипа композера (кадр H: в ряду только значения — «Claude Code», «ak-pro», «Opus 4.6»): есть значение — подпись скрыта
-/// (уходит в подсказку), нет значения — показываем подпись («Ветка», «Модель»). Порядок: Label, ValueText.
+/// Подсказка чипа композера (кадр H: в ряду только значения — «Claude Code», «ak-pro», «Opus 4.6»): «Харнес: claude» · «Проект: C:\work\app»;
+/// причина выключенности (Hint) — второй строкой. Порядок значений: Label, ValueText, Hint (пересчитывается при смене значения).
 /// </summary>
-public sealed class ChipLabel : IMultiValueConverter
+public sealed class ChipTip : IMultiValueConverter
 {
-    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-        values.Count > 1 && values[1] is string { Length: > 0 } ? null : values.Count > 0 ? values[0] : null;
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var label = values.Count > 0 && values[0] is string { Length: > 0 } text ? text : null;
+        var value = values.Count > 1 && values[1] is string { Length: > 0 } chosen ? chosen : null;
+        var hint = values.Count > 2 && values[2] is string { Length: > 0 } reason ? reason : null;
+        if (label is null)
+        {
+            return null;
+        }
+
+        var tip = value is null ? label : $"{label}: {value}";
+        return hint is null ? tip : tip + Environment.NewLine + hint;
+    }
 
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

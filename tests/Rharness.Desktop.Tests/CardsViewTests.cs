@@ -23,7 +23,9 @@ public sealed class CardsViewTests : HeadlessTest
 
             var changes = window.Find<ChangesCardView>()!;
             Assert.NotNull(changes.VisibleText("Изменения"));
-            Assert.NotNull(changes.VisibleText("2 файла +4 −1"));
+            Assert.NotNull(changes.VisibleText("за ход · 2 файла")); // подзаголовок шапки (кадр H), ± — рядом зелёным/красным
+            Assert.NotNull(changes.VisibleText("+4"));
+            Assert.NotNull(changes.VisibleText("−1"));
             Assert.NotNull(changes.VisibleText("App.cs"));
             Assert.NotNull(changes.VisibleText("notes.md"));
             Assert.Equal(Color.Parse("#7be394"), ((ISolidColorBrush)changes.VisibleText("+2")!.Foreground!).Color);
@@ -43,17 +45,18 @@ public sealed class CardsViewTests : HeadlessTest
             var process = window.Find<ProcessCardView>()!;
             Assert.NotNull(process.VisibleText("Работает · PID 48212"));
             Assert.NotNull(process.VisibleText("stderr пусто · супервизор child · stdio"));
+            Assert.Null(process.VisibleText("события процесса ещё не было")); // после processState — строка состояния, не заглушка
             var restart = process.Find<Button>(button => button.Content as string == "Перезапустить")!;
             Assert.Same(session.RestartCommand, restart.Command);
             Assert.True(restart.IsEffectivelyEnabled);
-            Assert.NotNull(window.Find<Button>(button => button.Content as string == "+ Карточка")); // заглушка меню карточек
+            Assert.NotNull(window.Find<Button>(button => button.Flyout is Rharness.Desktop.Views.Home.CardsMenuFlyout && button.IsEffectivelyVisible)); // «+ Карточка» (иконка + текст) — заглушка меню карточек
 
             supervisor.Event("s_1", 5, "processState", """{"state":"exited","exitCode":1,"reason":"crash","stderrTail":"boom"}""");
             await Ui.SettleAsync(app);
             window.UpdateLayout();
             Assert.NotNull(process.VisibleText("Умер · код 1 — crash"));
             Assert.NotNull(process.VisibleText("boom"));
-            Assert.Null(window.Find<Button>(button => button.Content as string == "■ Прервать" && button.IsEffectivelyVisible));
+            Assert.Null(window.Find<Button>(button => button.Command == session.InterruptCommand && button.IsEffectivelyVisible));
         });
     }
 }

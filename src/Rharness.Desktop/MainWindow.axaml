@@ -1,10 +1,20 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="using:Rharness.Desktop"
+        xmlns:shell="using:Rharness.Desktop.Views"
         x:Class="Rharness.Desktop.MainWindow"
         Title="rharness"
+        Icon="avares://rharness/Assets/rharness.ico"
         Width="1440" Height="900"
-        MinWidth="960" MinHeight="600">
-  <!-- Каркас задачи 11: MainView переключает экраны по AppViewModel (DataContext окна). Титлбар свой — полировка, позже. -->
-  <views:MainView />
+        MinWidth="960" MinHeight="600"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="32">
+  <!-- Каркас задачи 11: MainView переключает экраны по AppViewModel (DataContext окна). Рамка своя (дизайн-волна, п.5): системной
+       полосы нет (ExtendClientArea + NoChrome), поверх колонок — полоса 32 (Views/TitleBarView: имя приложения, перетаскивание,
+       свернуть · развернуть · закрыть); чат и колонки идут до верха окна. -->
+  <Panel>
+    <views:MainView />
+    <shell:TitleBarView />
+  </Panel>
 </Window>

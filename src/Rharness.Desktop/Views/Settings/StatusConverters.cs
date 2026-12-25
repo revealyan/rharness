@@ -8,6 +8,25 @@ using Rharness.Protocol;
 
 namespace Rharness.Desktop.Views.Settings;
 
+/// <summary>Пункт навигации настроек → иконка набора v2 (Themes/Steklo.Icons.axaml): Аккаунты · Харнесы · Окружение · О программе.</summary>
+public sealed class TabIcon : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var key = (value as string) switch
+        {
+            "Аккаунты" => "IconUser",
+            "Харнесы" => "IconTerm",
+            "Окружение" => "IconEnv",
+            "О программе" => "IconInfo",
+            _ => null,
+        };
+        return key is not null && Application.Current?.TryGetResource(key, out var geometry) == true ? geometry : null;
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Статус аккаунта → точка: рабочий — зелёная, протух — красная, не проверен — серая.</summary>
 public sealed class AccountStatusToDot : IValueConverter
 {

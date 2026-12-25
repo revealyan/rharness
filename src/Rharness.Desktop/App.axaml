@@ -8,6 +8,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://rharness/Themes/Steklo.axaml" />
+        <ResourceInclude Source="avares://rharness/Themes/Steklo.Icons.axaml" />
         <ResourceInclude Source="avares://rharness/Themes/Steklo.Controls.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
@@ -15,6 +16,7 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://rharness/Themes/Steklo.Styles.axaml" />
+    <StyleInclude Source="avares://rharness/Themes/Steklo.Surfaces.axaml" />
     <StyleInclude Source="avares://rharness/Themes/Steklo.Motion.axaml" />
   </Application.Styles>
 </Application>

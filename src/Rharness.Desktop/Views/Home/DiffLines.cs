@@ -1,14 +1,15 @@
 namespace Rharness.Desktop.Views.Home;
 
-/// <summary>Вид строки диффа — цвет в блоке (DiffLineBrush).</summary>
-public enum DiffLineKind { Context, Added, Removed, Hunk, Header }
+/// <summary>Вид строки диффа — цвет текста и фон строки в блоке (DiffLineBrush / DiffLineBackground).</summary>
+public enum DiffLineKind { Context, Added, Removed }
 
-/// <summary>Строка диффа для блока: номер (в своём файле — новом для контекста/добавленных, старом для удалённых; null — шапка/хунк), текст, вид.</summary>
-public sealed record DiffLine(int? Number, string Text, DiffLineKind Kind);
+/// <summary>Строка диффа для блока: номер (в своём файле — новом для контекста/добавленных, старом для удалённых), текст, вид.</summary>
+public sealed record DiffLine(int Number, string Text, DiffLineKind Kind);
 
 /// <summary>
-/// Unified diff строкой (событие <c>fileEdit</c>) → строки с номерами: заголовки (<c>--- +++</c>) и хунки (<c>@@ -6,7 +6,8 @@</c>)
-/// разбираются, номера идут от начала хунка. Только UI-форматирование — дифф хранится и передаётся как есть.
+/// Unified diff строкой (событие <c>fileEdit</c>) → строки с номерами. Заголовки (<c>--- +++</c>, <c>diff</c>, <c>index</c>) и хунки
+/// (<c>@@ -6,7 +6,8 @@</c>) только разбираются для нумерации — в блок не выводятся (кадр H: только код с номерами). Строки без номера
+/// (до первого хунка) пропускаются. Только UI-форматирование — дифф хранится и передаётся как есть.
 /// </summary>
 public static class DiffLinesBuilder
 {
@@ -28,21 +29,24 @@ public static class DiffLinesBuilder
             if (text.StartsWith("@@", StringComparison.Ordinal))
             {
                 (oldLine, newLine) = HunkStart(text);
-                lines.Add(new DiffLine(null, text, DiffLineKind.Hunk));
                 continue;
             }
 
             if (text.StartsWith("---", StringComparison.Ordinal) || text.StartsWith("+++", StringComparison.Ordinal)
                 || text.StartsWith("diff ", StringComparison.Ordinal) || text.StartsWith("index ", StringComparison.Ordinal))
             {
-                lines.Add(new DiffLine(null, text, DiffLineKind.Header));
                 continue;
             }
 
             var kind = text.StartsWith('+') ? DiffLineKind.Added
                 : text.StartsWith('-') ? DiffLineKind.Removed
                 : DiffLineKind.Context;
-            lines.Add(new DiffLine(kind == DiffLineKind.Removed ? oldLine : newLine, text, kind));
+            var number = kind == DiffLineKind.Removed ? oldLine : newLine;
+            if (number is { } value)
+            {
+                lines.Add(new DiffLine(value, text, kind));
+            }
+
             if (kind != DiffLineKind.Removed)
             {
                 newLine = Next(newLine);

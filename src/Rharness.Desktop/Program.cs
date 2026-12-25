@@ -34,6 +34,6 @@ internal static class Program
                     Win32CompositionMode.RedirectionSurface,
                 ],
             })
-            .WithInterFont()
+            .WithStekloFonts()
             .LogToTrace();
 }

@@ -13,12 +13,13 @@ namespace Rharness.Desktop.Tests;
 /// </summary>
 public static class HeadlessApp
 {
-    /// <summary>Skia (не заглушка рисования): настоящий замер текста Inter и возможность снять кадр окна в PNG.</summary>
+    /// <summary>Skia (не заглушка рисования): настоящий замер текста и возможность снять кадр окна в PNG. Шрифты — те же
+    /// ассеты, что и в окне (StekloFonts: Inter + JetBrains Mono), иначе снимки рисовались бы системным Segoe UI.</summary>
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .UseSkia()
-            .WithInterFont();
+            .WithStekloFonts();
 }
 
 /// <summary>

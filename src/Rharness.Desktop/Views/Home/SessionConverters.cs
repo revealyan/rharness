@@ -54,13 +54,13 @@ public sealed class SessionIsActive : IMultiValueConverter
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Заливка строки сайдбара: активная — акцент на 45 % (StekloAccentFadeBrush), иначе прозрачная. Порядок значений тот же.</summary>
+/// <summary>Заливка строки сайдбара (кадр H): активная — белое 10 % (StekloSelectedBrush) + полоска акцента слева, иначе прозрачная.</summary>
 public sealed class SessionRowBackground : IMultiValueConverter
 {
     private readonly SessionIsActive _active = new();
 
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-        _active.Convert(values, targetType, parameter, culture) is true ? ThemeBrush.Get("StekloAccentFadeBrush") : Brushes.Transparent;
+        _active.Convert(values, targetType, parameter, culture) is true ? ThemeBrush.Get("StekloSelectedBrush") : Brushes.Transparent;
 
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

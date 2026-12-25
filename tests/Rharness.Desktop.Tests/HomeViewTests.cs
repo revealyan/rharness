@@ -70,8 +70,10 @@ public sealed class HomeViewTests : HeadlessTest
             Assert.Equal(1, app.Shell!.TotalCount);
             Assert.NotNull(window.VisibleText("Все: 1 · Ждут: 0"));
             Assert.NotNull(window.VisibleText("app")); // группа — имя папки проекта
-            Assert.NotNull(window.Find<TextBlock>(text => text.Text == "claude · sonnet-4-5" && text.IsEffectivelyVisible)); // под именем
-            var row = window.Find<Button>(button => button.Classes.Contains("row"))!;
+            var listed = window.Find<Button>(button => button.Classes.Contains("row") && ToolTip.GetTip(button) as string == "claude · sonnet-4-5");
+            Assert.NotNull(listed); // строка одной строкой (кадр H): «харнес · модель» — в подсказке
+            var row = listed!;
+            Assert.Equal(34, row.Height);
             Assert.Null(AccentFill(row)); // не активна — без заливки
 
             window.Click(row);
@@ -104,7 +106,8 @@ public sealed class HomeViewTests : HeadlessTest
         });
     }
 
-    /// <summary>Вложенный Border строки с заливкой акцентом на 45 % (StekloAccentFadeBrush) — признак активной строки; полоска акцента слева всегда в шаблоне, поэтому ищем по прозрачности.</summary>
+    /// <summary>Вложенный Border строки с заливкой выбранной строки (белое 10 %, StekloSelectedBrush) — признак активной строки;
+    /// полоска акцента слева всегда в шаблоне, поэтому ищем по прозрачности.</summary>
     private static Border? AccentFill(Control row) =>
-        row.Find<Border>(border => border.Background is ISolidColorBrush { Color: var color, Opacity: 0.45 } && color == Color.Parse("#7c8cff"));
+        row.Find<Border>(border => border.Background is ISolidColorBrush { Color: var color } && color == Color.Parse("#1AFFFFFF"));
 }

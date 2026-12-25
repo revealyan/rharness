@@ -18,7 +18,7 @@ public sealed class CardsMenuViewTests : HeadlessTest
         {
             var session = await SessionScenario.StartedAsync(app, window);
             window.UpdateLayout();
-            var button = window.Find<Button>(candidate => candidate.Content as string == "+ Карточка")!;
+            var button = window.Find<Button>(candidate => candidate.Flyout is CardsMenuFlyout && candidate.IsEffectivelyVisible)!; // «+ Карточка» — иконка + текст
             var menu = window.OpenFlyout(button);
             var popupWindow = TopLevel.GetTopLevel(menu)!;
             popupWindow.UpdateLayout();
