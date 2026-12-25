@@ -8,7 +8,7 @@ namespace Rharness.Supervisor.Tests.Storage;
 public partial class SqliteSessionStoreTests
 {
     [Fact]
-    public void БазаСхемы1_МигрируетНаСхему2_СтрокиНаМесте_SourceПуст()
+    public void БазаСхемы1_МигрируетНаТекущую_СтрокиНаМесте_SourceПуст()
     {
         var paths = new FakePathProvider(_root);
         var file = Path.Combine(_root, SqliteSessionStore.DatabaseFileName);
@@ -27,14 +27,14 @@ public partial class SqliteSessionStoreTests
         Assert.Equal(1, Version(file));
 
         using var store = SqliteSessionStore.Open(paths);
-        Assert.Equal(2, Version(store.DatabaseFile));
+        Assert.Equal(StorageSchema.CurrentVersion, Version(store.DatabaseFile));
         var row = store.Find("s_old")!;
         Assert.Equal(("Старая", "h_old", SessionState.Exited, SessionEndReason.Closed, (SessionSource?)null), (row.Title, row.HarnessSessionId, row.State, row.EndReason, row.Source));
 
         // повторное открытие — шаги уже применены, ничего не ломается
         store.Dispose();
         using var again = SqliteSessionStore.Open(paths);
-        Assert.Equal(2, Version(again.DatabaseFile));
+        Assert.Equal(StorageSchema.CurrentVersion, Version(again.DatabaseFile));
         Assert.Single(again.List());
     }
 

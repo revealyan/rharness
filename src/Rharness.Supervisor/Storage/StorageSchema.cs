@@ -2,13 +2,14 @@ namespace Rharness.Supervisor.Storage;
 
 /// <summary>
 /// Схема базы (docs/protocol.md, раздел 10) и её версии. Миграции — шагами: шаг N поднимает базу с версии N-1 на N
-/// (<see cref="Steps"/>), номер лежит в <c>PRAGMA user_version</c>; своя версия → ничего, больше своей → база от более
-/// новой сборки, читать её нельзя (откат программы по Velopack сохранит файл, но работать с ним не будет).
-/// Шаг 1 — таблицы (схема R0.5, без изменений); шаг 2 — R0.3b: колонка <c>source</c> (live · imported).
+/// (<see cref="Steps"/>, индекс = N-1), номер лежит в <c>PRAGMA user_version</c>; своя версия → ничего, больше своей →
+/// база от более новой сборки, читать её нельзя (откат программы по Velopack сохранит файл, но работать с ним не будет).
+/// Номера версий закреплены за релизами (2026-12-26, головная сессия): 1 — таблицы R0.5 (АДР-006), 2 — R0.3a
+/// (<c>projects</c>, <c>archived_at</c>), 3–11 — свободны, 12 — R0.6a, 13 — R0.3b (<c>source</c>: live · imported).
 /// </summary>
 public static class StorageSchema
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 13;
 
     public const string SessionsTable = "sessions";
 
@@ -49,8 +50,21 @@ public static class StorageSchema
         """,
     ];
 
-    /// <summary>Шаг миграции N-1 → N (индекс в массиве = N-1). Каждый шаг идемпотентен в рамках своей версии.</summary>
-    private static readonly Action<Func<string, object?>>[] Steps = [CreateTables, AddSourceColumn];
+    /// <summary>Шаги миграции по номеру целевой версии (индекс = версия − 1); зарезервированные за другими релизами — пустые до их слияния.</summary>
+    private static readonly Action<Func<string, object?>>[] Steps = CreateSteps();
+
+    private static Action<Func<string, object?>>[] CreateSteps()
+    {
+        Action<Func<string, object?>>[] steps = new Action<Func<string, object?>>[CurrentVersion];
+        steps[0] = CreateTables;
+        for (var version = 2; version <= 12; version++)
+        {
+            steps[version - 1] = Reserved(version); // 2 — R0.3a, 12 — R0.6a: заполняются при их слиянии; остальные свободны
+        }
+
+        steps[CurrentVersion - 1] = AddSourceColumn;
+        return steps;
+    }
 
     /// <summary>Применяет недостающие шаги и ставит <c>user_version</c>; <paramref name="execute"/> выполняет оператор и возвращает скаляр.</summary>
     public static void Migrate(int foundVersion, Func<string, object?> execute)
@@ -80,4 +94,8 @@ public static class StorageSchema
     /// <summary>R0.3b: откуда строка — <c>live</c> (null = запущена у нас) или <c>imported</c> (<c>foreign/import</c>).</summary>
     private static void AddSourceColumn(Func<string, object?> execute) =>
         execute($"ALTER TABLE {SessionsTable} ADD COLUMN {SourceColumn} TEXT");
+
+    private static Action<Func<string, object?>> Reserved(int version) => _ =>
+    {
+    };
 }
