@@ -53,7 +53,7 @@ public sealed class ClaudeAdapter : IHarnessAdapter
         _channel = channel;
         _state = state;
         _process = process;
-        var reader = new HarnessOutputReader(process);
+        var reader = new HarnessOutputReader(process, ct);
         state.Events.Next((seq, at) => new ProcessStateEvent(spec.SessionId, seq, at, ProcessState.Running, process.Pid));
         var mapping = new ClaudeMapping(state, frame => WriteFrameAsync(frame, CancellationToken.None), spec.WorkingDirectory, spec.Prompt);
         _pump = PumpAsync(mapping, reader, ct);
@@ -131,7 +131,7 @@ public sealed class ClaudeAdapter : IHarnessAdapter
     {
         try
         {
-            await foreach (var message in reader.ReadAsync(ct))
+            await foreach (var message in reader.ReadAsync())
             {
                 using (message)
                 {

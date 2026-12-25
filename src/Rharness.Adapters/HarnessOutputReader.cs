@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
@@ -12,17 +11,21 @@ namespace Rharness.Adapters;
 public sealed class HarnessOutputReader
 {
     private readonly TextReader _stdout;
+    private readonly CancellationToken _ct;
     private readonly object _tailLock = new();
     private string _stderrTail = string.Empty;
 
-    public HarnessOutputReader(TextReader stdout, TextReader stderr)
+    /// <param name="ct">Токен чтения stdout: отмена останавливает <see cref="ReadAsync"/> (итератор без параметра —
+    /// так анализатор xunit v3 в тестах не требует передавать токен при каждом вызове).</param>
+    public HarnessOutputReader(TextReader stdout, TextReader stderr, CancellationToken ct = default)
     {
         _stdout = stdout;
+        _ct = ct;
         _ = Task.Run(() => PumpStderrAsync(stderr));
     }
 
-    public HarnessOutputReader(IHarnessProcess process)
-        : this(process.Stdout, process.Stderr)
+    public HarnessOutputReader(IHarnessProcess process, CancellationToken ct)
+        : this(process.Stdout, process.Stderr, ct)
     {
     }
 
@@ -39,11 +42,11 @@ public sealed class HarnessOutputReader
     }
 
     /// <summary>Строкы stdout до EOF; пустые строки пропускаются. Сообщения освобождает потребитель.</summary>
-    public async IAsyncEnumerable<HarnessMessage> ReadAsync([EnumeratorCancellation] CancellationToken ct)
+    public async IAsyncEnumerable<HarnessMessage> ReadAsync()
     {
         while (true)
         {
-            var line = await _stdout.ReadLineAsync(ct);
+            var line = await _stdout.ReadLineAsync(_ct);
             if (line is null)
             {
                 yield break;
