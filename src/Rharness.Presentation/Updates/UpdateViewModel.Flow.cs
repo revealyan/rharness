@@ -115,11 +115,13 @@ public sealed partial class UpdateViewModel
         Restart();
     }
 
-    private void Restart()
+    /// <summary>Возвращает управление только если <see cref="IUpdater.ApplyAndRestart"/> не завершил процесс (фейк в тестах).</summary>
+    private Task Restart()
     {
         ConfirmBeforeRestart = false;
         Restarting?.Invoke(); // оболочка освобождает супервизора и сессии
         _updater.ApplyAndRestart(); // управления не вернёт
+        return Task.CompletedTask;
     }
 
     private void Fail(Exception error)

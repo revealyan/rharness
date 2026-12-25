@@ -28,8 +28,8 @@ public enum UpdateState
 /// ошибка текстом»; <see cref="CheckCommand"/> — проверить, <see cref="UpdateCommand"/> — «Обновить» (скачать) и
 /// «Обновить и перезапустить» (применить); перед применением при живых сессиях — предупреждение
 /// (<see cref="ConfirmBeforeRestart"/>, «Продолжить» — <see cref="ConfirmCommand"/>). Автопроверка при старте —
-/// <see cref="CheckAutoAsync"/>, не чаще раза в день (<see cref="IUpdateCheckStamp"/>).
-/// Presentation знает только <see cref="IUpdater"/>; Velopack — в Desktop. Файлы: состояние (это) · .Flow (проверка, загрузка, перезапуск).
+/// <see cref="CheckAutoAsync"/>, не чаще раза в день (<see cref="IUpdateCheckStamp"/>). Presentation знает только
+/// <see cref="IUpdater"/>; Velopack — в Desktop. Файлы: состояние (это) · .Flow (проверка, загрузка, перезапуск) · .Text (тексты UI).
 /// </summary>
 public sealed partial class UpdateViewModel : ViewModelBase
 {
@@ -57,11 +57,7 @@ public sealed partial class UpdateViewModel : ViewModelBase
 
         CheckCommand = new RharnessCommand(CheckAsync, () => IsInstalled && !IsBusy, dispatcher);
         UpdateCommand = new RharnessCommand(UpdateAsync, () => IsInstalled && Update is not null && !IsBusy && !ConfirmBeforeRestart, dispatcher);
-        ConfirmCommand = new RharnessCommand(() =>
-        {
-            Restart();
-            return Task.CompletedTask;
-        }, () => ConfirmBeforeRestart, dispatcher);
+        ConfirmCommand = new RharnessCommand(Restart, () => ConfirmBeforeRestart, dispatcher);
         CancelRestartCommand = new RharnessCommand(() =>
         {
             ConfirmBeforeRestart = false;
@@ -94,7 +90,7 @@ public sealed partial class UpdateViewModel : ViewModelBase
         {
             if (Set(ref _state, value))
             {
-                RaiseChanged(nameof(IsBusy), nameof(IsAvailable), nameof(StatusText), nameof(ActionText));
+                RaiseChanged(nameof(IsBusy), nameof(IsChecking), nameof(IsDownloading), nameof(IsAvailable), nameof(StatusText), nameof(ActionText), nameof(CardText));
                 CheckCommand.RaiseCanExecuteChanged();
                 UpdateCommand.RaiseCanExecuteChanged();
             }
@@ -109,7 +105,7 @@ public sealed partial class UpdateViewModel : ViewModelBase
         {
             if (Set(ref _update, value))
             {
-                RaiseChanged(nameof(StatusText), nameof(ActionText));
+                RaiseChanged(nameof(StatusText), nameof(ActionText), nameof(CardText));
                 UpdateCommand.RaiseCanExecuteChanged();
             }
         }
@@ -129,7 +125,7 @@ public sealed partial class UpdateViewModel : ViewModelBase
         {
             if (Set(ref _progress, value))
             {
-                RaiseChanged(nameof(StatusText), nameof(ActionText));
+                RaiseChanged(nameof(StatusText), nameof(ActionText), nameof(CardText));
             }
         }
     }
@@ -142,6 +138,7 @@ public sealed partial class UpdateViewModel : ViewModelBase
         {
             if (Set(ref _confirmBeforeRestart, value))
             {
+                OnPropertyChanged(nameof(CardText));
                 CheckCommand.RaiseCanExecuteChanged();
                 UpdateCommand.RaiseCanExecuteChanged();
                 ConfirmCommand.RaiseCanExecuteChanged();
@@ -149,28 +146,4 @@ public sealed partial class UpdateViewModel : ViewModelBase
             }
         }
     }
-
-    public bool IsBusy => State is UpdateState.Checking or UpdateState.Downloading;
-
-    /// <summary>Карточка в сайдбаре: есть что предложить — скачать или перезапустить.</summary>
-    public bool IsAvailable => IsInstalled && State is UpdateState.Available or UpdateState.Downloading or UpdateState.ReadyToRestart;
-
-    public string StatusText => State switch
-    {
-        UpdateState.NotChecked => IsInstalled ? "Обновления не проверялись." : "Запущено не из установленной копии — обновления недоступны.",
-        UpdateState.Checking => "Проверяем…",
-        UpdateState.UpToDate => "У вас последняя версия.",
-        UpdateState.Available => $"Доступна версия {Update?.Version}.",
-        UpdateState.Downloading => $"Скачивание · {Progress}%",
-        UpdateState.ReadyToRestart => $"Версия {Update?.Version} скачана — готово к перезапуску.",
-        _ => "Не получилось.",
-    };
-
-    /// <summary>Текст кнопки: «Обновить» → «Скачивание · N %» → «Обновить и перезапустить».</summary>
-    public string ActionText => State switch
-    {
-        UpdateState.Downloading => $"Скачивание · {Progress}%",
-        UpdateState.ReadyToRestart => "Обновить и перезапустить",
-        _ => "Обновить",
-    };
 }

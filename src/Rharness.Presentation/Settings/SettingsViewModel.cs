@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Rharness.Client;
+using Rharness.Presentation.Updates;
 
 namespace Rharness.Presentation.Settings;
 
@@ -48,19 +49,20 @@ public abstract class SettingsTabViewModel(string title, IUiDispatcher dispatche
 }
 
 /// <summary>
-/// Настройки: вкладки Аккаунты · Харнесы · Окружение. «Харнес не установлен → Установить» рядом с аккаунтом
+/// Настройки: вкладки Аккаунты · Харнесы · Окружение · О программе. «Харнес не установлен → Установить» рядом с аккаунтом
 /// переключает на вкладку харнесов и запускает установку — вкладки не знают друг о друге, связь здесь.
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
     private SettingsTabViewModel? _selectedTab;
 
-    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher)
+    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null)
     {
         Accounts = new AccountsTabViewModel(client, dispatcher);
         Harnesses = new HarnessesTabViewModel(client, dispatcher);
         Environment = new EnvironmentTabViewModel(client, dispatcher);
-        Tabs = [Accounts, Harnesses, Environment];
+        About = new AboutTabViewModel(update, dispatcher);
+        Tabs = [Accounts, Harnesses, Environment, About];
         _selectedTab = Accounts;
 
         Accounts.Changed += OnTabChanged;
@@ -79,6 +81,9 @@ public sealed class SettingsViewModel : ViewModelBase
     public HarnessesTabViewModel Harnesses { get; }
 
     public EnvironmentTabViewModel Environment { get; }
+
+    /// <summary>Вкладка «О программе» (версия, обновления) — обновления не зависят от супервизора, вкладка переживает переподключение.</summary>
+    public AboutTabViewModel About { get; }
 
     public SettingsTabViewModel? SelectedTab
     {

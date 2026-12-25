@@ -33,7 +33,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         {
             client = await _factory.CreateAsync(ct).ConfigureAwait(false);
             var shell = new ShellViewModel(client, _dispatcher);
-            var settings = new SettingsViewModel(client, _dispatcher);
+            var settings = new SettingsViewModel(client, _dispatcher, Update);
             await shell.RefreshAsync().ConfigureAwait(false);
             await settings.RefreshAsync().ConfigureAwait(false);
             await settings.Accounts.DetectAsync().ConfigureAwait(false); // из коробки: аккаунты ищем сами, не ждём кнопки «Обнаружить»

@@ -133,7 +133,7 @@ public sealed class SettingsViewTests : HeadlessTest
             window.UpdateLayout();
 
             Assert.True(claude.IsInstalling);
-            var line = window.Find<ProgressLine>();
+            var line = window.Find<ProgressLine>(candidate => candidate.IsEffectivelyVisible); // в сайдбаре есть скрытая полоса карточки обновления
             Assert.NotNull(line);
             Assert.True(line!.IsEffectivelyVisible);
             Assert.Equal(40, line.Percent);
