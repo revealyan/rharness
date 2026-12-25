@@ -15,6 +15,7 @@ public sealed partial class AccountsTabViewModel
             var listed = await _client.Accounts.ListAsync().ConfigureAwait(false);
             var installed = Installed(status);
             var catalog = await _client.Harnesses.CatalogAsync().ConfigureAwait(false);
+            await LoadDefaultsAsync(catalog.Harnesses).ConfigureAwait(false);
             _dispatcher.Post(() => Apply(listed.Accounts, installed, catalog.Harnesses));
         }
         catch (Exception e)
@@ -42,6 +43,7 @@ public sealed partial class AccountsTabViewModel
                 found.AddRange((await _client.Accounts.DetectAsync(entry.Name).ConfigureAwait(false)).Accounts);
             }
 
+            await LoadDefaultsAsync(catalog.Harnesses).ConfigureAwait(false);
             _dispatcher.Post(() => Apply(found, installed, catalog.Harnesses));
             _dispatcher.Post(() => StatusText = found.Count == 0
                 ? "Аккаунты не найдены — не залогинен → Войти"

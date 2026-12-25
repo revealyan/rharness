@@ -29,7 +29,7 @@ public class ClaudeAccountProviderDetectTests
         Assert.Equal("claude:oauth", account.Id);
         Assert.Equal("claude", account.Harness);
         Assert.Equal("tester@example.com", account.Name);
-        Assert.Equal(AccountKind.OAuth, account.Kind);
+        Assert.Equal(AccountKind.Native, account.Kind); // native — подтип OAuth различает Source
         Assert.Equal(AccountSource.Config, account.Source);
         Assert.Equal(AccountStatus.Unknown, account.Status);
         Assert.Equal(setup.CredentialsPath, account.Detail);
@@ -58,7 +58,7 @@ public class ClaudeAccountProviderDetectTests
 
         Assert.Equal("claude:apiKey", account.Id);
         Assert.Equal("Claude Code (ANTHROPIC_API_KEY)", account.Name);
-        Assert.Equal(AccountKind.ApiKey, account.Kind);
+        Assert.Equal(AccountKind.Native, account.Kind); // native — подтип «ключ» различает Source
         Assert.Equal(AccountSource.Env, account.Source);
         Assert.Equal(AccountStatus.Unknown, account.Status);
         Assert.Equal("переменная окружения ANTHROPIC_API_KEY", account.Detail);

@@ -51,7 +51,7 @@ public sealed partial class ClaudeAccountProvider(
         if (reader.HasOAuth(paths))
         {
             var name = reader.FindAccountName(paths) ?? OAuthAccountName;
-            accounts.Add(new AccountInfo(OAuthAccountId, HarnessId, name, AccountKind.OAuth, AccountSource.Config, Detail: paths.CredentialsPath));
+            accounts.Add(new AccountInfo(OAuthAccountId, HarnessId, name, AccountKind.Native, AccountSource.Config, Detail: paths.CredentialsPath));
         }
 
         if (FindApiKey() is { } key)
@@ -60,7 +60,7 @@ public sealed partial class ClaudeAccountProvider(
                 ApiKeyId,
                 HarnessId,
                 $"Claude Code ({key.Name})",
-                AccountKind.ApiKey,
+                AccountKind.Native,
                 AccountSource.Env,
                 Detail: "переменная окружения " + key.Name,
                 SecretMask: SecretMask.Of(key.Value)));
@@ -76,7 +76,7 @@ public sealed partial class ClaudeAccountProvider(
             throw new ArgumentException($"Аккаунт {account.Id} принадлежит харнесу {account.Harness}, а не {HarnessId}.", nameof(account));
         }
 
-        if (account.Kind == AccountKind.OAuth)
+        if (account.Source == AccountSource.Config)
         {
             // OAuth лежит в родном конфиге и наследуется сам; env-ключи убираем, чтобы харнес не предпочёл их.
             return new Dictionary<string, string?> { [ApiKeyVariable] = null, [AuthTokenVariable] = null };
@@ -100,7 +100,7 @@ public sealed partial class ClaudeAccountProvider(
         }
 
         var window = await loginWindow.RunAsync(CmdExe(), LoginArguments(install.EntryPoint), CliEnvironment(install), cancellationToken);
-        var oauth = (await DetectAsync(cancellationToken)).FirstOrDefault(account => account.Kind == AccountKind.OAuth);
+        var oauth = (await DetectAsync(cancellationToken)).FirstOrDefault(account => account.Source == AccountSource.Config);
         if (oauth is { } account)
         {
             return new LoginResult(LoginOutcome.LoggedIn, account, null);

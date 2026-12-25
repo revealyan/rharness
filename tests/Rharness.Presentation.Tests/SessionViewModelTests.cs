@@ -17,7 +17,7 @@ public partial class SessionViewModelTests
         """{"sessionId":"s_2","model":"claude-sonnet-4-5","cwd":"C:\\work\\app","permissionMode":"acceptEdits","capabilities":["thinking","usage"]}""";
 
     private const string OAuthValid =
-        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid"}]}""";
+        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid"}]}""";
 
     /// <summary>Супервизор с установленным Claude, рабочим аккаунтом и «пустыми» ответами на методы сессии.</summary>
     private static FakeSupervisor Supervisor(Action<FakeSupervisor>? extra = null, Func<int, string>? startResult = null) => new(s =>

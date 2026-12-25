@@ -23,7 +23,7 @@ public sealed class FakeSupervisor : IAsyncDisposable
         """{"harnesses":[{"name":"claude","state":"installed","installedVersion":"2.1.354","path":"C:\\h\\claude.cmd","capabilities":["thinking"]}]}""";
 
     public const string ClaudeAccount =
-        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid","detail":"C:\\Users\\me\\.claude\\.credentials.json"}]}""";
+        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid","detail":"C:\\Users\\me\\.claude\\.credentials.json"}]}""";
 
     /// <summary>Результат harnesses/install — статус харнеса под ключом harness.</summary>
     public const string ClaudeInstallResult =

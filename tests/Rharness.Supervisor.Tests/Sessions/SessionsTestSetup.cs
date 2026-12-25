@@ -51,6 +51,9 @@ internal sealed partial class SessionsTestSetup
     /// <summary>null — запуск изолированной установки; иначе — заданный exe.</summary>
     public HarnessLaunch? LaunchOverride { get; }
 
+    /// <summary>Именованные аккаунты по ключу и база харнеса (R0.8a); null — блок не подключён.</summary>
+    public KeyAccountsTestSetup? Keys { get; }
+
     /// <summary>Каждый созданный адаптер попадает сюда — тест ждёт его, чтобы подать init.</summary>
     public System.Threading.Channels.Channel<FakeHarnessAdapter> Created { get; } =
         System.Threading.Channels.Channel.CreateUnbounded<FakeHarnessAdapter>();
@@ -61,11 +64,18 @@ internal sealed partial class SessionsTestSetup
     public SessionManager Manager { get; }
 
     /// <param name="store">Настоящее хранилище для тестов R0.5; null — без истории.</param>
-    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null, ISessionStore? store = null)
+    /// <param name="keys">Именованные аккаунты по ключу и база харнеса (R0.8a); null — блок не подключён.</param>
+    public SessionsTestSetup(
+        SessionManagerOptions? options = null,
+        Func<FakeHarnessAdapter>? adapterFactory = null,
+        HarnessLaunch? launchOverride = null,
+        ISessionStore? store = null,
+        KeyAccountsTestSetup? keys = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
         Store = store ?? NullSessionStore.None;
+        Keys = keys;
         var versions = new HarnessVersions(Paths, FileSystem);
         var runtime = new HarnessRuntime(Paths, FileSystem, () => throw new InvalidOperationException("сеть в тестах не нужна"));
         versions.MarkInstalled(HarnessCatalog.ClaudeCodeName, HarnessCatalog.ClaudeCodeVersion);
@@ -73,7 +83,7 @@ internal sealed partial class SessionsTestSetup
         Locator = new HarnessLocator(versions, runtime);
 
         FileSystem.CreateDirectory(ProjectPath);
-        Accounts.Accounts.Add(new HarnessAccount(OAuthAccountId, "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.OAuth, Rharness.Supervisor.Accounts.AccountSource.Config));
+        Accounts.Accounts.Add(new HarnessAccount(OAuthAccountId, "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.Native, Rharness.Supervisor.Accounts.AccountSource.Config));
 
         Outbound = new OutboundCalls(new RpcWriter(Output));
         Manager = new SessionManager(
@@ -90,7 +100,8 @@ internal sealed partial class SessionsTestSetup
             },
             Outbound,
             Store,
-            Options);
+            Options,
+            keys?.Block);
     }
 
     /// <summary>«Не установлен»: указатель current убран.</summary>
@@ -107,19 +118,4 @@ internal sealed partial class SessionsTestSetup
         Frames().Where(f => f.Method == Methods.SessionEvent)
             .Select(f => (SessionEvent)f.Params!.Value.Deserialize(ProtocolJson.Wire.SessionEvent)!)
             .ToList();
-
-    /// <summary>Старт с ожиданием адаптера и init: то, что делает настоящий харнес сразу после запуска.</summary>
-    public async Task<(FakeHarnessAdapter Adapter, SessionStartResult Result)> StartAsync(string? prompt = null, CancellationToken ct = default)
-    {
-        var (adapter, start) = await StartPending(prompt, ct);
-        adapter.Initialize();
-        return (adapter, await start);
-    }
-
-    /// <summary>Старт запущен, адаптер создан, init ещё не подан.</summary>
-    public async Task<(FakeHarnessAdapter Adapter, Task<SessionStartResult> Start)> StartPending(string? prompt = null, CancellationToken ct = default)
-    {
-        var start = Manager.StartAsync(StartParams(prompt), ct);
-        return (await Created.Reader.ReadAsync(ct), start);
-    }
 }
