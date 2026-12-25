@@ -1,0 +1,22 @@
+using Rharness.Protocol;
+
+namespace Rharness.Supervisor.Host;
+
+/// <summary>Что супервизор говорит о себе в handshake (docs/protocol.md, раздел 2): версия, кодирование, возможности уровня протокола.</summary>
+public static class SupervisorInfo
+{
+    /// <summary>Семвер <c>rharness-supervisor</c>; константа, пока нет версий сборки.</summary>
+    public const string Version = "0.1.0";
+
+    /// <summary>Кодирование канала — пока только json (АДР-003).</summary>
+    public const string WireEncoding = "json";
+
+    /// <summary>
+    /// Возможности супервизора уровня протокола — ровно список раздела 2. Возможности харнеса — не здесь:
+    /// в <c>harnesses/status</c> и результате <c>session/start</c>.
+    /// </summary>
+    public static readonly string[] Capabilities = ["harnesses.install", "accounts.login", "env.detect", "approval.interactive"];
+
+    /// <summary>Результат <c>initialize</c> — один и тот же на все повторные вызовы (идемпотентность).</summary>
+    public static InitializeResult Handshake() => new(ProtocolInfo.Version, Version, WireEncoding, Capabilities);
+}
