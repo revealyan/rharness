@@ -24,7 +24,6 @@ public sealed class SettingsViewTests : HeadlessTest
             var accounts = app.Settings!.Accounts;
             await app.OpenSettings(accounts);
             window.UpdateLayout();
-
             Assert.True(window.Find<AccountsTabView>()!.IsEffectivelyVisible);
             Assert.NotNull(window.Find<TextBlock>(text => text.Text == "Claude Code (OAuth)"));
             Assert.NotNull(window.Find<TextBlock>(text => text.Text == "рабочий"));
@@ -94,9 +93,7 @@ public sealed class SettingsViewTests : HeadlessTest
         await SettingsAsync(supervisor, async (app, window) =>
         {
             window.UpdateLayout();
-            var environment = window.Find<TextBlock>(text => text.Text == "Окружение")?.FindAncestorOfType<ListBoxItem>()
-                ?? throw new InvalidOperationException("Пункт навигации «Окружение» не найден");
-
+            var environment = window.Find<TextBlock>(text => text.Text == "Окружение")?.FindAncestorOfType<ListBoxItem>() ?? throw new InvalidOperationException("Пункт навигации «Окружение» не найден");
             window.Click(environment);
 
             Assert.Same(app.Settings!.Environment, app.Settings.SelectedTab);
@@ -126,8 +123,6 @@ public sealed class SettingsViewTests : HeadlessTest
         {
             var claude = app.Settings!.Harnesses.Harnesses[0];
             await app.OpenSettings(app.Settings.Harnesses);
-            window.UpdateLayout();
-
             window.Click(window.Button(claude.InstallCommand));
             var request = await supervisor.WaitFor(Methods.HarnessesInstall);
             await Ui.UntilAsync(() => claude.ProgressPercent == 40);
