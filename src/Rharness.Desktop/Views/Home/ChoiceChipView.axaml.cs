@@ -16,6 +16,7 @@ namespace Rharness.Desktop.Views.Home;
 public partial class ChoiceChipView : UserControl
 {
     private INotifyPropertyChanged? _model;
+    private bool _syncing; // заливаем контрол из view-model — обратную запись не делать
 
     public ChoiceChipView()
     {
@@ -32,23 +33,31 @@ public partial class ChoiceChipView : UserControl
         }
 
         _model = null;
-        Chip.Options = [];
-        Chip.SelectedValue = null;
-        switch (DataContext)
+        _syncing = true; // сброс SelectedValue тоже поднимает PropertyChanged — не стереть Selected view-model
+        try
         {
-            case ChoiceChipViewModel<string> chip:
-                Chip.Options = chip.Options.Select(option => new ChipOption(option.Value, option.Title)).ToArray();
-                break;
-            case ChoiceChipViewModel<PermissionMode> chip:
-                Chip.Options = chip.Options.Select(option => new ChipOption(option.Value.ToString() ?? string.Empty, option.Title)).ToArray();
-                break;
-            default:
-                return;
-        }
+            Chip.Options = [];
+            Chip.SelectedValue = null;
+            switch (DataContext)
+            {
+                case ChoiceChipViewModel<string> chip:
+                    Chip.Options = chip.Options.Select(option => new ChipOption(option.Value, option.Title)).ToArray();
+                    break;
+                case ChoiceChipViewModel<PermissionMode> chip:
+                    Chip.Options = chip.Options.Select(option => new ChipOption(option.Value.ToString() ?? string.Empty, option.Title)).ToArray();
+                    break;
+                default:
+                    return;
+            }
 
-        Sync();
-        _model = (ChipViewModel)DataContext;
-        _model.PropertyChanged += OnModelChanged;
+            Sync();
+            _model = (ChipViewModel)DataContext;
+            _model.PropertyChanged += OnModelChanged;
+        }
+        finally
+        {
+            _syncing = false;
+        }
     }
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -59,17 +68,28 @@ public partial class ChoiceChipView : UserControl
         }
     }
 
-    private void Sync() => Chip.SelectedValue = DataContext switch
+    private void Sync()
     {
-        ChoiceChipViewModel<string> chip => chip.Selected?.Value,
-        ChoiceChipViewModel<PermissionMode> chip => chip.Selected?.Value.ToString(),
-        _ => null,
-    };
+        _syncing = true;
+        try
+        {
+            Chip.SelectedValue = DataContext switch
+            {
+                ChoiceChipViewModel<string> chip => chip.Selected?.Value,
+                ChoiceChipViewModel<PermissionMode> chip => chip.Selected?.Value.ToString(),
+                _ => null,
+            };
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
 
     /// <summary>Контрол сменил значение (пункт меню) — тот же пункт в view-model.</summary>
     private void OnChipChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
-        if (change.Property != ChoiceChip.SelectedValueProperty)
+        if (_syncing || change.Property != ChoiceChip.SelectedValueProperty)
         {
             return;
         }

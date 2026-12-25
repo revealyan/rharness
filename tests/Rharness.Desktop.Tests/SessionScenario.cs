@@ -21,11 +21,12 @@ internal static class SessionScenario
     public const string TwoHarnessesInstalled =
         """{"harnesses":[{"name":"claude","state":"installed","installedVersion":"2.1.354","path":"C:\\h\\claude.cmd","capabilities":["thinking"]},{"name":"codex","state":"installed","installedVersion":"0.40","path":"C:\\h\\codex.cmd","capabilities":[]}]}""";
 
-    /// <summary>Правка src/App.cs: одна строка заменена, одна добавлена (JSON-экранированные переводы строк — как на проводе).</summary>
+    /// <summary>Правка src/App.cs: одна строка заменена, одна добавлена. Сырая строка: \n и \t — JSON-эскейпы, как на проводе.</summary>
     public const string AppCsDiff =
-        "--- a/src/App.cs\n+++ b/src/App.cs\n@@ -6,4 +6,5 @@\n using System;\n-\tvar old = 1;\n+\tvar old = 2;\n+\tvar added = 3;\n";
+        """--- a/src/App.cs\n+++ b/src/App.cs\n@@ -6,4 +6,5 @@\n using System;\n-\tvar old = 1;\n+\tvar old = 2;\n+\tvar added = 3;\n""";
 
-    public const string NotesDiff = "--- a/notes.md\n+++ b/notes.md\n@@ -1,2 +1,4 @@\n # Заметки\n+\n+## Новое\n";
+    public const string NotesDiff =
+        """--- a/notes.md\n+++ b/notes.md\n@@ -1,2 +1,4 @@\n # Заметки\n+\n+## Новое\n""";
 
     public static FakeSupervisor Supervisor(Action<FakeSupervisor>? extra = null) => new(fake =>
     {
@@ -47,15 +48,22 @@ internal static class SessionScenario
         return draft;
     }
 
-    /// <summary>Стартовать черновик первым промптом и дождаться применения init-ответа.</summary>
+    /// <summary>Стартовать черновик первым промптом и дождаться применения init-ответа — как в окне: клик по кнопке отправки.</summary>
     public static async Task<SessionViewModel> StartedAsync(AppViewModel app, TopLevel window, string prompt = "Привет")
     {
         var session = DraftWithProject(app);
         session.Composer.Text = prompt;
         window.UpdateLayout();
-        await session.SendCommand.ExecuteAsync();
+        ClickSend(window, session);
+        await Ui.UntilAsync(() => session.SessionId == "s_1");
         await Ui.SettleAsync(app);
-        Assert.Equal("s_1", session.SessionId);
         return session;
     }
+
+    /// <summary>
+    /// Отправка как в окне — клик по привязанной кнопке. Через ICommand.Execute команда идёт fire-and-forget: её
+    /// RaiseCanExecuteChanged после await приходит из пула потоков, и ожидание ExecuteAsync в UI-потоке падает
+    /// (ошибка Presentation, в отчёте); кнопка от такого вызова лишь не обновится в тот момент.
+    /// </summary>
+    public static void ClickSend(TopLevel window, SessionViewModel session) => window.Click(window.Button(session.SendCommand));
 }

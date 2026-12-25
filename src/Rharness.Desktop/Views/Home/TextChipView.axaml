@@ -16,7 +16,7 @@
       <Flyout Placement="Top">
         <StackPanel Spacing="6" MinWidth="360">
           <TextBlock Classes="caption" Text="{Binding Hint}" TextWrapping="Wrap" />
-          <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinWidth="340" Watermark="{Binding Label}" />
+          <TextBox Text="{Binding Value, Mode=TwoWay}" MinWidth="340" Watermark="{Binding Label}" />
         </StackPanel>
       </Flyout>
     </FlyoutBase.AttachedFlyout>
