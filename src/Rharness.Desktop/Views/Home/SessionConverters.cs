@@ -1,0 +1,101 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
+using Rharness.Desktop.Controls;
+using Rharness.Protocol;
+
+namespace Rharness.Desktop.Views.Home;
+
+/// <summary>Кисть из темы «Стекло» по ключу ресурса (для конвертеров, возвращающих кисть).</summary>
+internal static class ThemeBrush
+{
+    public static IBrush Get(string key) =>
+        Application.Current is { } app && app.TryFindResource(key, out var brush) && brush is IBrush found ? found : Brushes.Gray;
+}
+
+/// <summary>Состояние сессии → точка сайдбара и шапки чата: работает — акцент, ждёт — оранжевая, упала — красная, готово — зелёная.</summary>
+public sealed class SessionStateToDot : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is SessionState state
+        ? state switch
+        {
+            SessionState.Running => StatusDotState.Accent,
+            SessionState.Waiting => StatusDotState.Warning,
+            SessionState.Exited => StatusDotState.Error,
+            _ => StatusDotState.Ok,
+        }
+        : StatusDotState.Neutral;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Карточка «Процесс»: true — зелёная (жив), false — красная (умер), null — серая (черновик, события ещё не было).</summary>
+public sealed class ProcessRunningToDot : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        true => StatusDotState.Ok,
+        false => StatusDotState.Error,
+        _ => StatusDotState.Neutral,
+    };
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Строка сайдбара активна: SessionId строки совпадает с SessionId активной сессии. Порядок: SessionId, активный SessionId.</summary>
+public sealed class SessionIsActive : IMultiValueConverter
+{
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Count > 1 && values[0] is string id && values[1] is string active && string.Equals(id, active, StringComparison.Ordinal);
+
+    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Заливка строки сайдбара: активная — акцент на 45 % (StekloAccentFadeBrush), иначе прозрачная. Порядок значений тот же.</summary>
+public sealed class SessionRowBackground : IMultiValueConverter
+{
+    private readonly SessionIsActive _active = new();
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        _active.Convert(values, targetType, parameter, culture) is true ? ThemeBrush.Get("StekloAccentFadeBrush") : Brushes.Transparent;
+
+    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Два значения — одна ссылка (файл в карточке «Изменения» открыт). Порядок: файл, выбранный файл.</summary>
+public sealed class IsSame : IMultiValueConverter
+{
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Count > 1 && values[0] is not null && ReferenceEquals(values[0], values[1]);
+
+    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Имя сессии в шапке чата: пока нет (черновик) — «Новая сессия».</summary>
+public sealed class SessionTitle : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string { Length: > 0 } title ? title : "Новая сессия";
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Путь к папке проекта → имя (последняя папка); пусто — «не выбран». То же правило, что ProjectGroupViewModel.Name.</summary>
+public sealed class ProjectName : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not string path || path.Trim().Length == 0)
+        {
+            return "не выбран";
+        }
+
+        var trimmed = path.TrimEnd('\\', '/');
+        var index = trimmed.LastIndexOfAny(['\\', '/']);
+        return index < 0 ? trimmed : trimmed[(index + 1)..];
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
