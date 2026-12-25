@@ -14,6 +14,15 @@ public sealed class LineCountText : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Подзаголовок карточки «Изменения» (кадр H: «за ход · 3 файла»): 0 файлов — просто «за ход».</summary>
+public sealed class FileCountText : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int count && count > 0 ? "за ход · " + Rharness.Presentation.Formatting.Count(count, "файл", "файла", "файлов") : "за ход";
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Заголовок карточки апрува по инструменту: «Разрешить команду?» для оболочек, «Разрешить правку?» для редакторов, иначе «Разрешить {инструмент}?». Знак предупреждения — иконка в ApprovalView.</summary>
 public sealed class ApprovalTitle : IValueConverter
 {

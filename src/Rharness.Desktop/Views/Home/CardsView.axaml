@@ -13,6 +13,28 @@
       <Setter Property="StaysOpenOnClick" Value="True" />
     </ControlTheme>
   </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Кнопка «✕» в шапке карточки (v2): 24×24, тусклая, hover — белое 10 % -->
+    <!-- Кнопка «✕» в шапке карточки (v2): 24×24, тусклая, hover — белое 10 % -->
+    <Style Selector="Button.close">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    </Style>
+    <Style Selector="Button.close /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+  </UserControl.Styles>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type cards:ChangesCardViewModel}">
       <home:ChangesCardView />
@@ -50,7 +72,7 @@
       <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
                       Message="Карточки — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID, состояние и перезапуск. Выберите сессию слева или начните новую." />
       <ScrollViewer IsVisible="{Binding Shell.HasActiveSession}">
-        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="12,36,12,0" />
+        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="0,36,0,0" />
       </ScrollViewer>
     </DockPanel>
   </Border>
