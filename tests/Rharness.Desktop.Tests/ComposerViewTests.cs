@@ -46,7 +46,7 @@ public sealed class ComposerViewTests : HeadlessTest
             Assert.Equal("codex", session.Composer.Harness.SelectedValue);
             var permission = Assert.IsType<ChoiceChip>(ChipOf(composer, "Права"));
             permission.SelectedValue = "Plan";
-            Assert.Equal(PermissionMode.Plan, session.Composer.Permission.SelectedValue);
+            Assert.Equal(PermissionMode.Plan, session.Composer.Permission.Selected!.Value); // контрол дал строку — view-model подобрал тип
             session.Composer.Permission.Selected = ComposerViewModel.Modes.First(mode => mode.Value == PermissionMode.BypassPermissions);
             Assert.Equal("без вопросов", permission.DisplayText);
             window.Snapshot("home-composer");

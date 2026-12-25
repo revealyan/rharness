@@ -90,7 +90,7 @@ public sealed class ComposerViewModel : ViewModelBase
     public void ApplyStart(SessionStartResult start)
     {
         Model.Value = start.Model;
-        Permission.Selected = Permission.Options.FirstOrDefault(option => option.Value == start.PermissionMode);
+        Permission.Selected = Permission.TypedOptions.FirstOrDefault(option => option.Value == start.PermissionMode);
         Project.Value = start.Cwd;
     }
 
