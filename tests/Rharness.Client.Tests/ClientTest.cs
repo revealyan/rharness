@@ -22,7 +22,7 @@ internal static class ClientTest
     public static string Fail(long id, int code, string message, string? dataJson = null)
     {
         var data = dataJson is null ? "" : $",\"data\":{dataJson}";
-        return $$"""{"jsonrpc":"2.0","id":{{id}},"error":{"code":{{code}},"message":"{{message}}"{{data}}}}""";
+        return $$$"""{"jsonrpc":"2.0","id":{{{id}}},"error":{"code":{{{code}}},"message":"{{{message}}}"{{{data}}}}}""";
     }
 
     /// <summary>Кадр-уведомление от супервизора.</summary>
