@@ -14,6 +14,7 @@ public sealed class SystemHarnessProcess : IHarnessProcess
 
     private readonly Process _process;
     private readonly Task _exit;
+    private int? _exitCode;
 
     private SystemHarnessProcess(Process process)
     {
@@ -29,12 +30,48 @@ public sealed class SystemHarnessProcess : IHarnessProcess
 
     public TextReader Stderr => _process.StandardError;
 
-    public bool HasExited => _process.HasExited;
+    public bool HasExited
+    {
+        get
+        {
+            try
+            {
+                return _process.HasExited;
+            }
+            catch (InvalidOperationException)
+            {
+                // объект Process уже освобождён — значит, процесс давно вышел
+                return true;
+            }
+        }
+    }
 
     public async Task<int> WaitForExitAsync(CancellationToken ct)
     {
         await _exit.WaitAsync(ct);
-        return _process.ExitCode;
+        return ExitCode;
+    }
+
+    /// <summary>Код выхода; после освобождения объекта Process читается из захваченного, а не бросает.</summary>
+    private int ExitCode
+    {
+        get
+        {
+            _exitCode ??= ReadExitCode();
+            return _exitCode.Value;
+        }
+    }
+
+    private int ReadExitCode()
+    {
+        try
+        {
+            return _process.ExitCode;
+        }
+        catch (InvalidOperationException)
+        {
+            return -1;
+        }
     }
 
     public static SystemHarnessProcess Start(ProcessStart start)
@@ -79,6 +116,7 @@ public sealed class SystemHarnessProcess : IHarnessProcess
     {
         Kill();
         await _exit;
+        _ = ExitCode;
         _process.Dispose();
     }
 
