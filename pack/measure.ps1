@@ -81,7 +81,9 @@ try {
   else { exit 1 }
 }
 finally {
-  foreach ($p in @($shell) + @($supervisorId | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })) {
+  $cleanup = @($shell)
+  if ($supervisorId) { $cleanup += Get-Process -Id $supervisorId -ErrorAction SilentlyContinue }
+  foreach ($p in $cleanup) {
     if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
   }
 }
