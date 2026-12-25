@@ -29,7 +29,7 @@ internal static class ClaudeMessageMapper
                 ClaudeToolResultMapper.MapUser(ctx, message.Json);
                 break;
             case ClaudeProtocol.System:
-                await ClaudeResultMapper.MapSystemAsync(ctx, message.Json);
+                ClaudeResultMapper.MapSystem(ctx, message.Json);
                 break;
             case ClaudeProtocol.Result:
                 ClaudeResultMapper.MapResult(ctx, message.Json);

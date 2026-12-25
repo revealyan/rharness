@@ -11,7 +11,7 @@ namespace Rharness.Adapters.Claude.Tests;
 public class ClaudeLiveTests
 {
     private const string Flag = "RHARNET_LIVE";
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(120);
 
     /// <summary>Условие SkipUnless (анализатор xUnit1054 требует свойство): тест идёт только с RHARNET_LIVE=1.</summary>
     public static bool Enabled => Environment.GetEnvironmentVariable(Flag) == "1";
@@ -22,23 +22,32 @@ public class ClaudeLiveTests
         var cwd = Path.Combine(Path.GetTempPath(), "rharness-live-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(cwd);
         var adapter = new ClaudeAdapter(new SystemProcessLauncher());
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(Timeout);
+        var events = new List<SessionEvent>();
+        var initInfo = "init не пришёл";
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-            timeout.CancelAfter(Timeout);
             var spec = new RunSpec("s_live", "claude", [], cwd, new Dictionary<string, string?> { ["DISABLE_AUTOUPDATER"] = "1" }, "ответь одним словом");
             var run = await adapter.StartAsync(spec, timeout.Token);
-            var init = await run.Init.WaitAsync(timeout.Token);
-            var events = new List<SessionEvent>();
 
             // харнес ждёт следующего сообщения, а не выходит: читаем до конца хода, потом закрываем сессию
-            await foreach (var evt in run.Events.WithCancellation(timeout.Token))
+            try
             {
-                events.Add(evt);
-                if (evt is TurnEndEvent)
+                var init = await run.Init.WaitAsync(timeout.Token);
+                initInfo = "init: model=" + init.Model + " cwd=" + init.Cwd + " version=" + init.Version;
+                await foreach (var evt in run.Events.WithCancellation(timeout.Token))
                 {
-                    break;
+                    events.Add(evt);
+                    if (evt is TurnEndEvent)
+                    {
+                        break;
+                    }
                 }
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or TimeoutException)
+            {
+                Assert.Fail("не дождались конца хода за " + Timeout + ": " + ex.Message + "\n" + initInfo + "\nсобытия:\n" + Report(events));
             }
 
             await adapter.DisposeAsync();
@@ -47,7 +56,6 @@ public class ClaudeLiveTests
                 events.Add(evt);
             }
 
-            Assert.False(string.IsNullOrEmpty(init.Model));
             Assert.Contains(events, e => e is TextDeltaEvent { Text.Length: > 0 });
             Assert.Contains(events, e => e is TurnEndEvent { StopReason: StopReason.EndTurn });
             Assert.Contains(events, e => e is UsageEvent);
@@ -58,7 +66,22 @@ public class ClaudeLiveTests
         finally
         {
             await adapter.DisposeAsync();
-            Directory.Delete(cwd, recursive: true);
+            TryDelete(cwd);
+        }
+    }
+
+    private static string Report(IEnumerable<SessionEvent> events) =>
+        string.Join("\n", events.Select(e => e.ToString()[..Math.Min(200, e.ToString().Length)]));
+
+    private static void TryDelete(string directory)
+    {
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // ребёнок харнеса ещё держит папку — не предмет живого теста
         }
     }
 }

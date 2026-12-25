@@ -39,7 +39,8 @@ public class ClaudeLifecycleTests
         var events = await AdapterTestRun.CollectAsync(run.Events);
         Assert.Equal([Kinds.ProcessState, Kinds.ProcessState, Kinds.SessionEnd], AdapterTestRun.KindsOf(events));
         Assert.Equal(127, events.OfType<ProcessStateEvent>().Last().ExitCode);
-        Assert.Equal(string.Empty, launcher.Process!.StdinText);
+        // промпт уходит сразу при запуске — до того, как процесс умер
+        Assert.Equal("""{"type":"user","message":{"role":"user","content":"привет"}}""", launcher.Process!.StdinText.Trim());
     }
 
     [Fact]

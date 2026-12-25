@@ -5,7 +5,8 @@ using Rharness.Protocol;
 namespace Rharness.Adapters.Claude.Tests;
 
 /// <summary>
-/// Ход с текстом и размышлением: init → данные для session/start и промпт после init; assistant → thinkingDelta,
+/// Ход с текстом и размышлением: init → данные для session/start (промпт уходит сразу при запуске — CLI присылает
+/// init только с началом хода); assistant → thinkingDelta,
 /// thinkingEnd, textDelta; result → usage, turnEnd; конец потока → processState, sessionEnd.
 /// </summary>
 public class ClaudeTurnTests
@@ -57,7 +58,7 @@ public class ClaudeTurnTests
     }
 
     [Fact]
-    public async Task Init_ДанныеДляSessionStart_ИПромптУходитПослеInit()
+    public async Task Init_ДанныеДляSessionStart_ПромптУходитСразуПриЗапуске()
     {
         var launcher = new FakeProcessLauncher(AdapterTestRun.Fixture("text-turn.jsonl"));
         var adapter = new ClaudeAdapter(launcher);

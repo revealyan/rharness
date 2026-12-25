@@ -5,23 +5,23 @@ using Rharness.Protocol;
 namespace Rharness.Adapters.Claude;
 
 /// <summary>
-/// <c>system/init</c> → данные для <c>session/start</c> и отправка отложенного промпта (повторный init перед
-/// следующим ходом Claude Code шлёт снова — игнорируется); <c>result</c> → <c>usage</c> (токены хода, окно
+/// <c>system/init</c> → данные для <c>session/start</c> (повторный init перед следующим ходом Claude Code шлёт
+/// снова — игнорируется); <c>result</c> → <c>usage</c> (токены хода, окно
 /// контекста — из <c>modelUsage</c>) и <c>turnEnd</c>; при ошибке хода — перед ним <c>error</c> (recoverable:
 /// сессия жива, человек может написать ещё). Остальные system-сообщения (thinking_tokens, notification,
 /// api_retry) — вне модели событий сборки 1.
 /// </summary>
 internal static class ClaudeResultMapper
 {
-    public static async Task MapSystemAsync(ClaudeMapping ctx, JsonElement message)
+    public static void MapSystem(ClaudeMapping ctx, JsonElement message)
     {
         if (message.String("subtype") == ClaudeProtocol.Init && !ctx.State.Initialized)
         {
-            await MapInitAsync(ctx, message);
+            MapInit(ctx, message);
         }
     }
 
-    private static async Task MapInitAsync(ClaudeMapping ctx, JsonElement message)
+    private static void MapInit(ClaudeMapping ctx, JsonElement message)
     {
         ctx.State.Initialized = true;
         var flags = message.Get("capabilities") is { ValueKind: JsonValueKind.Array } capabilities
@@ -35,12 +35,6 @@ internal static class ClaudeResultMapper
             message.String("claude_code_version") ?? string.Empty,
             flags);
         ctx.State.Init.TrySetResult(init);
-
-        if (ctx.Prompt is { } prompt)
-        {
-            ctx.Prompt = null;
-            await ctx.SendAsync(ClaudeFrames.UserMessage(prompt));
-        }
     }
 
     public static void MapResult(ClaudeMapping ctx, JsonElement message)

@@ -33,7 +33,7 @@ public sealed class ClaudeAdapter : IHarnessAdapter
 
     public Capabilities Capabilities => ClaudeCapabilities.All;
 
-    public Task<HarnessRun> StartAsync(RunSpec spec, CancellationToken ct)
+    public async Task<HarnessRun> StartAsync(RunSpec spec, CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         if (_state is not null)
@@ -55,9 +55,18 @@ public sealed class ClaudeAdapter : IHarnessAdapter
         _process = process;
         var reader = new HarnessOutputReader(process, ct);
         state.Events.Next((seq, at) => new ProcessStateEvent(spec.SessionId, seq, at, ProcessState.Running, process.Pid));
-        var mapping = new ClaudeMapping(state, frame => WriteFrameAsync(frame, CancellationToken.None), spec.WorkingDirectory, spec.Prompt);
+        var mapping = new ClaudeMapping(state, frame => WriteFrameAsync(frame, CancellationToken.None), spec.WorkingDirectory);
         _pump = PumpAsync(mapping, reader, ct);
-        return Task.FromResult(new HarnessRun(state.Init.Task, channel.Reader.ReadAllAsync(CancellationToken.None)));
+
+        // Claude Code присылает system/init только когда начинается ход — то есть когда придёт первое сообщение
+        // (проверено живьём: с открытым пустым stdin CLI молчит). Поэтому промпт уходит сразу, как в Agent SDK,
+        // а HarnessRun.Init завершается уже после него.
+        if (spec.Prompt is { } prompt)
+        {
+            await WriteFrameAsync(ClaudeFrames.UserMessage(prompt), ct);
+        }
+
+        return new HarnessRun(state.Init.Task, channel.Reader.ReadAllAsync(CancellationToken.None));
     }
 
     public async Task SendMessageAsync(string text, CancellationToken ct)
@@ -153,8 +162,16 @@ public sealed class ClaudeAdapter : IHarnessAdapter
                 await _process!.DisposeAsync();
             }
 
-            Finish(mapping, reader, await _process!.WaitForExitAsync(CancellationToken.None));
+            Finish(mapping, reader, await ExitCodeAsync(_process!, reader));
         }
+    }
+
+    private static async Task<int> ExitCodeAsync(IHarnessProcess process, HarnessOutputReader reader)
+    {
+        var exitCode = await process.WaitForExitAsync(CancellationToken.None);
+        // процесс умер — stderr закрыт, но помпа ещё могла не дочитать хвост; ребёнок, унаследовавший поток, не даёт EOF — не ждём дольше секунды
+        await Task.WhenAny(reader.StderrEof, Task.Delay(TimeSpan.FromSeconds(1)));
+        return exitCode;
     }
 
     private void Finish(ClaudeMapping mapping, HarnessOutputReader reader, int exitCode)

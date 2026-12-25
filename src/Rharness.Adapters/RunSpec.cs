@@ -11,7 +11,7 @@ namespace Rharness.Adapters;
 /// <param name="Arguments">Аргументы до флагов машинного режима (например, путь к cli.js); адаптер дописывает свои.</param>
 /// <param name="WorkingDirectory">cwd процесса = папка проекта.</param>
 /// <param name="Environment">Оверлей поверх унаследованных переменных (база + аккаунт); null — убрать переменную.</param>
-/// <param name="Prompt">Первый ход; отправляется, когда харнес инициализирован.</param>
+/// <param name="Prompt">Первый ход; адаптер отправляет его сразу при запуске (Claude Code присылает init только с началом хода).</param>
 /// <param name="Model">Имя модели, как его понимает харнес; null — дефолт харнеса.</param>
 /// <param name="PermissionMode">Режим прав; null — дефолт харнеса.</param>
 /// <param name="ResumeId">Id сессии харнеса для продолжения; в сборке 1 адаптеры не поддерживают (NOT_SUPPORTED).</param>

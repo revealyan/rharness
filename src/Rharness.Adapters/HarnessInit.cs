@@ -23,7 +23,8 @@ public sealed record HarnessInit(
 
 /// <summary>Запущенная сессия харнеса: init и нормализованный поток событий до <c>sessionEnd</c> включительно.</summary>
 /// <param name="Init">Завершится после init-сообщения харнеса; упадёт <see cref="HarnessStartException"/>,
-/// если процесс умер раньше. Таймаут ожидания — на стороне супервизора (<c>HANDSHAKE_TIMEOUT</c>).</param>
+/// если процесс умер раньше. Таймаут ожидания — на стороне супервизора (<c>HANDSHAKE_TIMEOUT</c>). Внимание:
+/// Claude Code присылает init только с началом первого хода — без промпта в спеке ждать его бессмысленно.</param>
 /// <param name="Events">События с <c>seq</c> по возрастанию без пропусков; перечисление заканчивается после
 /// <c>sessionEnd</c>. Буферизуется с момента запуска — можно сначала дождаться init, потом читать.</param>
 public sealed record HarnessRun(Task<HarnessInit> Init, IAsyncEnumerable<SessionEvent> Events);

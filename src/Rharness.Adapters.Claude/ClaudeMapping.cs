@@ -2,9 +2,9 @@ namespace Rharness.Adapters.Claude;
 
 /// <summary>
 /// Контекст, в котором мапперы разбирают сообщения одной сессии: состояние сессии, отправка кадра в stdin
-/// (ответ на control-запрос, отложенный промпт), папка проекта — чтобы путь правки был относительным.
+/// (ответ на control-запрос), папка проекта — чтобы путь правки был относительным.
 /// </summary>
-internal sealed class ClaudeMapping(ClaudeSessionState state, Func<string, Task> sendAsync, string workingDirectory, string? prompt)
+internal sealed class ClaudeMapping(ClaudeSessionState state, Func<string, Task> sendAsync, string workingDirectory)
 {
     public ClaudeSessionState State { get; } = state;
 
@@ -12,7 +12,4 @@ internal sealed class ClaudeMapping(ClaudeSessionState state, Func<string, Task>
     public Func<string, Task> SendAsync { get; } = sendAsync;
 
     public string WorkingDirectory { get; } = workingDirectory;
-
-    /// <summary>Первый ход из спеки: уходит в stdin один раз, когда харнес прислал init.</summary>
-    public string? Prompt { get; set; } = prompt;
 }

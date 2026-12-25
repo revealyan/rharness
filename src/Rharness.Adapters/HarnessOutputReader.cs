@@ -12,6 +12,7 @@ public sealed class HarnessOutputReader
 {
     private readonly TextReader _stdout;
     private readonly CancellationToken _ct;
+    private readonly Task _stderrPump;
     private readonly object _tailLock = new();
     private string _stderrTail = string.Empty;
 
@@ -21,13 +22,16 @@ public sealed class HarnessOutputReader
     {
         _stdout = stdout;
         _ct = ct;
-        _ = Task.Run(() => PumpStderrAsync(stderr));
+        _stderrPump = Task.Run(() => PumpStderrAsync(stderr));
     }
 
     public HarnessOutputReader(IHarnessProcess process, CancellationToken ct)
         : this(process.Stdout, process.Stderr, ct)
     {
     }
+
+    /// <summary>Помпа stderr: завершается по EOF (процесс закрыл поток). Дождаться перед чтением <see cref="StderrTail"/> после смерти процесса.</summary>
+    public Task StderrEof => _stderrPump;
 
     /// <summary>Последние 4 КБ stderr на текущий момент — для <c>processState</c> и <see cref="HarnessStartException"/>.</summary>
     public string StderrTail
