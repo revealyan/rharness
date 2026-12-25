@@ -39,7 +39,7 @@ public sealed partial class SessionViewModel
     {
         if (!_approvals.TryGetValue(request.ApprovalId, out var item))
         {
-            item = new ApprovalItem(request.ApprovalId, request.Tool, request.Input ?? default, request.Description, DateTime.UtcNow, RespondAsync);
+            item = new ApprovalItem(request.ApprovalId, request.Tool, request.Input ?? default, request.Description, DateTime.UtcNow, decision => RespondAsync(request.ApprovalId, decision));
             _approvals[request.ApprovalId] = item;
             Add(item);
             MarkWaiting();
@@ -49,7 +49,7 @@ public sealed partial class SessionViewModel
         return item;
     }
 
-    private Task RespondAsync(ApprovalDecision decision) => _client.Approval.RespondAsync(SessionId!, decision);
+    private Task RespondAsync(string approvalId, ApprovalDecision decision) => _client.Approval.RespondAsync(approvalId, decision);
 
     private void OnText(TextDeltaEvent text)
     {
@@ -109,7 +109,7 @@ public sealed partial class SessionViewModel
         {
             if (!_approvals.TryGetValue(approval.ApprovalId, out var item))
             {
-                item = new ApprovalItem(approval.ApprovalId, approval.Tool, approval.Input, approval.Description, approval.At, RespondAsync);
+                item = new ApprovalItem(approval.ApprovalId, approval.Tool, approval.Input, approval.Description, approval.At, decision => RespondAsync(approval.ApprovalId, decision));
                 _approvals[approval.ApprovalId] = item;
                 Add(item);
             }

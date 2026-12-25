@@ -16,6 +16,9 @@ public sealed partial class AppViewModel
     private SupervisorClient? _client;
     private bool _disposed;
 
+    /// <summary>Подключённый клиент (диагностика, барьер в тестах); null — не подключены.</summary>
+    public SupervisorClient? Client => _client;
+
     private sealed record Readiness(bool IsConfigured, string? Reason, string[] InstalledHarnesses, AccountInfo[] Accounts);
 
     public async Task ConnectAsync(CancellationToken ct = default)

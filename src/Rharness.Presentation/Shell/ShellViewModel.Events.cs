@@ -76,6 +76,12 @@ public sealed partial class ShellViewModel
             Remove(previous.SessionId); // перезапуск: id сменился — строка пересоздаётся
         }
 
+        foreach (var stale in _opened.Where(pair => ReferenceEquals(pair.Value, session)).Select(pair => pair.Key).ToList())
+        {
+            _opened.Remove(stale); // событий со старым id больше не будет
+        }
+
+        _opened[session.SessionId!] = session; // события канала идут в открытую сессию
         var item = ItemFor(session.SessionId!, session.Harness, session.AccountId, session.ProjectPath);
         item.Title ??= session.Title;
         item.Model = session.Model;
