@@ -8,8 +8,9 @@ namespace Rharness.Presentation.Session;
 /// Карточка запроса прав в транскрипте: <c>approval pending</c> создаёт, <c>approval resolved</c> закрывает; решение
 /// уходит отдельным <c>approval/respond</c> (раздел 5) через делегат сессии. Пока pending — команды доступны;
 /// ошибка ответа (APPROVAL_EXPIRED → «просрочено → отказано», APPROVAL_NOT_FOUND) закрывает карточку текстом.
+/// Текст исхода — в ApprovalItem.Outcome.
 /// </summary>
-public sealed class ApprovalItem : TranscriptItem
+public sealed partial class ApprovalItem : TranscriptItem
 {
     private readonly Func<ApprovalDecision, Task> _respond;
     private ApprovalStatus _status = ApprovalStatus.Pending;
@@ -99,43 +100,6 @@ public sealed class ApprovalItem : TranscriptItem
     public RharnessCommand AllowForSessionCommand { get; }
 
     public RharnessCommand AllowAlwaysCommand { get; }
-
-    /// <summary>«Ждёт решения» · «Разрешено» · «Разрешено до конца сессии» · «Отклонено» · «Просрочено → отказано» · «Прервено».</summary>
-    public string OutcomeText
-    {
-        get
-        {
-            if (Status == ApprovalStatus.Pending)
-            {
-                return "Ждёт решения";
-            }
-
-            if (Error is { } error)
-            {
-                return error;
-            }
-
-            if (Decision is { } decision)
-            {
-                return decision switch
-                {
-                    ApprovalDecision.Allow => "Разрешено",
-                    ApprovalDecision.Deny => "Отклонено",
-                    ApprovalDecision.AllowForSession => "Разрешено до конца сессии",
-                    ApprovalDecision.AllowAlways => "Разрешено всегда",
-                    _ => "Закрыто",
-                };
-            }
-
-            return Reason switch
-            {
-                ApprovalReason.Timeout => "Просрочено → отказано",
-                ApprovalReason.Policy => "Отказано политикой",
-                ApprovalReason.Interrupted => "Прервено",
-                _ => "Закрыто",
-            };
-        }
-    }
 
     /// <summary>Событие approval: pending (повторно — только таймаут) или resolved с решением/причиной.</summary>
     internal void Resolve(ApprovalDecision? decision, ApprovalReason? reason)
