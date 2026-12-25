@@ -6,46 +6,42 @@ using Rharness.Supervisor.Tests.Sessions;
 namespace Rharness.Supervisor.Tests.Host;
 
 /// <summary>
-/// Реестр по умолчанию: методы-списки — пустой результат правильного типа; методы задач 5–7 — NOT_SUPPORTED
-/// с именем метода в data; session/* и approval/respond (задача 8) — связаны с блоком Sessions и отвечают его ошибками.
+/// Реестр целиком на фейках: методы-списки отвечают правильным типом (accounts/list пуст до detect), обязательные поля
+/// методов ресурсов проверяются (-32602), session/* и approval/respond — ошибки блока Sessions. Поведение ресурсов —
+/// AccountsMethodsTests, HarnessesMethodsTests, EnvDetectTests.
 /// </summary>
 public class SupervisorMethodsTests
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
 
-    [Theory]
-    [InlineData(Methods.AccountsList, """{"accounts":[]}""")]
-    [InlineData(Methods.HarnessesCatalog, """{"harnesses":[]}""")]
-    [InlineData(Methods.HarnessesStatus, """{"harnesses":[]}""")]
-    [InlineData(Methods.EnvDetect, """{"tools":[]}""")]
-    public async Task МетодыСписки_ПустойРезультатПравилаТипа(string method, string expected)
+    [Fact]
+    public async Task СписокАккаунтов_ПустойДоДetect()
     {
         var router = HostTest.CreateRouter();
         await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
 
-        var response = await router.HandleAsync(RpcMessage.Request(2, method, RpcMessage.EmptyObject), Ct);
+        var response = await router.HandleAsync(RpcMessage.Request(2, Methods.AccountsList, RpcMessage.EmptyObject), Ct);
 
         Assert.Null(response!.Error);
         Assert.True(
-            JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(response.Result!.Value.GetRawText())),
+            JsonNode.DeepEquals(JsonNode.Parse("""{"accounts":[]}"""), JsonNode.Parse(response.Result!.Value.GetRawText())),
             response.Result.Value.GetRawText());
     }
 
     [Theory]
-    [InlineData(Methods.AccountsDetect)]
-    [InlineData(Methods.AccountsValidate)]
-    [InlineData(Methods.AccountsLogin)]
-    [InlineData(Methods.HarnessesInstall)]
-    public async Task НереализованныеМетоды_NotSupported(string method)
+    [InlineData(Methods.AccountsDetect, "harness")]
+    [InlineData(Methods.AccountsValidate, "accountId")]
+    [InlineData(Methods.AccountsLogin, "harness")]
+    [InlineData(Methods.HarnessesInstall, "harness")]
+    public async Task МетодыРесурсов_НетОбязательногоПоля_InvalidParams(string method, string field)
     {
         var router = HostTest.CreateRouter();
         await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
 
         var response = await router.HandleAsync(RpcMessage.Request(2, method, RpcMessage.EmptyObject), Ct);
 
-        Assert.Equal((int)RpcErrorCode.NotSupported, response!.Error!.Code);
-        var expected = $$"""{"feature":"{{method}}"}""";
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(response.Error.Data!.Value.GetRawText())));
+        Assert.Equal((int)RpcErrorCode.InvalidParams, response!.Error!.Code);
+        Assert.Contains($"\"field\":\"{field}\"", response.Error.Data!.Value.GetRawText());
     }
 
     [Fact]
