@@ -21,6 +21,11 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
         DetectCommand = new RharnessCommand(DetectAsync, dispatcher: dispatcher);
         ValidateAllCommand = new RharnessCommand(ValidateAllAsync, dispatcher: dispatcher);
         LoginCommand = new RharnessCommand(LoginAsync, () => !IsLoggingIn, dispatcher);
+        NewAccountCommand = new RharnessCommand(() =>
+        {
+            Editor = new AccountEditorViewModel(null, CreateAsync, () => Editor = null, dispatcher);
+            return Task.CompletedTask;
+        }, () => SupportsKeyAccounts, dispatcher);
     }
 
     public ObservableCollection<AccountItemViewModel> Accounts { get; } = [];
@@ -45,6 +50,7 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
     private void Apply(IEnumerable<AccountInfo> found, HashSet<string> installed, IReadOnlyList<CatalogEntry> catalog)
     {
         Catalog = catalog;
+        _installed = installed;
         var all = found.ToList();
         foreach (var gone in Accounts.Where(item => all.All(account => account.Id != item.Id)).ToList())
         {
@@ -67,6 +73,7 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
             item.HarnessInstalled = installed.Contains(item.Harness);
         }
 
+        UpdateDefaultMarks();
         RaiseChanged();
     }
 

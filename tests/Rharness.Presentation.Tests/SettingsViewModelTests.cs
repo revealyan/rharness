@@ -7,7 +7,7 @@ namespace Rharness.Presentation.Tests;
 public partial class SettingsViewModelTests
 {
     internal const string Accounts =
-        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid","detail":"C:\\Users\\me\\.claude\\.credentials.json"},{"id":"claude:apiKey","harness":"claude","name":"Claude Code (ANTHROPIC_API_KEY)","kind":"apiKey","source":"env","status":"unknown","detail":"переменная окружения ANTHROPIC_API_KEY"}]}""";
+        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid","detail":"C:\\Users\\me\\.claude\\.credentials.json"},{"id":"claude:apiKey","harness":"claude","name":"Claude Code (ANTHROPIC_API_KEY)","kind":"native","source":"env","status":"unknown","detail":"переменная окружения ANTHROPIC_API_KEY"}]}""";
 
     [Fact]
     public async Task Аккаунты_Обнаружить_СписокСТипомСтатусомИМаской()

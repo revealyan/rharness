@@ -16,4 +16,9 @@
     <ProjectReference Include="..\Rharness.Adapters.Claude\Rharness.Adapters.Claude.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- R0.8a: секреты аккаунтов — DPAPI. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
 </Project>

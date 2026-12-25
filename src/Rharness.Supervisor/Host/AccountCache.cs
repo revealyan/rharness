@@ -76,7 +76,7 @@ public sealed class AccountCache
         string.Equals(account.Harness, harness, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Ядро → протокол: kind/source/status — те же enum по значению.
+    /// Ядро → протокол: kind/source/status — те же enum по значению; найденный аккаунт всегда <c>native</c>.
     /// ? решение дочки: в <c>detail</c> протокола одно поле — источник (путь родного конфига, имя переменной),
     /// маску секрета (<c>SecretMask</c>) и пояснение последней проверки склеиваем через « · »: отдельного поля
     /// под маску в протоколе нет, а секрет целиком канал не пересекает.
@@ -89,9 +89,9 @@ public sealed class AccountCache
             cached.Account.Id,
             cached.Account.Harness,
             cached.Account.Name,
-            (Protocol.AccountKind)cached.Account.Kind,
-            (Protocol.AccountSource)cached.Account.Source,
+            Protocol.AccountKind.Native,
             (Protocol.AccountStatus)cached.Account.Status,
-            parts.Any() ? string.Join(" · ", parts) : null);
+            parts.Any() ? string.Join(" · ", parts) : null,
+            (Protocol.AccountSource)cached.Account.Source);
     }
 }

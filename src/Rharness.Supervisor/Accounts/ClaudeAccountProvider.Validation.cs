@@ -38,7 +38,7 @@ public sealed partial class ClaudeAccountProvider : IAccountProvider
 
         try
         {
-            return account.Kind == AccountKind.ApiKey
+            return account.Source == AccountSource.Env
                 ? await ValidateApiKeyAsync(cancellationToken)
                 : await ValidateOAuthAsync(cancellationToken);
         }

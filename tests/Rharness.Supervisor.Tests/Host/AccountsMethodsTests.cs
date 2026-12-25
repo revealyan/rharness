@@ -44,7 +44,7 @@ public class AccountsMethodsTests
 
         Assert.Null(detected!.Error);
         var expected = JsonNode.Parse(
-            """{"accounts":[{"id":"claude:apiKey","harness":"claude","name":"Claude Code (ANTHROPIC_API_KEY)","kind":"apiKey","source":"env","status":"unknown","detail":"переменная окружения ANTHROPIC_API_KEY · sk-…1234"},{"id":"claude:oauth","harness":"claude","name":"Tester","kind":"oauth","source":"config","status":"unknown","detail":"C:\\Users\\tester\\.claude\\.credentials.json"}]}""");
+            """{"accounts":[{"id":"claude:apiKey","harness":"claude","name":"Claude Code (ANTHROPIC_API_KEY)","kind":"native","source":"env","status":"unknown","detail":"переменная окружения ANTHROPIC_API_KEY · sk-…1234"},{"id":"claude:oauth","harness":"claude","name":"Tester","kind":"native","source":"config","status":"unknown","detail":"C:\\Users\\tester\\.claude\\.credentials.json"}]}""");
         Assert.True(JsonNode.DeepEquals(expected, JsonNode.Parse(detected.Result!.Value.GetRawText())), detected.Result.Value.GetRawText());
         Assert.Equal(detected.Result.Value.GetRawText(), listed!.Result!.Value.GetRawText());
     }

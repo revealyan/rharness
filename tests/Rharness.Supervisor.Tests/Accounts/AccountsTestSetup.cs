@@ -99,10 +99,10 @@ public sealed class AccountsTestSetup
     public void InstallClaude() => Install = new HarnessPaths("claude", "2.1.354", InstallDirectory, EntryPoint, NodeExecutable);
 
     /// <summary>Аккаунт-ключ без секрета — как его вернул бы detect.</summary>
-    public static AccountInfo ApiKeyAccount { get; } = new("claude:apiKey", "claude", "key", AccountKind.ApiKey, AccountSource.Env);
+    public static AccountInfo ApiKeyAccount { get; } = new("claude:apiKey", "claude", "key", AccountKind.Native, AccountSource.Env);
 
     /// <summary>OAuth-аккаунт без секрета — как его вернул бы detect.</summary>
-    public static AccountInfo OAuthAccount { get; } = new("claude:oauth", "claude", "oauth", AccountKind.OAuth, AccountSource.Config);
+    public static AccountInfo OAuthAccount { get; } = new("claude:oauth", "claude", "oauth", AccountKind.Native, AccountSource.Config);
 
     /// <summary>Http отвечает заданным кодом с пустым телом.</summary>
     public static FakeHttpMessageHandler Status(HttpStatusCode code) => new(_ => Task.FromResult(new HttpResponseMessage(code)));
