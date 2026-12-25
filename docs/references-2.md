@@ -13,6 +13,7 @@
 | [`references-2/tasks-and-sessions.md`](references-2/tasks-and-sessions.md) | Задачи (TodoWrite → TaskCreate/TaskUpdate, Codex update_plan), slash-команды из `init`, jsonl-сессии, имена, resume/fork, stream-json | 5, 6, 7 |
 | [`references-2/limits.md`](references-2/limits.md) | Лимиты Claude (статус-строка, SDK, REST OAuth, заголовки API) и Z.ai GLM; `/context` и автокомпакт | 8 |
 | [`references-2/vscode.md`](references-2/vscode.md) | VS Code: просмотр MD/PDF/каринок/видео и Source Control — минимум «как в VS Code» | 3 |
+| [`references-2/no-gpu.md`](references-2/no-gpu.md) (+ [`no-gpu-notes.md`](references-2/no-gpu-notes.md)) | Ресурсы без GPU: как Avalonia 11 выбирает режим на Windows, что с `LowLatencyDxgiSwapChain` на WARP/RDP/VM, замеры 7 режимов, план R0.2b и чеклист | «Ресурсы без GPU» (владелец, 26.12) |
 
 ## Самое важное (выжимка)
 
@@ -27,6 +28,7 @@
 - **«Архив и хранение» / «Среды и синхронизация»** — web-мокап v2 (`apps/web/src/views/settings/Archive.tsx`, `Envs.tsx`, данные `data/mock.ts`, в живом режиме скрыты); реальный архив — `archiveSession` в сайдбаре («В архив» / «Вернуть из архива»), у v1 в настройках «Останавливать процесс после простоя».
 - **Задачи: что важно не потерять** — Task*-инструменты у новых моделей только через opt-in (`CLAUDE_CODE_ENABLE_TODO_TOOLS=1` или `--allowedTools TaskCreate,…`; `CLAUDE_CODE_ENABLE_TASKS=0` возвращает `TodoWrite`); структурированный результат — в `tool_use_result`; `init.slash_commands` = готовый список `/`-команд (встроенные + skills + плагины). Codex: `update_plan {explanation?, plan[{step,status}]}`, `codex exec --json` отдаёт `todo_list{items[{text,completed}]}`, app-server — `turn/plan/updated`; TUI рисует «Updated Plan · N/M» с 3 шагами — как наш стикер.
 - **VS Code** — встроенно: Preview-вкладка (курсив, одна на группу, Keep Open), Markdown (CommonMark + KaTeX + Mermaid), картинки (jpg/png/gif/webp/avif/svg), **PDF с 1.149** (PDF.js), **видео/аудио с 1.72**; Source Control: Changes/Staged с U/M/D, drag&drop, построчный stage, Ctrl+Enter, Timeline + Local History, Source Control Graph (1.93). Минимум для rharness — таблица в `vscode.md`.
+- **Без GPU** (`no-gpu.md`) — приложение и без GPU работает само: программый адаптер DXGI (WARP) есть на всех Windows 8+, наш `LowLatencyDxgiSwapChain` на нём создан и рисует (150 МБ, 0 % CPU; Intel — 209); опасен только случай «устройство есть, swap chain на первом кадре падает» — пустое окно без отката (AvaloniaUI/Avalonia#23196), страхуется лог-синком «Exception in render loop» → перезапуск с `--rendering=software`. Software — 112 МБ, 0,6–1,2 % ядра в простое; RedirectionSurface на GPU — 259 МБ, только последний ряд.
 
 ## Чего в референсах нет (чтобы не искать)
 
