@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Rharness.Client;
 using Rharness.Protocol;
 
@@ -8,7 +7,8 @@ namespace Rharness.Presentation.Session;
 /// Сессия: транскрипт + композер + карточки + usage + состояние процесса. Черновик (<see cref="IsDraft"/>) — сессия,
 /// которую ещё не запускали: чипы композера и есть спека запуска, первая отправка делает <c>session/start</c> с промптом.
 /// События <c>session/event</c> подаются через <see cref="Handle"/> — оболочка уже перебросила их в поток UI.
-/// Файлы: тело (это) · SessionViewModel.Events (события → транскрипт) · SessionViewModel.Commands (отправка, прерывание, перезапуск).
+/// Файлы: тело и спека (это) · .State (состояние, условия команд) · .Events / .Lifecycle (события → транскрипт) ·
+/// .Commands / .Control (отправка, прерывание, перезапуск, закрытие).
 /// </summary>
 public sealed partial class SessionViewModel : ViewModelBase
 {
@@ -17,9 +17,6 @@ public sealed partial class SessionViewModel : ViewModelBase
     private readonly Dictionary<string, ToolStepItem> _steps = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ApprovalItem> _approvals = new(StringComparer.Ordinal);
     private string? _sessionId;
-    private SessionState _state = SessionState.Idle;
-    private bool _isRunning;
-    private bool _hasEnded;
     private string? _title;
     private string _harness = string.Empty;
     private string _accountId = string.Empty;
@@ -27,8 +24,6 @@ public sealed partial class SessionViewModel : ViewModelBase
     private string? _model;
     private PermissionMode _permissionMode;
     private string[] _capabilities = [];
-    private DateTime? _lastEventAt;
-    private TaskCompletionSource _turnEnded = NewTurnSignal();
 
     public SessionViewModel(SupervisorClient client, IUiDispatcher dispatcher)
     {
@@ -70,6 +65,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         internal set => Set(ref _title, value);
     }
 
+    /// <summary>Спека запуска, как она ушла (харнес, аккаунт, проект) и как её понял харнес (модель, права, capabilities).</summary>
     public string Harness
     {
         get => _harness;
@@ -107,76 +103,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         private set => Set(ref _capabilities, value.ToArray());
     }
 
-    /// <summary>idle · running (идёт ход) · waiting (ждёт апрув) · exited.</summary>
-    public SessionState State
-    {
-        get => _state;
-        private set
-        {
-            if (Set(ref _state, value))
-            {
-                RaiseChanged(nameof(StateText));
-                RaiseCommands();
-            }
-        }
-    }
-
-    public string StateText => State switch
-    {
-        SessionState.Running => "работает",
-        SessionState.Waiting => "ждёт",
-        SessionState.Exited => "упала",
-        _ => "готово",
-    };
-
-    /// <summary>Ход идёт: от отправки до turnEnd.</summary>
-    public bool IsRunning
-    {
-        get => _isRunning;
-        private set
-        {
-            if (Set(ref _isRunning, value))
-            {
-                RaiseCommands();
-            }
-        }
-    }
-
-    /// <summary>Пришло sessionEnd — событий больше не будет.</summary>
-    public bool HasEnded
-    {
-        get => _hasEnded;
-        private set
-        {
-            if (Set(ref _hasEnded, value))
-            {
-                RaiseCommands();
-            }
-        }
-    }
-
-    public DateTime? LastEventAt
-    {
-        get => _lastEventAt;
-        private set => Set(ref _lastEventAt, value);
-    }
-
-    public bool CanSend => Composer.CanSend && !HasEnded && State != SessionState.Exited
-        && (IsDraft ? Composer.Harness.Selected is not null && Composer.Account.Selected is not null && !string.IsNullOrWhiteSpace(Composer.Project.Value) : true);
-
-    public bool CanInterrupt => !IsDraft && IsRunning;
-
-    public bool CanEditOnTheFly => CanInterrupt && Composer.CanSend;
-
-    public bool CanRestart => !IsDraft;
-
-    public ObservableCollection<TranscriptItem> Transcript { get; } = [];
-
     public ComposerViewModel Composer { get; }
-
-    public CardsViewModel Cards { get; }
-
-    public UsageViewModel Usage { get; }
 
     public RharnessCommand SendCommand { get; }
 
@@ -200,12 +127,4 @@ public sealed partial class SessionViewModel : ViewModelBase
     public event Action<SessionViewModel>? Discarded;
 
     private static TaskCompletionSource NewTurnSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    private void RaiseCommands()
-    {
-        SendCommand.RaiseCanExecuteChanged();
-        InterruptCommand.RaiseCanExecuteChanged();
-        EditOnTheFlyCommand.RaiseCanExecuteChanged();
-        RestartCommand.RaiseCanExecuteChanged();
-    }
 }
