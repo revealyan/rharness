@@ -45,6 +45,13 @@ public sealed class HarnessTestSetup
         Versions = new HarnessVersions(Paths, FileSystem);
         Installer = new HarnessInstaller(FileSystem, Runner, Versions, Runtime);
         Locator = new HarnessLocator(Versions, Runtime);
+
+        // Успешный «npm install»: кладёт точку входа в каталог установки — как настоящий.
+        Runner.OnRun = request =>
+        {
+            FileSystem.WriteAllText(Path.Combine(request.WorkingDirectory, HarnessCatalog.ClaudeCodeEntryPoint), "@echo off");
+            return Task.FromResult(new ProcessResult(0, "added 1 package in 3s", string.Empty));
+        };
     }
 
     public HarnessDefinition Claude => HarnessCatalog.ClaudeCode;
