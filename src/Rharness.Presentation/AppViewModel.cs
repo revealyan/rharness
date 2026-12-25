@@ -18,10 +18,10 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     {
         _factory = factory;
         _dispatcher = dispatcher;
-        ConnectCommand = new RharnessCommand(() => ConnectAsync());
-        ReconnectCommand = new RharnessCommand(ReconnectAsync);
-        OpenSettingsCommand = new RharnessCommand(OpenSettings);
-        GoHomeCommand = new RharnessCommand(GoHome);
+        ConnectCommand = new RharnessCommand(() => ConnectAsync(), dispatcher: dispatcher);
+        ReconnectCommand = new RharnessCommand(ReconnectAsync, dispatcher: dispatcher);
+        OpenSettingsCommand = new RharnessCommand(OpenSettings, dispatcher: dispatcher);
+        GoHomeCommand = new RharnessCommand(GoHome, dispatcher: dispatcher);
         GoToSettingsCommand = new RharnessCommand(() =>
         {
             if (_settings is null)
@@ -31,12 +31,12 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
 
             OpenSettings(_settings.Accounts); // баннер: настройки, вкладка Аккаунты
             return Task.CompletedTask;
-        });
+        }, dispatcher: dispatcher);
         DismissBannerCommand = new RharnessCommand(() =>
         {
             BannerDismissed = true;
             return Task.CompletedTask;
-        });
+        }, dispatcher: dispatcher);
     }
 
     /// <summary>Подключиться к супервизору (первый запуск или после ошибки); повторно — ничего.</summary>

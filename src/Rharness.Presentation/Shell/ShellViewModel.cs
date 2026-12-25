@@ -31,9 +31,9 @@ public sealed partial class ShellViewModel : ViewModelBase
         {
             NewSession();
             return Task.CompletedTask;
-        });
-        RefreshCommand = new RharnessCommand(RefreshAsync);
-        CloseActiveCommand = new RharnessCommand(() => ActiveSession?.CloseCommand.ExecuteAsync() ?? Task.CompletedTask, () => ActiveSession is not null);
+        }, dispatcher: dispatcher);
+        RefreshCommand = new RharnessCommand(RefreshAsync, dispatcher: dispatcher);
+        CloseActiveCommand = new RharnessCommand(() => ActiveSession?.CloseCommand.ExecuteAsync() ?? Task.CompletedTask, () => ActiveSession is not null, dispatcher);
     }
 
     public ObservableCollection<ProjectGroupViewModel> Projects { get; } = [];

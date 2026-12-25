@@ -21,12 +21,12 @@ public sealed class AccountItemViewModel : ViewModelBase
         Id = info.Id;
         Harness = info.Harness;
         Apply(info);
-        ValidateCommand = new RharnessCommand(() => tab.ValidateAsync(this));
+        ValidateCommand = new RharnessCommand(() => tab.ValidateAsync(this), dispatcher: tab.Dispatcher);
         InstallHarnessCommand = new RharnessCommand(() =>
         {
             tab.RequestHarnessInstall(Harness);
             return Task.CompletedTask;
-        });
+        }, dispatcher: tab.Dispatcher);
     }
 
     public string Id { get; }

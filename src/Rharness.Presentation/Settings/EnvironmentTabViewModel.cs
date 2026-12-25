@@ -71,11 +71,11 @@ public sealed class EnvironmentTabViewModel : SettingsTabViewModel
     private readonly SupervisorClient _client;
     private readonly IUiDispatcher _dispatcher;
 
-    public EnvironmentTabViewModel(SupervisorClient client, IUiDispatcher dispatcher) : base("Окружение")
+    public EnvironmentTabViewModel(SupervisorClient client, IUiDispatcher dispatcher) : base("Окружение", dispatcher)
     {
         _client = client;
         _dispatcher = dispatcher;
-        DetectCommand = new RharnessCommand(DetectAsync);
+        DetectCommand = new RharnessCommand(DetectAsync, dispatcher: dispatcher);
     }
 
     public ObservableCollection<EnvToolViewModel> Tools { get; } = [];
@@ -90,8 +90,7 @@ public sealed class EnvironmentTabViewModel : SettingsTabViewModel
 
     public async Task DetectAsync()
     {
-        Busy(true);
-        Error = null;
+        Begin();
         try
         {
             var result = await _client.Env.DetectAsync().ConfigureAwait(false);
