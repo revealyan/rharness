@@ -27,7 +27,7 @@ using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encodin
     NewLine = "\n",
 };
 
-// Harnesses: каталог, версии, приватный Node, установщик, локатор. Installer ждёт свою задачу (harnesses/install).
+// Harnesses: каталог, версии, приватный Node, установщик, локатор — настоящая файловая система и процессы
 var environment = new SystemEnvironmentProvider();
 IPathProvider paths = arguments.Root is { } root ? new FixedPathProvider(root) : new LocalAppDataPathProvider(environment);
 var fileSystem = new SystemFileSystem();
@@ -39,7 +39,7 @@ var locator = new HarnessLocator(versions, runtime);
 var installer = new HarnessInstaller(fileSystem, runner, versions, runtime);
 var catalog = new HarnessCatalog();
 
-// Accounts и Environment: следующие задачи подключат accounts/*, env/detect и harnesses/* через эти же экземпляры
+// Accounts и Environment: родной конфиг Claude, окно входа — новый терминал, локатор установленного харнеса
 var accountProvider = new ClaudeAccountProvider(
     fileSystem, environment, runner, http, new TerminalLoginWindow(), () => locator.Locate(HarnessCatalog.ClaudeCode));
 var detector = new EnvironmentDetector(environment, fileSystem, runner);
@@ -58,10 +58,15 @@ var sessions = new SessionManager(
     () => new ClaudeAdapter(new SystemProcessLauncher()),
     outbound);
 
-var router = SupervisorMethods.CreateRouter(sessions, client =>
+// Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
+var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound);
+var harnesses = new HarnessesMethods(catalog, installer, locator, outbound);
+
+var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
     stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"));
 
 var host = new RpcHost(stdin, writer, router, outbound, stderr);
 var code = await host.RunAsync();
 await sessions.DisposeAsync();
+await accounts.DisposeAsync();
 return code;

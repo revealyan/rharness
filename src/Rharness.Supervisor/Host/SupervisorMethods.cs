@@ -1,35 +1,42 @@
 using System.Text.Json;
 using Rharness.Protocol;
+using Rharness.Supervisor.Env;
 using Rharness.Supervisor.Sessions;
 
 namespace Rharness.Supervisor.Host;
 
 /// <summary>
-/// Реестр методов супервизора по docs/protocol.md (раздел 3). <c>session/*</c> и <c>approval/respond</c> — блок
-/// Sessions (задача 8); <c>accounts/*</c>, <c>harnesses/*</c>, <c>env/*</c> — заглушки до своих задач: методы-списки
-/// отвечают пустым результатом правильного типа, остальные — -32014 NOT_SUPPORTED. Реальная логика заменяет
-/// строку регистрации, схему — нет.
+/// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
+/// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
+/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions. Зависимости приходят параметрами: composition root
+/// собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static class SupervisorMethods
 {
     /// <summary>Роутер со всеми методами сборки 1; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
-    public static MethodRouter CreateRouter(SessionManager sessions, Action<ClientInfo?>? onInitialized = null)
+    public static MethodRouter CreateRouter(
+        SessionManager sessions,
+        AccountsMethods accounts,
+        HarnessesMethods harnesses,
+        EnvironmentDetector detector,
+        Action<ClientInfo?>? onInitialized = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
 
-        // accounts/* — следующая задача: список пуст, пока не вызван detect
-        router.Register<AccountsListParams, AccountsResult>(Methods.AccountsList, _ => new AccountsResult([]));
-        router.RegisterNotSupported(Methods.AccountsDetect);
-        router.RegisterNotSupported(Methods.AccountsValidate);
-        router.RegisterNotSupported(Methods.AccountsLogin);
+        // accounts/* — блок Accounts + кэш статусов
+        router.Register<AccountsDetectParams, AccountsResult>(Methods.AccountsDetect, accounts.DetectAsync);
+        router.Register<AccountsListParams, AccountsResult>(Methods.AccountsList, accounts.ListAsync);
+        router.Register<AccountsValidateParams, AccountsValidateResult>(Methods.AccountsValidate, accounts.ValidateAsync);
+        router.Register<AccountsLoginParams, AccountsLoginResult>(Methods.AccountsLogin, accounts.LoginAsync);
 
-        // harnesses/* — следующая задача: каталог и статус пустые, установки нет
-        router.Register<EmptyResult, HarnessesCatalogResult>(Methods.HarnessesCatalog, _ => new HarnessesCatalogResult([]));
-        router.RegisterNotSupported(Methods.HarnessesInstall);
-        router.Register<EmptyResult, HarnessesStatusResult>(Methods.HarnessesStatus, _ => new HarnessesStatusResult([]));
+        // harnesses/* — блок Harnesses; прогресс установки — уведомления из ChannelProgress
+        router.Register<EmptyResult, HarnessesCatalogResult>(Methods.HarnessesCatalog, harnesses.CatalogAsync);
+        router.Register<EmptyResult, HarnessesStatusResult>(Methods.HarnessesStatus, harnesses.StatusAsync);
+        router.Register<HarnessesInstallParams, HarnessesInstallResult>(Methods.HarnessesInstall, harnesses.InstallAsync);
 
-        // env/* — следующая задача
-        router.Register<EmptyResult, EnvDetectResult>(Methods.EnvDetect, _ => new EnvDetectResult([]));
+        // env/* — блок Environment: все инструменты каталога по порядку
+        router.Register<EmptyResult, EnvDetectResult>(Methods.EnvDetect, async (_, ct) =>
+            new EnvDetectResult((await detector.DetectAsync(ct)).Select(ToEnvTool).ToArray()));
 
         // session/* — блок Sessions
         router.Register<SessionStartParams, SessionStartResult>(Methods.SessionStart, (parms, ct) => sessions.StartAsync(parms, ct));
@@ -43,6 +50,9 @@ public static class SupervisorMethods
 
         return router;
     }
+
+    private static EnvTool ToEnvTool(ToolInfo tool) =>
+        new(tool.Name, tool.Found, tool.Version, tool.Path, tool.Purpose, tool.InstallHint);
 
     private static SessionListResult ToList(SessionManager sessions) =>
         new(sessions.List().Select(s => s.ToInfo()).ToArray());
