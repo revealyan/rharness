@@ -35,7 +35,7 @@ public abstract class ChipViewModel : ViewModelBase
     /// <summary>«Аккаунт: claude:oauth» или только «Аккаунт», пока пусто.</summary>
     public string DisplayText => string.IsNullOrEmpty(ValueText) ? Label : $"{Label}: {ValueText}";
 
-    protected void ValueChanged() => OnPropertyChanged(nameof(ValueText), nameof(DisplayText));
+    protected void ValueChanged() => RaiseChanged(nameof(ValueText), nameof(DisplayText));
 }
 
 /// <summary>Чип со свободным текстом: проект (путь), модель.</summary>
@@ -84,6 +84,8 @@ public sealed class ChoiceChipViewModel<T>(string label, bool isEnabled = true, 
 
     /// <summary>Выбранное значение спеки или default — ничего не выбрано.</summary>
     public T? SelectedValue => Selected is { } selected ? selected.Value : default;
+
+    public override string ValueText => Selected?.Title ?? string.Empty;
 
     /// <summary>Заполняет варианты и выбирает предпочтительный (нет в списке — первый).</summary>
     public void SetOptions(IReadOnlyList<ChipOption<T>> options, T? preferred)
