@@ -73,6 +73,17 @@ public sealed class IsSame : IMultiValueConverter
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Заливка строки файла в карточке «Изменения»: открытая — акцент на 45 %, иначе прозрачная. Порядок: файл, выбранный файл.</summary>
+public sealed class FileRowBackground : IMultiValueConverter
+{
+    private readonly IsSame _same = new();
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        _same.Convert(values, targetType, parameter, culture) is true ? ThemeBrush.Get("StekloAccentFadeBrush") : Brushes.Transparent;
+
+    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>Имя сессии в шапке чата: пока нет (черновик) — «Новая сессия».</summary>
 public sealed class SessionTitle : IValueConverter
 {

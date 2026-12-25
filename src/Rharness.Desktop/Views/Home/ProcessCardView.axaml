@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ProcessCardView">
+  <UserControl.Resources>
+    <conv:ProcessRunningToDot x:Key="ProcessRunningToDot" />
+  </UserControl.Resources>
+
+  <!-- Карточка «Процесс» (кадр H, feature 10.4) — наше: PID · жив/умер · код причины · хвост stderr · «Перезапустить»
+       (в сборке 1 — новая сессия с чистым контекстом в том же проекте). DataContext — ProcessCardViewModel. -->
+  <Border Classes="card" Padding="14,12">
+    <StackPanel Spacing="8">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
+        <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="наше" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <ctl:StatusDot VerticalAlignment="Center" State="{Binding IsRunning, Converter={StaticResource ProcessRunningToDot}}" />
+        <TextBlock Classes="body" VerticalAlignment="Center" Text="{Binding StatusText}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBlock Classes="caption mono dim" Text="{Binding StderrTail}" TextWrapping="Wrap" MaxHeight="120"
+                 IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Classes="caption dim" Text="stderr пусто · супервизор child · stdio"
+                 IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+      <Button Classes="ghost" Content="Перезапустить" Command="{Binding RestartCommand}" HorizontalAlignment="Left" />
+    </StackPanel>
+  </Border>
+</UserControl>

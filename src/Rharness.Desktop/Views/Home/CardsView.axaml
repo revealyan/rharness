@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:cards="using:Rharness.Presentation.Session"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.CardsView">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="{x:Type cards:ChangesCardViewModel}">
+      <home:ChangesCardView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:ProcessCardViewModel}">
+      <home:ProcessCardView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <!-- Колонка карточек справа (кадр H, feature 10.4): «Изменения» и «Процесс» — по Cards.Cards активной сессии (состав и
+       порядок задаст меню «Добавить карточку» — позже); без сессии — пустое состояние; внизу «+ Карточка» — заглушка.
+       DataContext — AppViewModel. -->
+  <Border Background="{DynamicResource StekloPanelBrush}">
+    <DockPanel>
+      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,8,12,16" HorizontalAlignment="Stretch" Content="+ Карточка" />
+      <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
+                      Message="Карточки — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID, состояние и перезапуск. Выберите сессию слева или начните новую." />
+      <ScrollViewer IsVisible="{Binding Shell.HasActiveSession}">
+        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="12,12,12,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="12" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

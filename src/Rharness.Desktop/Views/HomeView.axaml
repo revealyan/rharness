@@ -1,14 +1,43 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.HomeView">
+  <UserControl.Styles>
+    <!-- Общие для главной: разворот (размышление, группа шагов) — шапка без фона, стрелка и текст тусклые, hover — плитка «Стекла». -->
+    <Style Selector="Expander">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+      <Setter Property="Padding" Value="4,4" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Expander /template/ ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <!-- Ссылка-кнопка (карточка апрува: «На сессию», «Всегда»): без фона, текст акцентом; hover — только цвет текста. -->
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloAccentLightBrush}" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+  </UserControl.Styles>
 
-  <!-- Заглушка главного окна (кадр H — следующая задача): сайдбар «проект › сессии», чат, колонка карточек.
-       Пока — пустое состояние и кнопка в настройки. DataContext — AppViewModel. -->
-  <Border Background="{DynamicResource StekloWindowBrush}">
-    <ctl:EmptyState Title="Главная — в работе"
-                    Message="Сайдбар «проект › сессии», чат на всю высоту и колонка карточек появятся следующим шагом. Пока настройки — отсюда."
-                    ActionText="Настройки"
-                    ActionCommand="{Binding OpenSettingsCommand}" />
+  <!-- Главное окно «Стекло» (кадр H, features 4, 5, 10): сайдбар «проект › сессии» 252 · чат на всю высоту · колонка
+       карточек 392. DataContext — AppViewModel; содержимое — только когда подключены (иначе сверху экран соединения). -->
+  <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding Shell, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Grid ColumnDefinitions="252,*,392">
+      <home:SidebarView />
+      <home:ChatView Grid.Column="1" />
+      <home:CardsView Grid.Column="2" />
+    </Grid>
   </Border>
 </UserControl>

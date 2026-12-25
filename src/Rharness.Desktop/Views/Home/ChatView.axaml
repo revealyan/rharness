@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ChatView">
+  <UserControl.Resources>
+    <DataTemplate x:Key="HeaderTemplate">
+      <home:ChatHeaderView />
+    </DataTemplate>
+    <DataTemplate x:Key="TranscriptTemplate">
+      <home:TranscriptView />
+    </DataTemplate>
+    <DataTemplate x:Key="ComposerTemplate">
+      <home:ComposerView />
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <!-- Чат — центр кадра H: шапка поверх транскрипта (титлбар его не отрезает), транскрипт на всю высоту, композер снизу —
+       всё по Shell.ActiveSession (DataContext частей — сессия). Без активной сессии — пустое состояние с «Новая сессия».
+       DataContext — AppViewModel. -->
+  <Border Background="{DynamicResource StekloWindowBrush}">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <ContentControl Content="{Binding Shell.ActiveSession}" ContentTemplate="{StaticResource HeaderTemplate}"
+                      IsVisible="{Binding Shell.HasActiveSession}" />
+      <ContentControl Grid.Row="1" Content="{Binding Shell.ActiveSession}" ContentTemplate="{StaticResource TranscriptTemplate}"
+                      IsVisible="{Binding Shell.HasActiveSession}" />
+      <ctl:EmptyState Grid.Row="1" Margin="24" IsVisible="{Binding !Shell.HasActiveSession}"
+                      Title="Сессий пока нет"
+                      Message="Выберите сессию в сайдбаре или начните новую: промпт уйдёт вместе с чипами композера — харнес, аккаунт, проект, права."
+                      ActionText="Новая сессия" ActionCommand="{Binding Shell.NewSessionCommand}" />
+      <ContentControl Grid.Row="2" Margin="16,0,16,16" Content="{Binding Shell.ActiveSession}"
+                      ContentTemplate="{StaticResource ComposerTemplate}" IsVisible="{Binding Shell.HasActiveSession}" />
+    </Grid>
+  </Border>
+</UserControl>

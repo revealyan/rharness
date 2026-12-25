@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ChangesCardView">
+  <UserControl.Resources>
+    <conv:FileRowBackground x:Key="FileRowBackground" />
+    <conv:LineCountText x:Key="LineCountText" />
+  </UserControl.Resources>
+
+  <!-- Карточка «Изменения» (кадр H, feature 10.4): файлы ± за ход — имя файла и строки зелёным/красным; клик по строке —
+       дифф этого файла под списком (ChangesCardViewModel.Open). DataContext — ChangesCardViewModel. -->
+  <Border Classes="card" Padding="14,12">
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
+        <TextBlock Grid.Column="1" Classes="caption" VerticalAlignment="Center" Text="{Binding Summary}" />
+      </Grid>
+      <TextBlock Classes="caption dim" TextWrapping="Wrap" IsVisible="{Binding !HasChanges}"
+                 Text="За этот ход правок не было." />
+      <ItemsControl ItemsSource="{Binding Files}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <!-- Строка файла: кнопка без фона (hover — от темы), открытая — заливка акцентом во вложенном Border -->
+            <Button Classes="row" Padding="0" Background="Transparent" CornerRadius="8" Margin="0,1"
+                    HorizontalContentAlignment="Stretch" Click="OnFileClick" ToolTip.Tip="{Binding Path}">
+              <Border CornerRadius="8" Padding="8,5">
+                <Border.Background>
+                  <MultiBinding Converter="{StaticResource FileRowBackground}">
+                    <Binding Path="." />
+                    <Binding Path="DataContext.SelectedFile" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                  </MultiBinding>
+                </Border.Background>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Classes="body mono" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Classes="caption success" Margin="8,0,0,0" VerticalAlignment="Center"
+                             Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
+                  <TextBlock Grid.Column="2" Classes="caption danger" Margin="6,0,0,0" VerticalAlignment="Center"
+                             Text="{Binding DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
+                </Grid>
+              </Border>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ContentControl Content="{Binding SelectedFile}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate>
+            <home:DiffView Diff="{Binding Diff}" />
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </StackPanel>
+  </Border>
+</UserControl>
