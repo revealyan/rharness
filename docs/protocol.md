@@ -78,8 +78,10 @@
 | `session/start` | спека запуска (ниже) | `{sessionId, model, cwd, permissionMode, capabilities}` | `HARNESS_NOT_INSTALLED`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID`, `PROJECT_NOT_FOUND`, `HARNESS_START_FAILED`, `HANDSHAKE_TIMEOUT`, `NOT_SUPPORTED`, `SUPERVISOR_BUSY` |
 | `session/sendMessage` | `{sessionId, text}` | `{}` | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED` |
 | `session/interrupt` | `{sessionId}` | `{}` — эффект виден событием `turnEnd` с `stopReason: "interrupted"` | `SESSION_NOT_FOUND`, `NOT_SUPPORTED`, `PROCESS_DIED` |
-| `session/list` | `{}` | `{sessions: SessionInfo[]}` | — |
-| `session/close` | `{sessionId}` | `{}` — kill-tree; события `processState` и `sessionEnd` уходят **до** ответа, после него сессии в списке нет | `SESSION_NOT_FOUND` |
+| `session/list` | `{}` | `{sessions: SessionInfo[]}` — живые (по времени старта), затем закрытые и умершие из хранилища (R0.5, раздел 10; `state: exited`, переживают перезапуск супервизора), последние сверху | — |
+| `session/close` | `{sessionId}` | `{}` — kill-tree; события `processState` и `sessionEnd` уходят **до** ответа; строка в списке остаётся с `state: exited`, `endReason: closed` | `SESSION_NOT_FOUND` |
+| `session/history` | `{sessionId, afterSeq?}` | `{events: SessionEvent[], nextAfterSeq?}` — события сессии из нашего хранилища (раздел 10) в порядке `seq`, страницами **по 500** после `afterSeq` (нет — с начала); `nextAfterSeq` — есть ещё, передать в следующий вызов; null — последняя. Нагрузка — те же конверты, что `session/event`; работает и для закрытых сессий | `SESSION_NOT_FOUND`, -32602 (`afterSeq < 0`) |
+| `session/rename` | `{sessionId, title}` | `{}` — ручное имя (features 2.7): обрезается края и до 200 символов; хранится у нас, переживёт перезапуск; живой сессии — тоже сразу | `SESSION_NOT_FOUND`, -32602 (`title` пуст) |
 
 Спека запуска = ряд чипов композера (features 10.1):
 
@@ -94,13 +96,15 @@
 | `accountId` | да | из `accounts/list`; статус `invalid` → `ACCOUNT_INVALID` |
 | `model` | нет | имя модели, как его понимает харнес; нет — дефолт харнеса |
 | `permissionMode` | нет | `default` · `acceptEdits` · `plan` · `bypassPermissions`; нет — `default` |
-| `prompt` | нет | первый ход; отправляется, когда харнес инициализирован |
-| `branch`, `worktree` | нет | развилка 8: в сборке 1 любое не-null значение → `NOT_SUPPORTED` |
+| `prompt` | нет | первый ход; отправляется, когда харнес инициализирован. **С `resumeSessionId` обязателен** (см. ниже) |
+| `branch`, `worktree` | нет | развилка 8: любое не-null значение → `NOT_SUPPORTED` |
+| `resumeSessionId` | нет | R0.5: продолжить нашу сессию с этим id (закрытую или умершую — из `session/list`): харнес получает id своей сессии из init прошлой сессии (Claude: `--resume <id>`), новая сессия получает **новый id** и `parentId` = этому, имя наследует. Тот же харнес — «перевод» в другой (7.3) не здесь → `NOT_SUPPORTED {feature: "resume:<harness>"}`; у родителя нет id харнеса → -32602 `resumeSessionId: notResumable`; адаптер без cap `resume` → `NOT_SUPPORTED {feature: "resume"}` |
 
 `? решение дочери: session/start` отвечает после init-сообщения харнеса (не сразу после spawn): модель, права и capabilities известны сразу, оболочке не нужен отдельный вид события «готово»; лимит ожидания — `HANDSHAKE_TIMEOUT` 20 с, после чего процесс убит.
 `? решение дочери: accountId` обязателен — чип «Аккаунт» всегда выбран (в сборке 1 выбор из одного), протокол не угадывает.
+`? решение дочки (R0.5): с `resumeSessionId` промпт обязателен → иначе -32602 `{field: "prompt", reason: "required with resumeSessionId"}`. Claude Code 2.1.229 не присылает init без хода (проверено: `--resume <id>` с открытым stdin — 20 с тишины; с промптом — init с тем же `session_id` и контекстом), значит продолжение без промпта превратилось бы в `HANDSHAKE_TIMEOUT`. В оболочке «Продолжить» открывает композер, первое сообщение и есть этот промпт.`
 
-`SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt}`; `waiting` = есть ожидающий апрув.
+`SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt, title?, parentId?, endReason?}`; `waiting` = есть ожидающий апрув; `title` — первый промпт (первая строка до 60 симв.), унаследованное при resume или ручное; `parentId` — чья продолжение; `endReason` (`closed` · `processExited` · `error`) — чем кончилась, у живой пуст; у строк из хранилища `pid` пуст, `state` всегда `exited`. Все три поля необязательные — ответы старого супервизора читаются.
 
 ### approval/respond — ответ на запрос прав
 
@@ -222,7 +226,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | accounts | `AccountsDetectParams(Harness)`, `AccountsListParams`, `AccountsValidateParams(AccountId)`, `AccountsValidateResult(Status, Detail?, CheckedAt)`, `AccountsLoginParams(Harness)`, `AccountsLoginResult(LoginId)`, `AccountsResult(Accounts)`, `AccountInfo(Id, Harness, Name, Kind, Source, Status, Detail?)`, `LoginFinishedNotification(LoginId, Harness, Outcome, AccountId?, Detail?)`; `enum AccountKind { OAuth, ApiKey }`, `enum AccountSource { Config, Env }`, `enum AccountStatus { Unknown, Valid, Invalid }`, `enum LoginOutcome { LoggedIn, Cancelled, Failed }` |
 | harnesses | `HarnessesCatalogResult(Harnesses)`, `CatalogEntry(Name, Title, Version, SizeBytes?)`, `HarnessesStatusResult(Harnesses)`, `HarnessStatus(Name, State, InstalledVersion?, Path?, Capabilities)`, `HarnessesInstallParams(Harness)`, `HarnessesInstallResult(Harness)`, `InstallProgressNotification(Harness, Phase, ReceivedBytes?, TotalBytes?, Message?)`; `enum HarnessState { NotInstalled, Installed, InstalledOutdated }`, `enum InstallPhase { Download, Verify, Unpack, Runtime }` |
 | env | `EnvDetectResult(Tools)`, `EnvTool(Name, Found, Version?, Path?, Purpose, InstallHint?)` |
-| session | `SessionStartParams(Harness, ProjectPath, AccountId, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
+| session | `SessionStartParams(Harness, ProjectPath, AccountId, Model?, PermissionMode?, Prompt?, Branch?, Worktree?, ResumeSessionId?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt, Title?, ParentId?, EndReason?)`, `SessionHistoryParams(SessionId, AfterSeq?)`, `SessionHistoryResult(Events: SessionEvent[], NextAfterSeq?)`, `SessionRenameParams(SessionId, Title)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
 | approval | `ApprovalRequestParams(ApprovalId, SessionId, Tool, Input: JsonElement?, Description, TimeoutMs)`, `ApprovalRespondParams(ApprovalId, Decision)`; `enum ApprovalDecision { Allow, Deny, AllowForSession, AllowAlways }`, `enum ApprovalStatus { Pending, Resolved }` |
 | события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }` |
 
@@ -230,7 +234,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 
 ## 8. Соответствие Claude Code stream-json (АДР-001)
 
-Только соответствие, детали адаптера — задача 4. Спека запуска: `claude --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio [--model M] [--permission-mode P]`, cwd = `projectPath`, env = база + аккаунт (материализация) + `DISABLE_AUTOUPDATER=1`.
+Только соответствие, детали адаптера — задача 4. Спека запуска: `claude --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio [--model M] [--permission-mode P] [--resume <harness_session_id>]`, cwd = `projectPath`, env = база + аккаунт (материализация) + `DISABLE_AUTOUPDATER=1`. `--resume` ставится по `resumeSessionId` (R0.5): id берётся из `session_id` init-сообщения прошлой сессии; проверено на 2.1.229 — init приходит с тем же `session_id`, контекст сохранён.
 
 | Claude Code (stdout) | наш канал |
 |---|---|
@@ -244,8 +248,18 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | control_request `interrupt` | `session/interrupt` → `turnEnd` `stopReason: "interrupted"` |
 | процесс умер, stderr | `processState` (`exited`, `exitCode`, `stderrTail`) + `sessionEnd` |
 
-Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`. Дрейф флагов между версиями — проба при старте (АДР-001).
+Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume` (R0.5 — не событие, а умение продолжить сессию: по нему супервизор пускает `resumeSessionId`). Дрейф флагов между версиями — проба при старте (АДР-001).
 
 ## 9. За горизонтом
 
-Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+Echo сообщений пользователя (сейчас ход человека в транскрипт ставит оболочка — в базе его нет), «перевод» сессии в другой харнес (саммари, 7.3), `--fork-session`, фоновый микрозапрос имени (ai-title — часть b R0.5), несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+
+## 10. Хранилище (R0.5, АДР-006)
+
+Наша база — источник правды о транскрипте (развилка 4 закрыта 2026-12-26); родное хранилище харнеса (`~/.claude/projects/*.jsonl`) — кэш, из него харнес берёт контекст при `--resume`.
+
+- Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS`, версия — `PRAGMA user_version` (сейчас 1); база от более новой сборки не открывается.
+- `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`.
+- `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase.
+- Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
+- `session/list` = живые из памяти + строки хранилища, которых нет в памяти. Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.

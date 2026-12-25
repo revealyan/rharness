@@ -90,12 +90,17 @@ public sealed partial class ShellViewModel
         return session;
     }
 
-    /// <summary>Закрыть сессию из сайдбара: <c>session/close</c>; событие <c>sessionEnd closed</c> закроет вид, строка останется «закрыта».</summary>
+    /// <summary>Закрыть сессию из сайдбара: <c>session/close</c>; событие <c>sessionEnd closed</c> закроет вид, строка останется
+    /// «закрыта». Прошлой сессии, которой супервизор уже не знает (перезапуск), — ничего не делать, это не ошибка.</summary>
     public async Task CloseAsync(SessionListItemViewModel item)
     {
         try
         {
             await _client.Sessions.CloseAsync(item.SessionId).ConfigureAwait(false);
+        }
+        catch (RpcException e) when (e.Is(RpcErrorCode.SessionNotFound))
+        {
+            // строка истории — процесс давно умер
         }
         catch (Exception e)
         {

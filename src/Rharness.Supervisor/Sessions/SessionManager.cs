@@ -45,12 +45,16 @@ public sealed partial class SessionManager(
     public IReadOnlyList<SessionSnapshot> List()
     {
         var now = DateTime.UtcNow;
+        List<SessionSnapshot> live;
+        HashSet<string> known;
         lock (_gate)
         {
-            var live = _sessions.Values.Where(s => s.IsPublished).Select(s => s.Snapshot(now, Options.SilentAfter)).OrderBy(s => s.CreatedAt);
-            var known = _sessions.Keys.ToHashSet(StringComparer.Ordinal);
-            return [.. live, .. store.List().Where(r => !known.Contains(r.Id)).Select(SessionSnapshot.FromRecord)];
+            live = [.. _sessions.Values.Where(s => s.IsPublished).Select(s => s.Snapshot(now, Options.SilentAfter)).OrderBy(s => s.CreatedAt)];
+            known = [.. _sessions.Keys]; //Ordinal
         }
+
+        // базу читаем вне замка сессий: диск может быть медленным, а список зовут часто
+        return [.. live, .. store.List().Where(r => !known.Contains(r.Id)).Select(SessionSnapshot.FromRecord)];
     }
 
     /// <summary>Опубликованная сессия по id; иначе — <c>SESSION_NOT_FOUND</c> (или -32602, если id пуст).</summary>
