@@ -20,7 +20,7 @@ public static partial class VersionParser
     public static string? Parse(string output)
     {
         var lines = output
-            .Replace('\0', ' ')
+            .Replace("\0", string.Empty)
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(line => line.Length > 0)
             .ToArray();
