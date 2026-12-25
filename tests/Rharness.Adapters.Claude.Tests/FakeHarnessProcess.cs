@@ -46,6 +46,7 @@ internal sealed class FakeHarnessProcess : IHarnessProcess
     public ValueTask DisposeAsync()
     {
         Disposed = true;
+        _stdin.Writer.TryComplete();
         EndOfOutput(0);
         return ValueTask.CompletedTask;
     }
