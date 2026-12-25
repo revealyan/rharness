@@ -12,3 +12,4 @@ TestResults/
 
 # рабочие копии воркеров Perimeter
 .perimeter/
+.serena/
