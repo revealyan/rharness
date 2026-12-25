@@ -1,0 +1,48 @@
+# Релиз по тегу v*: те же сборка и тесты, что в build.yml, затем zip через pack/pack.ps1 и релиз GitHub с заметками.
+# Имя zip знает только pack.ps1 (версия — из handshake супервизора), поэтому путь к файлу — маской.
+name: Релиз
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # gh release create
+
+jobs:
+  release:
+    name: Сборка Release, тесты, zip, релиз
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x   # в global.json версии sdk нет — там только test.runner
+
+      - name: Restore
+        run: dotnet restore Rharness.slnx
+
+      - name: Сборка (Release)
+        run: dotnet build Rharness.slnx -c Release --no-restore
+
+      - name: Тесты (Release)
+        run: dotnet test Rharness.slnx -c Release
+
+      # Нужен pwsh 7: скрипт в UTF-8 без BOM, Windows PowerShell 5.1 читает его в ANSI (см. pack/pack.ps1)
+      - name: Упаковка (pack/pack.ps1)
+        shell: pwsh
+        run: ./pack/pack.ps1
+
+      # bash раскрывает маску в путь к файлу; сам gh маски в аргументах не разворачивает.
+      # Тег — через env, а не подстановкой в скрипт.
+      - name: Релиз GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" artifacts/rharness-*-win-x64.zip --generate-notes

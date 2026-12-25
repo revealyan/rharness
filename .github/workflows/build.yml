@@ -1,0 +1,47 @@
+# Сборка и тесты: push в main и любой pull request.
+# Тесты идут в режиме Microsoft.Testing.Platform (global.json → test.runner), поэтому в dotnet test флаги MSBuild не передаём.
+name: Сборка и тесты
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Restore, сборка Release, тесты
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x   # в global.json версии sdk нет — там только test.runner
+
+      - name: Restore
+        run: dotnet restore Rharness.slnx
+
+      - name: Сборка (Release)
+        run: dotnet build Rharness.slnx -c Release --no-restore
+
+      # bash + pipefail: код выхода dotnet test сохраняется через tee, а лог падения уходит в артефакт
+      - name: Тесты (Release)
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet test Rharness.slnx -c Release 2>&1 | tee test-results.log
+
+      - name: Логи тестов (только при падении)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs
+          path: test-results.log
+          if-no-files-found: warn

@@ -43,3 +43,20 @@ pwsh pack/pack.ps1               # ReadyToRun включён; -NoReadyToRun — 
 Для разработки отдельная публикация не нужна: после `dotnet build` `rharness-supervisor.exe` уже лежит рядом с
 `rharness.exe` в `src/Rharness.Desktop/bin/Debug/net10.0/` (MSBuild-шаг в `Rharness.Desktop.csproj`; ссылка на сборку
 супервизора при этом не появляется — границу держит арх-тест).
+
+## CI и релизы
+
+`.github/workflows/build.yml` — на каждый push в `main` и на каждый pull request (`windows-latest`, .NET 10 SDK):
+`dotnet restore` → `dotnet build -c Release` → `dotnet test`. При падении тестов их лог прикрепляется к прогону
+артефактом `test-logs`. Секреты не нужны — только штатный `GITHUB_TOKEN`.
+
+Релиз — по тегу `v*` (`.github/workflows/release.yml`):
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+Workflow собирает Release, гоняет те же тесты, запускает `pwsh pack/pack.ps1` и создаёт релиз GitHub с
+`rharness-<версия>-win-x64.zip` и заметками, собранными автоматически из слитых PR (`--generate-notes`). Версию в имени zip
+скрипт берёт из handshake супервизора (`SupervisorInfo.Version`), поэтому тег ставим вида `v<версия>` — соответствие
+тега и версии CI не проверяет.
