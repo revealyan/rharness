@@ -12,7 +12,7 @@ internal sealed record Reply(Func<string, string> MakeLine);
 /// Завод фейковых процессов: сценарий — строки stdout (<see cref="string"/>), паузы (<see cref="AwaitStdin"/>)
 /// и ответы (<see cref="Reply"/>), затем EOF с кодом выхода. Запоминает, с чем адаптер запустил процесс.
 /// </summary>
-internal sealed class FakeProcessLauncher
+internal sealed class FakeProcessLauncher : IProcessLauncher
 {
     private readonly object[] _script;
     private readonly int _exitCode;
