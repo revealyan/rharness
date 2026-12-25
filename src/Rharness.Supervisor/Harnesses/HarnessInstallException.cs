@@ -11,15 +11,23 @@ public sealed class HarnessInstallException : Exception
 
     public string Harness { get; }
 
-    /// <summary>Хвост вывода процесса или текст сетевой ошибки; null, если вывода не было.</summary>
+    /// <summary>Причина одной фразой — без хвоста вывода.</summary>
+    public string Reason { get; }
+
+    /// <summary>Хвост вывода процесса или текст ошибки; null, если его не было.</summary>
     public string? OutputTail { get; }
 
     public HarnessInstallException(string harness, string reason, string? outputTail = null, Exception? innerException = null)
         : base(Format(reason, outputTail), innerException)
     {
         Harness = harness;
+        Reason = reason;
         OutputTail = outputTail;
     }
+
+    /// <summary>Та же ошибка для другого имени харнеса — установщик переупаковывает ошибки приватного Node.</summary>
+    public HarnessInstallException ForHarness(string harness) =>
+        Harness == harness ? this : new HarnessInstallException(harness, Reason, OutputTail, this);
 
     /// <summary>Последние <see cref="TailLength"/> символов текста без пустых краёв; пусто → null.</summary>
     public static string? Tail(string? text)
@@ -34,5 +42,5 @@ public sealed class HarnessInstallException : Exception
     }
 
     private static string Format(string reason, string? tail) =>
-        tail is null ? reason : reason + "\n\nПоследние строки вывода:\n" + tail;
+        tail is null ? reason : reason + "\n\nПодробности:\n" + tail;
 }
