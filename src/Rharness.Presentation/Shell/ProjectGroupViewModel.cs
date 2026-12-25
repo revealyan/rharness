@@ -20,12 +20,17 @@ public sealed class ProjectGroupViewModel(string projectPath) : ViewModelBase
         set => Set(ref _isExpanded, value);
     }
 
-    /// <summary>Имя проекта: последняя папка пути; корень диска — весь путь.</summary>
+    /// <summary>Имя проекта: последняя папка пути; корень диска — весь путь; пусто (сессия вне оболочки, путь неизвестен) — «без проекта».</summary>
     public string Name
     {
         get
         {
             var trimmed = ProjectPath.TrimEnd('\\', '/');
+            if (trimmed.Length == 0)
+            {
+                return "(без проекта)";
+            }
+
             var index = trimmed.LastIndexOfAny(['\\', '/']);
             return index < 0 ? trimmed : trimmed[(index + 1)..];
         }

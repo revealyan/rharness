@@ -103,6 +103,10 @@ public sealed class SessionListItemViewModel(string sessionId, string harness, s
         RaiseChanged(nameof(Subtitle));
     }
 
-    public static SessionListItemViewModel From(SessionInfo info) =>
-        new(info.SessionId, info.Harness, info.AccountId, info.ProjectPath) { Apply(info) };
+    public static SessionListItemViewModel From(SessionInfo info)
+    {
+        var item = new SessionListItemViewModel(info.SessionId, info.Harness, info.AccountId, info.ProjectPath);
+        item.Apply(info);
+        return item;
+    }
 }
