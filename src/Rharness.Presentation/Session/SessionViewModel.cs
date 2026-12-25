@@ -32,6 +32,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         Composer = new ComposerViewModel();
         Cards = new CardsViewModel();
         Usage = new UsageViewModel();
+        InitMode();
 
         SendCommand = new RharnessCommand(SendAsync, () => CanSend, dispatcher);
         InterruptCommand = new RharnessCommand(InterruptAsync, () => CanInterrupt, dispatcher);
