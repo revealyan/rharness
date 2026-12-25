@@ -48,7 +48,7 @@ public static class Formatting
         return rest == 0 ? $"{(int)span.TotalHours} ч" : $"{(int)span.TotalHours} ч {rest} мин";
     }
 
-    /// <summary>Размер: «512 КБ», «12 МБ», «1,5 ГБ»; null — пустая строка.</summary>
+    /// <summary>Размер: «512 Б», «121 КБ», «1,5 МБ», «2 ГБ»; null — пустая строка.</summary>
     public static string Bytes(long? bytes)
     {
         if (bytes is null)
@@ -56,19 +56,17 @@ public static class Formatting
             return string.Empty;
         }
 
-        double value = bytes.Value;
         string[] units = ["Б", "КБ", "МБ", "ГБ"];
-        for (var unit = 0; unit < units.Length - 1 && value >= 1024; unit++)
+        var unit = 0;
+        double value = bytes.Value;
+        while (value >= 1024 && unit < units.Length - 1)
         {
             value /= 1024;
-            if (value < 1024)
-            {
-                var digits = value < 10 ? "0.#" : "0";
-                return string.Format(Russian, $"{{0:{digits}}} {{1}}", value, units[unit + 1]);
-            }
+            unit++;
         }
 
-        return string.Format(Russian, "{0:0.#} ГБ", value);
+        var digits = value < 10 && unit > 0 ? "0.#" : "0";
+        return string.Format(Russian, $"{{0:{digits}}} {{1}}", value, units[unit]);
     }
 
     /// <summary>Проценты: null (неизвестно) — пустая строка.</summary>
