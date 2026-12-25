@@ -48,10 +48,11 @@ public class SupervisorProcessTests
         Assert.Equal(RpcHost.ExitCodeProtocolMismatch, process.ExitCode);
     }
 
+    /// <summary>Супервизор — с временным каталогом данных: тест не зависит от настоящей базы машины (и её версии схемы).</summary>
     private static Process Start()
     {
         Assert.True(File.Exists(ExePath), $"нет {ExePath} — собери rharness-supervisor");
-        var process = Process.Start(new ProcessStartInfo(ExePath)
+        var startInfo = new ProcessStartInfo(ExePath)
         {
             UseShellExecute = false,
             RedirectStandardInput = true,
@@ -60,7 +61,10 @@ public class SupervisorProcessTests
             StandardInputEncoding = new UTF8Encoding(false),
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
-        })!;
+        };
+        startInfo.ArgumentList.Add("--root");
+        startInfo.ArgumentList.Add(Path.Combine(Path.GetTempPath(), "rharness-tests-" + Guid.NewGuid().ToString("N")));
+        var process = Process.Start(startInfo)!;
         process.StandardInput.NewLine = "\n";
         _ = process.StandardError.ReadToEndAsync(); // stderr — лог: не копим в трубе
         return process;

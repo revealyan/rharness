@@ -31,6 +31,12 @@ public interface IFileSystem
     Stream OpenWrite(string path);
 
     /// <summary>
+    /// Атомарно подменяет <paramref name="destination"/> содержимым <paramref name="source"/> (тот же том): источник
+    /// исчезает, читатель видит либо старый файл, либо новый целиком. Назначения не было — просто появляется.
+    /// </summary>
+    void Replace(string source, string destination);
+
+    /// <summary>
     /// Распаковывает zip в каталог, отбрасывая у записей общий префикс пути — корневую папку архива
     /// (например, <c>node-v26.15.1-win-x64/</c>). Запись вне префикса или с выходом за пределы каталога — ошибка.
     /// </summary>

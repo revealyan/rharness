@@ -45,6 +45,12 @@ public sealed class TestFileSystem : IFileSystem
 
     public Stream OpenWrite(string path) => new WriteBackStream(path, this);
 
+    public void Replace(string source, string destination)
+    {
+        files[destination] = files[source];
+        files.Remove(source);
+    }
+
     public void ExtractZip(string zipPath, string destinationDirectory, string entryPrefix)
     {
         Extractions.Add((zipPath, destinationDirectory, entryPrefix));

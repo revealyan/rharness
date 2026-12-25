@@ -117,13 +117,6 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// <summary>Закрыть активную сессию (черновик — просто убрать).</summary>
     public RharnessCommand CloseActiveCommand { get; }
 
-    /// <summary>Что подставить в чипы черновика: установленные харнесы и известные аккаунты (присваивает App после Refresh).</summary>
-    public void SetLaunchContext(IReadOnlyList<string> installedHarnesses, IReadOnlyList<AccountInfo> accounts)
-    {
-        _installedHarnesses = installedHarnesses;
-        _accounts = accounts;
-    }
-
     private void Wire(SessionViewModel session)
     {
         session.IdentityChanged += OnIdentityChanged;

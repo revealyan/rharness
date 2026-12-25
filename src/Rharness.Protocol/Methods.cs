@@ -14,6 +14,14 @@ public static class Methods
     public const string AccountsValidate = "accounts/validate";
     public const string AccountsLogin = "accounts/login";
     public const string AccountsLoginFinished = "accounts/loginFinished";
+    public const string AccountsCreate = "accounts/create";
+    public const string AccountsUpdate = "accounts/update";
+    public const string AccountsDelete = "accounts/delete";
+    public const string AccountsModels = "accounts/models";
+
+    // defaults/* — «база» харнеса: аккаунт и модель для session/start без явных полей
+    public const string DefaultsGet = "defaults/get";
+    public const string DefaultsSet = "defaults/set";
 
     // harnesses/* — каталог и установка
     public const string HarnessesCatalog = "harnesses/catalog";

@@ -4,6 +4,7 @@ using Rharness.Protocol;
 using Rharness.Supervisor.Env;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
+using Rharness.Supervisor.Tests.Accounts;
 using Rharness.Supervisor.Tests.Env;
 using Rharness.Supervisor.Tests.Harnesses;
 using Rharness.Supervisor.Tests.Sessions;
@@ -24,6 +25,9 @@ internal sealed class ResourcesTestSetup
 
     public FakeAccountProvider Provider { get; } = new();
 
+    /// <summary>Именованные аккаунты по ключу (R0.8a): магазин, секреты, база, http — фейки.</summary>
+    public KeyAccountsTestSetup Keys { get; }
+
     public DetectorSetup Detector { get; }
 
     public AccountCache Cache { get; } = new();
@@ -36,12 +40,13 @@ internal sealed class ResourcesTestSetup
 
     public HarnessesMethods HarnessMethods { get; }
 
-    public ResourcesTestSetup(FakeHttpMessageHandler? http = null, DetectorSetup? detector = null)
+    public ResourcesTestSetup(FakeHttpMessageHandler? http = null, DetectorSetup? detector = null, CapturingHttpHandler? keysHttp = null)
     {
         Harnesses = new HarnessTestSetup(http);
+        Keys = new(keysHttp);
         Detector = detector ?? new DetectorSetup();
         Outbound = new OutboundCalls(new RpcWriter(Output));
-        Accounts = new AccountsMethods(Provider, Harnesses.Catalog, Harnesses.Locator, Cache, Outbound);
+        Accounts = new AccountsMethods(Provider, Harnesses.Catalog, Harnesses.Locator, Cache, Outbound, Keys.Block, Keys.Environment);
         HarnessMethods = new HarnessesMethods(Harnesses.Catalog, Harnesses.Installer, Harnesses.Locator, Outbound);
     }
 
@@ -49,12 +54,12 @@ internal sealed class ResourcesTestSetup
 
     /// <summary>OAuth-аккаунт, как его возвращает detect: источник — путь родного конфига.</summary>
     public static Rharness.Supervisor.Accounts.AccountInfo OAuthAccount { get; } = new(
-        "claude:oauth", "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.OAuth, Rharness.Supervisor.Accounts.AccountSource.Config,
+        "claude:oauth", "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.Native, Rharness.Supervisor.Accounts.AccountSource.Config,
         Detail: @"C:\Users\tester\.claude\.credentials.json");
 
     /// <summary>Аккаунт-ключ, как его возвращает detect: источник — переменная, плюс маска секрета.</summary>
     public static Rharness.Supervisor.Accounts.AccountInfo ApiKeyAccount { get; } = new(
-        "claude:apiKey", "claude", "Claude Code (ANTHROPIC_API_KEY)", Rharness.Supervisor.Accounts.AccountKind.ApiKey, Rharness.Supervisor.Accounts.AccountSource.Env,
+        "claude:apiKey", "claude", "Claude Code (ANTHROPIC_API_KEY)", Rharness.Supervisor.Accounts.AccountKind.Native, Rharness.Supervisor.Accounts.AccountSource.Env,
         Detail: "переменная окружения ANTHROPIC_API_KEY", SecretMask: "sk-…1234");
 
     /// <summary>Закреплённая версия Claude Code помечена установленной и текущей.</summary>
