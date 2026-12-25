@@ -9,18 +9,17 @@ namespace Rharness.Client;
 /// Транспорт «супервизор — потомок» (режим child, АДР-002): stdin/stdout процесса — канал (UTF-8 без BOM, одна строка —
 /// один кадр), stderr — только лог, держим хвост последних 4 КБ (<see cref="TransportClosed.StderrTail"/>).
 /// Процесс запускается в конструкторе — ошибка запуска бросается сразу. <see cref="DisposeAsync"/>: закрыть stdin
-/// (EOF → супервизор сам убивает сессии и выходит с кодом 0), подождать <see cref="GracePeriod"/>, иначе kill-tree.
+/// (EOF → супервизор сам убивает сессии и выходит с кодом 0), подождать <see cref="GracePeriod"/>, иначе kill-tree
+/// (<see cref="StdioChildTransport.Exit"/>). Пишет кадры по одному через семафор — без перемешивания.
 /// </summary>
-public sealed class StdioChildTransport : IDuplexTransport
+public sealed partial class StdioChildTransport : IDuplexTransport
 {
     /// <summary>Сколько ждём корректного выхода по EOF, прежде чем убивать дерево процессов.</summary>
     public static readonly TimeSpan GracePeriod = TimeSpan.FromSeconds(5);
 
     private readonly Process _process;
-    private readonly StderrTail _stderr = new();
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private readonly TaskCompletionSource<TransportClosed> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly Task _stderrPump;
     private int _disposed;
 
     /// <param name="exePath">Полный путь к rharness-supervisor — его нашёл <see cref="ISupervisorLocator"/>.</param>
@@ -38,7 +37,7 @@ public sealed class StdioChildTransport : IDuplexTransport
             StandardErrorEncoding = Encoding.UTF8,
             CreateNoWindow = true,
         }) ?? throw new InvalidOperationException($"Не удалось запустить {exePath}.");
-        _stderrPump = PumpStderrAsync();
+        _stderrPump = PumpStderrAsync(); // stderr читаем сразу: полная труба заблокировала бы супервизора на записи в лог
         _ = WatchExitAsync();
     }
 
@@ -107,55 +106,5 @@ public sealed class StdioChildTransport : IDuplexTransport
 
         _writeGate.Dispose();
         _process.Dispose();
-    }
-
-    private void KillTree()
-    {
-        try
-        {
-            _process.Kill(entireProcessTree: true);
-        }
-        catch (Exception e) when (e is InvalidOperationException or Win32Exception)
-        {
-            // уже вышел или не даёт убить себя — остаётся ждать кода выхода как есть
-        }
-    }
-
-    private async Task PumpStderrAsync()
-    {
-        var reader = _process.StandardError;
-        var buffer = new char[2048];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
-        {
-            _stderr.Append(new string(buffer, 0, read));
-        }
-    }
-
-    private async Task WatchExitAsync()
-    {
-        Exception? error = null;
-        try
-        {
-            await _process.WaitForExitAsync().ConfigureAwait(false);
-        }
-        catch (Exception e)
-        {
-            error = e;
-        }
-
-        // сначала дочитать stderr — хвост нужен целиком, потом закрыть канал; сбой помпы не должен оставлять канал открытым
-        try
-        {
-            await _stderrPump.ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is IOException or ObjectDisposedException)
-        {
-            error ??= e;
-        }
-
-        var tail = _stderr.ToString();
-        var code = _process.HasExited ? _process.ExitCode : (int?)null;
-        _closed.TrySetResult(new TransportClosed(code, tail.Length == 0 ? null : tail, error));
     }
 }

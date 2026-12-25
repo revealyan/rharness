@@ -11,12 +11,6 @@ namespace Rharness.Client;
 /// </summary>
 public sealed partial class RpcConnection
 {
-    /// <summary>Исключение в обработчике события или сбой I/O канала — канал продолжает работу.</summary>
-    public event Action<Exception>? HandlerFailed;
-
-    /// <summary>Строка канала, которая не разбирается как сообщение (не JSON, не объект) — в лог.</summary>
-    public event Action<string>? InvalidFrame;
-
     private int _started;
 
     /// <summary>Запускает цикл чтения (один раз; повторный вызов — ничего). До этого ответы не читаются.</summary>
@@ -137,30 +131,6 @@ public sealed partial class RpcConnection
         foreach (var waiter in waiting)
         {
             waiter.TrySetException(new ChannelClosedException(closed));
-        }
-    }
-
-    private void Raise<T>(Action<T>? handlers, T arg)
-    {
-        if (handlers is null)
-        {
-            return;
-        }
-
-        try
-        {
-            handlers.Invoke(arg);
-        }
-        catch (Exception e)
-        {
-            try
-            {
-                HandlerFailed?.Invoke(e);
-            }
-            catch
-            {
-                // сам обработчик ошибок упал — дальше тишина, канал не трогаем
-            }
         }
     }
 }
