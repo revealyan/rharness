@@ -125,5 +125,6 @@ public sealed partial class ShellViewModel : ViewModelBase
         session.IdentityChanged += OnIdentityChanged;
         session.Ended += OnSessionEnded;
         session.Discarded += OnSessionDiscarded;
+        session.TitleChanged += OnTitleChanged;
     }
 }

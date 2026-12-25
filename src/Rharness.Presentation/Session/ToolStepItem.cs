@@ -79,10 +79,15 @@ public sealed class ToolStepItem : ViewModelBase
     /// <summary>toolEnd пришёл.</summary>
     public bool IsDone => DurationMs is not null;
 
-    /// <summary>Строка шага: «Bash: dotnet test», «Edit: src/App.cs», «Read C:\work\Program.cs».</summary>
+    /// <summary>Строка шага с именем инструмента: «Bash: dotnet test», «Edit: src/App.cs», «Read C:\work\Program.cs».</summary>
     public string Summary => FileEdit is { } edit ? $"{Name}: {edit.Path}"
         : Command is { } command ? $"{Name}: {command}"
         : $"{Name} {FirstString(InputText)}".TrimEnd();
+
+    /// <summary>Только аргументы — путь правки, команда или первый строковый аргумент: «src/App.cs», «dotnet test». Вид шага в строке рядом даёт view.</summary>
+    public string ArgumentsText => FileEdit is { } edit ? edit.Path
+        : Command is { } command ? command
+        : FirstString(InputText);
 
     /// <summary>«выполняется» · «готово · 200 мс» · «ошибка · 1 с (код 1)».</summary>
     public string StatusText => !IsDone
@@ -95,14 +100,14 @@ public sealed class ToolStepItem : ViewModelBase
     public void AttachCommand(string command)
     {
         Command = command;
-        OnPropertyChanged(nameof(Summary));
+        RaiseChanged(nameof(Summary), nameof(ArgumentsText));
     }
 
     /// <summary>Событие fileEdit: шаг показывает правку файла с диффом.</summary>
     public void AttachFileEdit(FileChangeViewModel change)
     {
         FileEdit = change;
-        OnPropertyChanged(nameof(Summary));
+        RaiseChanged(nameof(Summary), nameof(ArgumentsText));
     }
 
     /// <summary>Событие toolEnd.</summary>

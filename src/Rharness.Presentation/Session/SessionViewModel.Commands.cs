@@ -19,9 +19,11 @@ public sealed partial class SessionViewModel
             return;
         }
 
-        if (Title is null)
+        if (Title is null || _titleIsFallback)
         {
             Title = FirstLine(text);
+            _titleIsFallback = false;
+            TitleChanged?.Invoke(this);
         }
 
         var message = new UserMessageItem(text, DateTime.UtcNow);
@@ -84,13 +86,18 @@ public sealed partial class SessionViewModel
         IdentityChanged?.Invoke(this);
     }
 
-    /// <summary>Сессия из <c>session/list</c>, открытая без истории: id и спека известны, транскрипт пишется с этого момента.</summary>
-    internal void Attach(string sessionId, string harness, string accountId, string projectPath, string? model)
+    /// <summary>
+    /// Сессия из <c>session/list</c>, открытая без истории: id и спека известны, транскрипт пишется с этого момента.
+    /// Имени у супервизора нет (в протоколе поля нет) — заглушка по времени создания, заменится первым сообщением.
+    /// </summary>
+    internal void Attach(string sessionId, string harness, string accountId, string projectPath, string? model, DateTime createdAt)
     {
         Harness = harness;
         AccountId = accountId;
         ProjectPath = projectPath;
         Model = model;
+        Title = FallbackTitle(createdAt);
+        _titleIsFallback = true;
         Composer.Harness.SetOptions([new ChipOption<string>(harness, harness)], harness);
         Composer.Account.SetOptions([new ChipOption<string>(accountId, accountId)], accountId);
         Composer.Project.Value = projectPath;

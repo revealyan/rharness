@@ -39,6 +39,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         RestartCommand = new RharnessCommand(RestartAsync, () => CanRestart, dispatcher);
         CloseCommand = new RharnessCommand(CloseAsync, dispatcher: dispatcher); // черновик закрывается локально, живая — session/close
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
+        Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
         Cards.Process.RestartCommand = RestartCommand;
     }
 
@@ -58,12 +59,23 @@ public sealed partial class SessionViewModel : ViewModelBase
 
     public bool IsDraft => SessionId is null;
 
-    /// <summary>Имя в сайдбаре — авто по первому промпту (features 4.4).</summary>
+    /// <summary>
+    /// Имя в сайдбаре — авто по первому сообщению человека (features 4.4). Сессии из списка без имени получают
+    /// «Сессия · HH:mm» (<see cref="FallbackTitle"/>) — до первого сообщения из оболочки.
+    /// </summary>
     public string? Title
     {
         get => _title;
         internal set => Set(ref _title, value);
     }
+
+    private bool _titleIsFallback;
+
+    /// <summary>Имя появилось (первое сообщение) — оболочка обновляет строку сайдбара.</summary>
+    public event Action<SessionViewModel>? TitleChanged;
+
+    /// <summary>«Сессия · HH:mm» по времени создания сессии.</summary>
+    public static string FallbackTitle(DateTime createdAt) => "Сессия · " + Formatting.Time(createdAt);
 
     /// <summary>Спека запуска, как она ушла (харнес, аккаунт, проект) и как её понял харнес (модель, права, capabilities).</summary>
     public string Harness
