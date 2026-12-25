@@ -7,7 +7,8 @@ namespace Rharness.Client;
 /// <summary>
 /// Фасад «всё, что нужно оболочке, чтобы говорить с супервизором» (задача 9): подключение (spawn + <c>initialize</c>),
 /// типизированные методы по ресурсам (<see cref="Accounts"/>, <see cref="Harnesses"/>, <see cref="Env"/>, <see cref="Sessions"/>,
-/// <see cref="Approval"/>), события канала — в <see cref="SupervisorClient.Events"/>. Транспорт подменяется: конструктор с
+/// <see cref="Approval"/>), события канала — трансляция с <see cref="RpcConnection"/> (файл SupervisorClient.Events.cs).
+/// Транспорт подменяется: конструктор с
 /// <see cref="IDuplexTransport"/> (в тестах — <see cref="InMemoryTransport"/>), реальный потомок — <see cref="Spawn"/>.
 /// Пока супервизор на часть методов отвечает NOT_SUPPORTED — клиент просто пробрасывает <see cref="RpcException"/>.
 /// </summary>
