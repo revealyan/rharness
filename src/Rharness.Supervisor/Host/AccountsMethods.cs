@@ -32,9 +32,30 @@ public sealed class AccountsMethods(
         return new AccountsResult([.. cache.List()]);
     }
 
-    /// <summary>Что супервизор знает сейчас: пусто, пока не вызван detect.</summary>
-    public Task<AccountsResult> ListAsync(AccountsListParams parms, CancellationToken ct) =>
-        Task.FromResult(new AccountsResult([.. cache.List()]));
+    /// <summary>
+    /// Что супервизор знает сейчас. Пустой кэш (detect ещё не было) — читаем родные конфиги сами: у человека, который ещё
+    /// не открывал настройки, аккаунт уже есть, и оболочка с первого кадра видит реальное состояние. Ошибка чтения — не
+    /// повод ломать list: вернём то, что есть; явный <c>accounts/detect</c> покажет её текстом.
+    /// </summary>
+    public async Task<AccountsResult> ListAsync(AccountsListParams parms, CancellationToken ct)
+    {
+        if (!cache.List().Any())
+        {
+            foreach (var harness in catalog.All.Where(candidate => string.Equals(provider.Harness, candidate.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                try
+                {
+                    cache.Remember(harness.Name, await provider.DetectAsync(ct), keepStatus: true);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // родной конфиг не прочитался — список останется пустым
+                }
+            }
+        }
+
+        return new AccountsResult([.. cache.List()]);
+    }
 
     public async Task<AccountsValidateResult> ValidateAsync(AccountsValidateParams parms, CancellationToken ct)
     {

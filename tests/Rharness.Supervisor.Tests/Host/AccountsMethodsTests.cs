@@ -49,6 +49,25 @@ public class AccountsMethodsTests
         Assert.Equal(detected.Result.Value.GetRawText(), listed!.Result!.Value.GetRawText());
     }
 
+    /// <summary>Первый запуск из коробки: list до всякого detect читает родные конфиги сам; повторный list — уже из кэша.</summary>
+    [Fact]
+    public async Task List_ПриПустомКэшеДелаетDetectСам_ПотомОтдаётКэш()
+    {
+        var setup = new ResourcesTestSetup();
+        setup.Provider.Accounts.Add(OAuth);
+        var router = await setup.InitializedRouterAsync();
+
+        var first = (await router.CallAsync(2, Methods.AccountsList))!.Result(ProtocolJson.Wire.AccountsResult);
+        Assert.Equal("claude:oauth", Assert.Single(first.Accounts).Id);
+
+        setup.Provider.Accounts.Add(ApiKey); // после первого list — не увидит, detect не повторяется
+        var second = (await router.CallAsync(3, Methods.AccountsList))!.Result(ProtocolJson.Wire.AccountsResult);
+        Assert.Equal("claude:oauth", Assert.Single(second.Accounts).Id);
+
+        await router.CallAsync(4, Methods.AccountsDetect, DetectClaude);
+        Assert.Equal(2, (await router.CallAsync(5, Methods.AccountsList))!.Result(ProtocolJson.Wire.AccountsResult).Accounts.Length);
+    }
+
     [Fact]
     public async Task Detect_ПропавшийЗабывается_СтатусПроверенногоСохраняется()
     {
