@@ -66,6 +66,13 @@ public sealed class FakeSupervisor : IAsyncDisposable
     /// <summary>Уведомление от имени супервизора (прогресс установки, события) — в очередь клиента сейчас.</summary>
     public void Notify(string method, string paramsJson) => Transport.Send(RpcFraming.Encode(RpcMessage.Notification(method, Element(paramsJson))));
 
+    /// <summary>Событие <c>session/event</c> от имени супервизора: kind первым (так требует union-читатель ProtocolJson), нагрузка плоско.</summary>
+    public void Event(string sessionId, long seq, string kind, string payloadJson = "{}")
+    {
+        var payload = payloadJson == "{}" ? string.Empty : "," + payloadJson[1..^1];
+        Notify(Methods.SessionEvent, $$"""{"kind":"{{kind}}","sessionId":"{{sessionId}}","seq":{{seq}},"at":"2026-12-25T14:00:00.{{seq % 1000:d3}}Z"{{payload}}}""");
+    }
+
     /// <summary>Ответ на удержанный запрос (обработчик вернул null) — когда тесту нужно.</summary>
     public void Reply(RpcMessage request, string resultJson) => Transport.Send(RpcFraming.Encode(RpcMessage.Success(request.Id!.Value, Element(resultJson))));
 

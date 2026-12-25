@@ -16,9 +16,9 @@
     <DockPanel>
       <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Left" Content="⚙ Настройки" Command="{Binding OpenSettingsCommand}" />
-      <Button Classes="accent" Margin="12,16,12,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+      <Button DockPanel.Dock="Top" Classes="accent" Margin="12,16,12,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
               Content="✎ Новая сессия" Command="{Binding Shell.NewSessionCommand}" />
-      <TextBlock Classes="caption" Margin="16,2,16,10" Text="{Binding Shell.CountersText}" />
+      <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,2,16,10" Text="{Binding Shell.CountersText}" />
 
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Shell.Projects}" Margin="8,0,8,8">
@@ -35,7 +35,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
                       <!-- Строка сессии: кнопка без фона (hover — от темы), выделение активной — во вложенном Border -->
-                      <Button Classes="row" Padding="0" CornerRadius="10" Margin="0,1" Background="Transparent"
+                      <Button Classes="row" Padding="0" CornerRadius="10" Margin="0,1" Background="Transparent" HorizontalAlignment="Stretch"
                               HorizontalContentAlignment="Stretch" ToolTip.Tip="{Binding Subtitle}" Click="OnSessionClick">
                         <Border CornerRadius="10" Padding="8,6">
                           <Border.Background>

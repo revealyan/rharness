@@ -22,7 +22,7 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <!-- Строка файла: кнопка без фона (hover — от темы), открытая — заливка акцентом во вложенном Border -->
-            <Button Classes="row" Padding="0" Background="Transparent" CornerRadius="8" Margin="0,1"
+            <Button Classes="row" Padding="0" Background="Transparent" CornerRadius="8" Margin="0,1" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch" Click="OnFileClick" ToolTip.Tip="{Binding Path}">
               <Border CornerRadius="8" Padding="8,5">
                 <Border.Background>

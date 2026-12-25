@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Rharness.Desktop.Controls;
 using Rharness.Presentation.Session;
@@ -8,8 +9,9 @@ namespace Rharness.Desktop.Views.Home;
 
 /// <summary>
 /// Адаптер <see cref="ChoiceChipViewModel{T}"/> → <see cref="ChoiceChip"/>: у view-model дженерик, у контрола — строки.
-/// Варианты → <c>ChipOption</c> (значение строкой), выбор из списка → <c>Selected</c> view-model, изменение в view-model
-/// (ApplyStart) → обратно в контрол. Пока два типа: харнес/аккаунт/ветка/усилие — string, права — PermissionMode.
+/// Варианты → <c>ChipOption</c> (значение строкой); выбор человека в списке меняет <c>SelectedValue</c> контрола —
+/// уходит в <c>Selected</c> view-model; изменение в view-model (ApplyStart) — обратно в контрол.
+/// Пока два типа: харнес/аккаунт/ветка/усилие — string, права — PermissionMode.
 /// </summary>
 public partial class ChoiceChipView : UserControl
 {
@@ -18,7 +20,7 @@ public partial class ChoiceChipView : UserControl
     public ChoiceChipView()
     {
         InitializeComponent();
-        Chip.Selected += OnSelected;
+        Chip.PropertyChanged += OnChipChanged;
         DataContextChanged += (_, _) => Bind();
     }
 
@@ -29,6 +31,7 @@ public partial class ChoiceChipView : UserControl
             previous.PropertyChanged -= OnModelChanged;
         }
 
+        _model = null;
         Chip.Options = [];
         Chip.SelectedValue = null;
         switch (DataContext)
@@ -63,15 +66,22 @@ public partial class ChoiceChipView : UserControl
         _ => null,
     };
 
-    private void OnSelected(object? sender, ChipOption option)
+    /// <summary>Контрол сменил значение (пункт меню) — тот же пункт в view-model.</summary>
+    private void OnChipChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
     {
+        if (change.Property != ChoiceChip.SelectedValueProperty)
+        {
+            return;
+        }
+
+        var value = change.GetNewValue<string?>();
         switch (DataContext)
         {
             case ChoiceChipViewModel<string> chip:
-                chip.Selected = chip.Options.FirstOrDefault(candidate => candidate.Value == option.Value);
+                chip.Selected = chip.Options.FirstOrDefault(option => option.Value == value);
                 break;
             case ChoiceChipViewModel<PermissionMode> chip:
-                chip.Selected = chip.Options.FirstOrDefault(candidate => candidate.Value.ToString() == option.Value);
+                chip.Selected = chip.Options.FirstOrDefault(option => option.Value.ToString() == value);
                 break;
         }
     }
