@@ -46,7 +46,7 @@ public class SessionLifecycleTests
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
         var pending = SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending);
         adapter.Emit(pending);
-        await setup.WaitForEventsAsync(2, Ct);
+        await setup.WaitForEventsAsync(3, Ct); // userMessage + processState + pending
 
         var waiting = setup.Manager.List()[0];
         Assert.Equal(SessionPhase.WaitingApproval, waiting.Phase);
@@ -75,7 +75,7 @@ public class SessionLifecycleTests
         Assert.True(silent.SilentFor >= TimeSpan.FromMilliseconds(40));
 
         adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 1, StopReason.EndTurn));
-        await setup.WaitForEventsAsync(2, Ct);
+        await setup.WaitForEventsAsync(3, Ct); // userMessage + processState + turnEnd
         var idle = setup.Manager.List()[0];
         Assert.False(idle.IsSilent);
         Assert.Null(idle.SilentFor);
