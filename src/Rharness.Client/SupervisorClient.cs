@@ -32,6 +32,7 @@ public sealed partial class SupervisorClient : IAsyncDisposable
         Env = new EnvApi(_connection);
         Sessions = new SessionsApi(_connection);
         Approval = new ApprovalApi(_connection);
+        Defaults = new DefaultsApi(_connection);
     }
 
     /// <summary>Имя и версия оболочки — ушли в <c>initialize</c>.</summary>
@@ -60,6 +61,9 @@ public sealed partial class SupervisorClient : IAsyncDisposable
 
     /// <summary><c>approval/respond</c>.</summary>
     public ApprovalApi Approval { get; }
+
+    /// <summary><c>defaults/*</c> — база харнеса (R0.8a).</summary>
+    public DefaultsApi Defaults { get; }
 
     /// <summary>Спавнит rharness-supervisor как потомка (режим child, АДР-002) там, где его нашёл локатор.</summary>
     /// <exception cref="SupervisorNotFoundException">Ни настройка, ни папка оболочки не дали exe.</exception>
