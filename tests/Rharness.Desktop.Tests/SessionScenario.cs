@@ -15,7 +15,7 @@ internal static class SessionScenario
         """{"sessionId":"s_1","model":"claude-sonnet-4-5","cwd":"C:\\work\\app","permissionMode":"acceptEdits","capabilities":["thinking","usage","fileEdit","command","approval","interrupt"]}""";
 
     public const string OAuthValid =
-        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid"}]}""";
+        """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid"}]}""";
 
     /// <summary>Второй установленный харнес — чтобы у чипа «Харнес» было из чего выбирать.</summary>
     public const string TwoHarnessesInstalled =

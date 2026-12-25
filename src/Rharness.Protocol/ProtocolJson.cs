@@ -32,6 +32,16 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(AccountsResult))]
 [JsonSerializable(typeof(AccountInfo))]
 [JsonSerializable(typeof(LoginFinishedNotification))]
+[JsonSerializable(typeof(AccountsCreateParams))]
+[JsonSerializable(typeof(AccountsUpdateParams))]
+[JsonSerializable(typeof(AccountsDeleteParams))]
+[JsonSerializable(typeof(AccountsModelsParams))]
+[JsonSerializable(typeof(AccountsModelsResult))]
+[JsonSerializable(typeof(ModelInfo))]
+[JsonSerializable(typeof(AccountResult))]
+[JsonSerializable(typeof(DefaultsGetParams))]
+[JsonSerializable(typeof(DefaultsSetParams))]
+[JsonSerializable(typeof(HarnessDefault))]
 
 // harnesses
 [JsonSerializable(typeof(HarnessesCatalogResult))]

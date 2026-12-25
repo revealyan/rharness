@@ -17,7 +17,6 @@ public sealed partial class SessionManager
     {
         SessionErrors.Require(parms.Harness, "harness");
         SessionErrors.Require(parms.ProjectPath, "projectPath");
-        SessionErrors.Require(parms.AccountId, "accountId");
         if (parms.Branch is not null)
         {
             throw SessionErrors.NotSupported("branch");
@@ -30,7 +29,8 @@ public sealed partial class SessionManager
 
         // порядок проверок — как в таблице ошибок раздела 3: харнес, аккаунт, проект, установка
         var harness = catalog.Find(parms.Harness) ?? throw SessionErrors.HarnessUnknown(parms.Harness);
-        var account = await FindAccountAsync(harness, parms.AccountId, ct);
+        parms = WithDefaults(parms, out var accountId);
+        var account = await FindAccountAsync(harness, accountId, ct);
         if (!fileSystem.DirectoryExists(parms.ProjectPath))
         {
             throw SessionErrors.ProjectNotFound(parms.ProjectPath);
@@ -64,7 +64,7 @@ public sealed partial class SessionManager
         catch (AccountMaterializationException)
         {
             // источник секрета исчез между detect и запуском — аккаунта больше нет
-            throw SessionErrors.AccountNotFound(parms.AccountId);
+            throw SessionErrors.AccountNotFound(account.Id);
         }
 
         var spec = specBuilder.Build(sessionId, parms, launch, accountEnvironment);

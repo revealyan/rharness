@@ -13,7 +13,7 @@ public partial class ShellViewModelTests
         {
             s.On(Methods.SessionList, List);
             s.On(Methods.HarnessesStatus, FakeSupervisor.ClaudeInstalled);
-            s.On(Methods.AccountsList, """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid"}]}""");
+            s.On(Methods.AccountsList, """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid"}]}""");
             s.On(Methods.SessionStart, """{"sessionId":"s_9","model":"m","cwd":"C:\\work\\app","permissionMode":"default","capabilities":[]}""");
             s.On(Methods.SessionClose, "{}");
         });

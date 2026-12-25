@@ -3,7 +3,7 @@ using Rharness.Protocol;
 
 namespace Rharness.Protocol.Tests;
 
-/// <summary>accounts/* — формы раздела 3 docs/protocol.md; enum — строки camelCase.</summary>
+/// <summary>accounts/detect|list|validate|login — формы раздела 3 docs/protocol.md; enum — строки camelCase. R0.8a: kind native|apiKey, статус error.</summary>
 public class AccountsDtoTests
 {
     [Fact]
@@ -20,6 +20,7 @@ public class AccountsDtoTests
     {
         Json.RoundtripIsEquivalent("""{"status":"valid","checkedAt":"2026-12-21T14:00:00.123Z"}""", ProtocolJson.Wire.AccountsValidateResult);
         Json.RoundtripIsEquivalent("""{"status":"invalid","detail":"401 from API","checkedAt":"2026-12-21T14:00:00.000Z"}""", ProtocolJson.Wire.AccountsValidateResult);
+        Json.RoundtripIsEquivalent("""{"status":"error","detail":"Нет связи с сервером","checkedAt":"2026-12-21T14:00:00.000Z"}""", ProtocolJson.Wire.AccountsValidateResult);
     }
 
     [Fact]
@@ -27,31 +28,52 @@ public class AccountsDtoTests
         Json.RoundtripIsEquivalent("""{"loginId":"l_01"}""", ProtocolJson.Wire.AccountsLoginResult);
 
     [Fact]
-    public void AccountInfo_КруговойПроход_ОбаВида()
+    public void AccountInfo_Native_КруговойПроход_ПодтипВSource()
     {
-        // oauth из ~/.claude, без detail
+        // OAuth из ~/.claude — source config, без detail
         Json.RoundtripIsEquivalent(
-            """{"id":"claude:oauth","harness":"claude","name":"Claude Code (oauth)","kind":"oauth","source":"config","status":"valid"}""",
+            """{"id":"claude:oauth","harness":"claude","name":"Claude Code (native)","kind":"native","status":"valid","source":"config"}""",
             ProtocolJson.Wire.AccountInfo);
 
-        // apiKey из env, с detail
-        var apiKey = JsonSerializer.Deserialize(
-            """{"id":"claude:apiKey","harness":"claude","name":"ANTHROPIC_API_KEY","kind":"apiKey","source":"env","status":"unknown","detail":"не проверялся"}""",
+        // ключ из env — source env, с detail
+        var key = JsonSerializer.Deserialize(
+            """{"id":"claude:apiKey","harness":"claude","name":"ANTHROPIC_API_KEY","kind":"native","status":"unknown","source":"env","detail":"не проверялся"}""",
             ProtocolJson.Wire.AccountInfo)!;
-        Assert.Equal(AccountKind.ApiKey, apiKey.Kind);
-        Assert.Equal(AccountSource.Env, apiKey.Source);
-        Assert.Equal(AccountStatus.Unknown, apiKey.Status);
-        Assert.Equal("не проверялся", apiKey.Detail);
+        Assert.Equal(AccountKind.Native, key.Kind);
+        Assert.Equal(AccountSource.Env, key.Source);
+        Assert.Equal(AccountStatus.Unknown, key.Status);
+        Assert.Equal("не проверялся", key.Detail);
+        Assert.Null(key.Provider);
+        Assert.Null(key.HasKey); // поля apiKey-аккаунта на проводе для native отсутствуют
         Json.AssertEquivalent(
-            """{"id":"claude:apiKey","harness":"claude","name":"ANTHROPIC_API_KEY","kind":"apiKey","source":"env","status":"unknown","detail":"не проверялся"}""",
-            JsonSerializer.Serialize(apiKey, ProtocolJson.Wire.AccountInfo));
+            """{"id":"claude:apiKey","harness":"claude","name":"ANTHROPIC_API_KEY","kind":"native","status":"unknown","source":"env","detail":"не проверялся"}""",
+            JsonSerializer.Serialize(key, ProtocolJson.Wire.AccountInfo));
+    }
+
+    [Fact]
+    public void AccountInfo_ApiKey_КруговойПроход_БезСекрета()
+    {
+        // именованный аккаунт по ключу (R0.8a): провайдер, baseUrl, hasKey; источника и секрета нет
+        Json.RoundtripIsEquivalent(
+            """{"id":"acc_7f3a9c2d1e4b","harness":"claude","name":"Мой Z.ai","kind":"apiKey","status":"invalid","provider":"zai","baseUrl":"https://api.z.ai/api/anthropic","hasKey":true,"createdAt":"2026-12-26T10:00:00.000Z","lastValidatedAt":"2026-12-26T10:05:00.000Z","lastError":"Ключ отклонён (HTTP 401).","detail":"Ключ отклонён (HTTP 401)."}""",
+            ProtocolJson.Wire.AccountInfo);
+
+        var created = JsonSerializer.Deserialize(
+            """{"id":"acc_1","harness":"claude","name":"OpenAI","kind":"apiKey","status":"unknown","provider":"openai","hasKey":true,"createdAt":"2026-12-26T10:00:00.000Z"}""",
+            ProtocolJson.Wire.AccountInfo)!;
+        Assert.Equal(AccountKind.ApiKey, created.Kind);
+        Assert.Equal(AccountProvider.Openai, created.Provider);
+        Assert.Null(created.Source);
+        Assert.Null(created.BaseUrl); // стандартный для провайдера
+        Assert.True(created.HasKey);
+        Assert.DoesNotContain("apiKey\":", JsonSerializer.Serialize(created, ProtocolJson.Wire.AccountInfo), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void AccountsResult_КруговойПроход()
     {
         Json.RoundtripIsEquivalent(
-            """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (oauth)","kind":"oauth","source":"config","status":"valid"}]}""",
+            """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code","kind":"native","status":"valid","source":"config"}]}""",
             ProtocolJson.Wire.AccountsResult);
         Json.RoundtripIsEquivalent("""{"accounts":[]}""", ProtocolJson.Wire.AccountsResult);
     }
@@ -67,8 +89,9 @@ public class AccountsDtoTests
     [Fact]
     public void НеизвестноеЗначениеEnum_НеЧитается()
     {
-        // значения вне контракта — нарушение, получитель отвечает -32602 через исключение
+        // значения вне контракта — нарушение, получатель отвечает -32602 через исключение
         Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize("""{"kind":"unknownKind"}""", ProtocolJson.Wire.AccountInfo));
+        Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize("""{"kind":"oauth"}""", ProtocolJson.Wire.AccountInfo)); // oauth ушёл в source
         Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize("""{"outcome":"oauth2"}""", ProtocolJson.Wire.LoginFinishedNotification));
     }
 }

@@ -75,7 +75,7 @@ public sealed partial class SessionViewModel
     private void ApplyStarted(SessionStartResult start, SessionStartParams spec)
     {
         Harness = spec.Harness;
-        AccountId = spec.AccountId;
+        AccountId = spec.AccountId ?? string.Empty; // без чипа «Аккаунт» супервизор взял базу — имя придёт с session/list
         ProjectPath = spec.ProjectPath;
         Model = start.Model;
         PermissionMode = start.PermissionMode;

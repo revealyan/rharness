@@ -8,6 +8,16 @@ namespace Rharness.Supervisor.Sessions;
 /// <summary>Допуск сессии: аккаунт (detect сейчас, статус invalid — отказ), резерв слота под лимитом, выдача id.</summary>
 public sealed partial class SessionManager
 {
+    /// <summary>
+    /// База харнеса (features 4.6): <c>accountId</c> и <c>model</c>, не заданные в спеке, берутся из HarnessDefaults;
+    /// нет и базы — accountId обязателен (-32602), модель — дефолт харнеса.
+    /// </summary>
+    private SessionStartParams WithDefaults(SessionStartParams parms, out string accountId)
+    {
+        accountId = SessionErrors.Require(parms.AccountId, "accountId");
+        return parms;
+    }
+
     private async Task<HarnessAccount> FindAccountAsync(HarnessDefinition harness, string accountId, CancellationToken ct)
     {
         if (!string.Equals(accounts.Harness, harness.Name, StringComparison.OrdinalIgnoreCase))

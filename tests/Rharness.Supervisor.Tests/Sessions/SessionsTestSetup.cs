@@ -67,7 +67,7 @@ internal sealed class SessionsTestSetup
         Locator = new HarnessLocator(versions, runtime);
 
         FileSystem.CreateDirectory(ProjectPath);
-        Accounts.Accounts.Add(new HarnessAccount(OAuthAccountId, "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.OAuth, Rharness.Supervisor.Accounts.AccountSource.Config));
+        Accounts.Accounts.Add(new HarnessAccount(OAuthAccountId, "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.Native, Rharness.Supervisor.Accounts.AccountSource.Config));
 
         Outbound = new OutboundCalls(new RpcWriter(Output));
         Manager = new SessionManager(

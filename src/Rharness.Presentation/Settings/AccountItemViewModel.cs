@@ -10,7 +10,7 @@ namespace Rharness.Presentation.Settings;
 public sealed class AccountItemViewModel : ViewModelBase
 {
     private AccountKind _kind;
-    private AccountSource _source;
+    private AccountSource? _source;
     private AccountStatus _status;
     private string? _detail;
     private DateTime? _checkedAt;
@@ -53,10 +53,17 @@ public sealed class AccountItemViewModel : ViewModelBase
         }
     }
 
-    public AccountSource Source
+    /// <summary>Только для native: родной конфиг или env; у apiKey-аккаунта — null.</summary>
+    public AccountSource? Source
     {
         get => _source;
-        private set => Set(ref _source, value);
+        private set
+        {
+            if (Set(ref _source, value))
+            {
+                RaiseChanged(nameof(SourceText), nameof(KindText));
+            }
+        }
     }
 
     public AccountStatus Status
@@ -96,26 +103,25 @@ public sealed class AccountItemViewModel : ViewModelBase
         internal set => Set(ref _harnessInstalled, value);
     }
 
-    public string KindText => Kind switch
-    {
-        AccountKind.OAuth => "OAuth",
-        _ => "API-ключ",
-    };
+    /// <summary>«OAuth» (родной конфиг) · «API-ключ» (env или наш аккаунт по ключу).</summary>
+    public string KindText => Kind == AccountKind.ApiKey || Source == AccountSource.Env ? "API-ключ" : "OAuth";
 
     public string SourceText => Source switch
     {
         AccountSource.Config => "родной конфиг",
-        _ => "переменная окружения",
+        AccountSource.Env => "переменная окружения",
+        _ => string.Empty,
     };
 
     public string StatusText => Status switch
     {
         AccountStatus.Valid => "рабочий",
         AccountStatus.Invalid => "протух",
+        AccountStatus.Error => "ошибка проверки",
         _ => "не проверен",
     };
 
-    public string Mask => Kind == AccountKind.ApiKey ? "••••" : string.Empty;
+    public string Mask => Kind == AccountKind.ApiKey || Source == AccountSource.Env ? "••••" : string.Empty;
 
     public string CheckedText => CheckedAt is { } at ? "проверен " + Formatting.Time(at) : string.Empty;
 

@@ -9,8 +9,8 @@ public enum SessionState { Idle, Running, Waiting, Exited }
 /// <summary><c>params</c> запроса <c>session/start</c> — ряд чипов композера (docs/protocol.md, раздел 3).</summary>
 /// <param name="Harness">Имя из <c>harnesses/catalog</c>.</param>
 /// <param name="ProjectPath">Абсолютный путь к папке проекта; становится cwd харнеса.</param>
-/// <param name="AccountId">Из <c>accounts/list</c>; статус invalid → -32008.</param>
-/// <param name="Model">Имя модели, как его понимает харнес; null — дефолт харнеса.</param>
+/// <param name="AccountId">Из <c>accounts/list</c>; статус invalid → -32008. null — база харнеса (<c>defaults/get</c>); её нет → -32602.</param>
+/// <param name="Model">Имя модели, как его понимает харнес; null — база харнеса, её нет — дефолт харнеса.</param>
 /// <param name="PermissionMode">null — <see cref="PermissionMode.Default"/>.</param>
 /// <param name="Prompt">Первый ход; отправляется, когда харнес инициализирован.</param>
 /// <param name="Branch">Развилка 8: в сборке 1 любое не-null значение → -32014.</param>
@@ -18,7 +18,7 @@ public enum SessionState { Idle, Running, Waiting, Exited }
 public sealed record SessionStartParams(
     string Harness,
     string ProjectPath,
-    string AccountId,
+    string? AccountId,
     string? Model = null,
     PermissionMode? PermissionMode = null,
     string? Prompt = null,
