@@ -8,8 +8,8 @@ namespace Rharness.Supervisor.Accounts;
 /// приватный Node в PATH и убрать env-ключи. Окно создаёт <c>cmd.exe /c start "" /wait …</c> (start открывает новую
 /// консоль), <c>/wait</c> держит нас, пока человек не закроет окно. Для .cmd-обёртки start оставляет окно открытым —
 /// результат входа видно, а закрытие окна означает «готово».
-/// Запускающая команда сидит без окна и с перехваченным выводом: stdout супервизора — канал JSON-RPC, туда не должно
-/// попасть ничего лишнего.
+/// Запускающая команда сидит без окна и с перехваченными потоками: stdin и stdout супервизора — канал JSON-RPC,
+/// команде они не достаются.
 /// </summary>
 public sealed class TerminalLoginWindow : ILoginWindow
 {
@@ -26,6 +26,7 @@ public sealed class TerminalLoginWindow : ILoginWindow
         {
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -44,6 +45,8 @@ public sealed class TerminalLoginWindow : ILoginWindow
         }
 
         using var process = Process.Start(info) ?? throw new InvalidOperationException($"Не удалось запустить {fileName}.");
+        // stdin супервизора — входной поток JSON-RPC: команде он не достаётся, читатель сразу получает EOF.
+        process.StandardInput.Close();
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
         var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         try
