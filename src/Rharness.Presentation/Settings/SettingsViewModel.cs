@@ -53,8 +53,8 @@ public sealed class SettingsViewModel : ViewModelBase
         Tabs = [Accounts, Harnesses, Environment];
         _selectedTab = Accounts;
 
-        Accounts.Changed += RaiseChanged;
-        Harnesses.Changed += RaiseChanged;
+        Accounts.Changed += OnTabChanged;
+        Harnesses.Changed += OnTabChanged;
         Accounts.HarnessInstallRequested += harness =>
         {
             SelectedTab = Harnesses;
@@ -80,4 +80,6 @@ public sealed class SettingsViewModel : ViewModelBase
     public event Action? Changed;
 
     public Task RefreshAsync() => Task.WhenAll(Tabs.Select(tab => tab.RefreshAsync()));
+
+    private void OnTabChanged() => Changed?.Invoke();
 }
