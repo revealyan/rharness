@@ -136,6 +136,28 @@ public class StoredAccountsModelsTests
     }
 
     [Fact]
+    public async Task Модели_АккаунтУдалёнПокаШёлЗапрос_ИтогВозвращаетсяБезОшибки()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var http = new CapturingHttpHandler(async _ =>
+        {
+            await release.Task;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(ZaiModels, System.Text.Encoding.UTF8, "application/json") };
+        });
+        var (setup, router, id) = await CreatedAsync(http);
+        var models = router.CallAsync(3, Methods.AccountsModels, $$"""{"accountId":"{{id}}"}""");
+        await setup.WaitUntilAsync(() => http.Requests.Count == 1, TestContext.Current.CancellationToken);
+
+        Assert.Null((await router.CallAsync(4, Methods.AccountsDelete, $$"""{"accountId":"{{id}}"}"""))!.Error);
+        release.SetResult();
+        var result = await models;
+
+        Assert.Null(result!.Error); // статус писать некуда — аккаунт удалён, но список отдан
+        Assert.Equal(2, result.Result(ProtocolJson.Wire.AccountsModelsResult).Models.Length);
+        Assert.Null(setup.Keys.Store.Find(id));
+    }
+
+    [Fact]
     public async Task Модели_НезнакомыйАккаунт_NotSupported()
     {
         var router = await new ResourcesTestSetup().InitializedRouterAsync();

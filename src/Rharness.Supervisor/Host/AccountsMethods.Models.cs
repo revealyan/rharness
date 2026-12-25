@@ -125,14 +125,26 @@ public sealed partial class AccountsMethods
         return new RpcException(HostErrors.InternalError(detail));
     }
 
+    /// <summary>
+    /// Статус и пояснение — в метаданные. Аккаунт могли удалить, пока шёл запрос к провайдеру (ответы канала не
+    /// упорядочены: delete и models одного аккаунта идут параллельно) — тогда писать некуда, итог просто возвращаем.
+    /// </summary>
     private AccountsValidateResult Remember(AccountRecord record, AccountValidation validation)
     {
-        keyAccounts.Store.Update(record with
+        try
         {
-            Status = validation.Status,
-            LastValidatedAt = validation.CheckedAt.UtcDateTime,
-            LastError = validation.Status is CoreStatus.Invalid or CoreStatus.Error ? validation.Detail : null,
-        });
+            keyAccounts.Store.Update(record with
+            {
+                Status = validation.Status,
+                LastValidatedAt = validation.CheckedAt.UtcDateTime,
+                LastError = validation.Status is CoreStatus.Invalid or CoreStatus.Error ? validation.Detail : null,
+            });
+        }
+        catch (KeyNotFoundException)
+        {
+            // аккаунт удалён во время проверки
+        }
+
         return new AccountsValidateResult((Protocol.AccountStatus)validation.Status, validation.Detail, validation.CheckedAt.UtcDateTime);
     }
 

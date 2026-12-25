@@ -30,7 +30,7 @@
 | `protocolVersion` | строка `"1"`. Несовпадение → ошибка `-32001 PROTOCOL_VERSION_MISMATCH`, `data: {"supported":["1"]}`; после ответа супервизор закрывает канал (exit 3) |
 | `supervisorVersion` | семвер `rharness-supervisor` |
 | `encoding` | пока только `"json"` (АДР-003) |
-| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
+| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
 | `clientInfo` | имя и версия оболочки, только для лога |
 
 Повторный `initialize` на открытом канале допустим, ответ тот же (идемпотентен). `? решение дочери: повторный initialize идемпотентен — проще для переподключения в standalone`
@@ -41,16 +41,43 @@
 
 ### accounts/* — аккаунты (учётные данные, которыми запускается харнес)
 
+Два вида аккаунтов (features 4.1–4.13, R0.8a): **native** — то, что нашёл detect в родном конфиге харнеса (`~/.claude`, env), живёт в кэше супервизора; **apiKey** — именованный аккаунт с нашим ключом провайдера (Anthropic · Z.ai · OpenAI), живёт в `accounts.json` каталога данных, ключ — в секретах (DPAPI). `accounts/list` отдаёт оба вида.
+
 | метод | params | result | ошибки |
 |---|---|---|---|
 | `accounts/detect` | `{harness}` | `{accounts: AccountInfo[]}` — читает родной конфиг и env **сейчас**; пусто = «не залогинен → Войти» | `HARNESS_UNKNOWN` |
-| `accounts/list` | `{}` | `{accounts: AccountInfo[]}` — что супервизор знает сейчас (кэш; пусто, пока не вызван detect) | — |
-| `accounts/validate` | `{accountId}` | `{status, detail?, checkedAt}` — микрозапрос; обновляет кэш статусов | `ACCOUNT_NOT_FOUND`, `HARNESS_NOT_INSTALLED` |
+| `accounts/list` | `{}` | `{accounts: AccountInfo[]}` — native (кэш; пусто, пока не вызван detect) + apiKey (accounts.json) | — |
+| `accounts/validate` | `{accountId}` | `{status, detail?, checkedAt}` — native: микрозапрос установленным харнесом / env-ключом; apiKey: `GET {base}/v1/models?limit=1` провайдеру — 200 `valid`, 401/403 `invalid`, иначе и сеть `error`; итог — в кэш / метаданные | `ACCOUNT_NOT_FOUND`, `HARNESS_NOT_INSTALLED` (native) |
 | `accounts/login` | `{harness}` | `{loginId}` — сразу; родной логин открывается в отдельном терминале. Окончание — уведомлением | `HARNESS_UNKNOWN`, `HARNESS_NOT_INSTALLED`, `SUPERVISOR_BUSY` |
+| `accounts/create` | `{name, harness, kind, provider?, apiKey?, baseUrl?}` | `{account: AccountInfo}` — `kind: "apiKey"` требует `provider` и `apiKey`; `kind: "native"` — родной конфиг харнеса под именем, без провайдера и ключа | `INVALID_PARAMS` (`name`, `provider`, `apiKey`, `baseUrl`), `HARNESS_UNKNOWN` |
+| `accounts/update` | `{accountId, name?, baseUrl?, apiKey?}` | `{account: AccountInfo}` — null — не менять; `baseUrl: ""` — стандартный для провайдера; `apiKey` — заменить ключ. Смена ключа или адреса сбрасывает кэш моделей | `ACCOUNT_NOT_FOUND`, `INVALID_PARAMS` |
+| `accounts/delete` | `{accountId}` | `{}` — метаданные, секрет, каталог конфига харнеса, кэш моделей; база харнесов, указывавшая на аккаунт, сбрасывается | `ACCOUNT_NOT_FOUND` |
+| `accounts/models` | `{accountId, refresh?}` | `{accountId, models: [{id, displayName?}], fetchedAt, fromCache}` — `GET {base}/v1/models` (OpenAI: `{base}/models`) тем же способом, каким харнес станет звать API; отсортирован по id; кэш 10 минут, `refresh` — мимо. Успешный список помечает apiKey-аккаунт `valid`, 401/403 — `invalid` | `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID` (401/403), `INTERNAL_ERROR` (сеть, другой код), `NOT_SUPPORTED` (native OAuth — ключа у супервизора нет) |
 
-`AccountInfo`: `{id, harness, name, kind: "oauth"|"apiKey", source: "config"|"env", status: "valid"|"invalid"|"unknown", detail?}`. Секреты канал не пересекают никогда. Сборка 1 — один аккаунт на харнес: `oauth` из `~/.claude`, `apiKey` из `ANTHROPIC_API_KEY`.
+`AccountInfo`: `{id, harness, name, kind: "native"|"apiKey", status: "unknown"|"valid"|"invalid"|"error", detail?, source?, provider?, baseUrl?, hasKey?, createdAt?, lastValidatedAt?, lastError?}`. Для `native`: `source: "config"` (OAuth из ~/.claude) | `"env"` (ключ из переменной окружения) — поля apiKey-аккаунта отсутствуют. Для `apiKey`: `provider: "anthropic"|"zai"|"openai"`, `baseUrl` — только если переопределён (иначе стандартный провайдера), `hasKey: true` — секрет на месте (без чтения). Секреты канал не пересекают никогда: только в `params` create / update, в ответах — никогда. `status: "error"` — проверить не удалось (сеть, 5xx), ключ не виноват.
+
+Стандартные адреса провайдеров и материализация (как харнес `claude` получает apiKey-аккаунт):
+
+| provider | base URL по умолчанию | переменные запуска |
+|---|---|---|
+| `anthropic` | `https://api.anthropic.com` (переменная `ANTHROPIC_BASE_URL` снимается) | `ANTHROPIC_API_KEY=<ключ>`, `ANTHROPIC_AUTH_TOKEN` снят |
+| `zai` | `https://api.z.ai/api/anthropic` | `ANTHROPIC_AUTH_TOKEN=<ключ>` (Bearer — так Z.ai документирован для Claude Code), `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY` снят |
+| `openai` | `https://api.openai.com/v1` | `ANTHROPIC_AUTH_TOKEN=<ключ>` (Bearer), `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY` снят |
+
+Свой `baseUrl` подставляется в `ANTHROPIC_BASE_URL`; для apiKey-аккаунта задаётся `CLAUDE_CONFIG_DIR` — пустой каталог `accounts\<id>\` в каталоге данных, чтобы родной `~/.claude` не подмешивался. Проверка и список моделей идут с той же схемой авторизации, что и запуск (`x-api-key` для anthropic, Bearer для zai/openai). ? решение дочки: схема авторизации при проверке = схема запуска — иначе «рабочий» не гарантировал бы запуск.
 
 Уведомление `accounts/loginFinished`: `{"loginId","harness","outcome":"loggedIn"|"cancelled"|"failed","accountId?","detail?"}`.
+
+### defaults/* — база харнеса (features 4.6)
+
+Аккаунт и модель, которые `session/start` берёт, когда поля не заданы. Хранение — `defaults.json` в каталоге данных.
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `defaults/get` | `{harness}` | `{harness, accountId?, model?}` — базы нет: оба null | `HARNESS_UNKNOWN` |
+| `defaults/set` | `{harness, accountId?, model?}` | `{harness, accountId?, model?}` — null — сбросить поле, оба null — убрать запись; `accountId` должен быть в `accounts/list` | `ACCOUNT_NOT_FOUND`, `HARNESS_UNKNOWN` |
+
+Удаление аккаунта (`accounts/delete`) сбрасывает базу харнесов, указывавших на него. В R0.8a база — аккаунт и модель; эффорт, режим и автокомпакт (4.6) — с полями в `session/start`.
 
 ### harnesses/* — каталог и установка
 
@@ -91,14 +118,14 @@
 |---|---|---|
 | `harness` | да | имя из `harnesses/catalog` |
 | `projectPath` | да | абсолютный путь к папке проекта; становится cwd харнеса |
-| `accountId` | да | из `accounts/list`; статус `invalid` → `ACCOUNT_INVALID` |
-| `model` | нет | имя модели, как его понимает харнес; нет — дефолт харнеса |
+| `accountId` | нет | из `accounts/list` (native или apiKey); нет — база харнеса (`defaults/get`), её нет → -32602; статус `invalid` → `ACCOUNT_INVALID`. R0.8a: до — обязателен |
+| `model` | нет | имя модели, как его понимает харнес; нет — база харнеса, её нет — дефолт харнеса |
 | `permissionMode` | нет | `default` · `acceptEdits` · `plan` · `bypassPermissions`; нет — `default` |
 | `prompt` | нет | первый ход; отправляется, когда харнес инициализирован |
 | `branch`, `worktree` | нет | развилка 8: в сборке 1 любое не-null значение → `NOT_SUPPORTED` |
 
 `? решение дочери: session/start` отвечает после init-сообщения харнеса (не сразу после spawn): модель, права и capabilities известны сразу, оболочке не нужен отдельный вид события «готово»; лимит ожидания — `HANDSHAKE_TIMEOUT` 20 с, после чего процесс убит.
-`? решение дочери: accountId` обязателен — чип «Аккаунт» всегда выбран (в сборке 1 выбор из одного), протокол не угадывает.
+`? решение дочери: accountId` обязателен — чип «Аккаунт» всегда выбран (в сборке 1 выбор из одного), протокол не угадывает. R0.8a сняло: нет `accountId` — супервизор берёт базу харнеса (`defaults/get`); базы нет — -32602 `accountId`. Оболочка всё равно подставляет базу в чипы: человек видит, с чем стартует.
 
 `SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt}`; `waiting` = есть ожидающий апрув.
 
@@ -219,10 +246,10 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | Конверт | `RpcMessage` (`Jsonrpc`, `Id: long?`, `Method`, `Params: JsonElement?`, `Result: JsonElement?`, `Error: RpcError?`) — один record на все четыре вида объекта; `RpcError(Code, Message, Data: JsonElement?)`; `enum RpcErrorCode` с числовыми значениями из раздела 6 |
 | Константы | `ProtocolInfo.Version = "1"`, `static class Methods` (константы имён), `static class Kinds` (значения `kind`) |
 | initialize | `InitializeParams(ProtocolVersion, ClientInfo)`, `ClientInfo(Name, Version)`, `InitializeResult(ProtocolVersion, SupervisorVersion, Encoding, Capabilities)` |
-| accounts | `AccountsDetectParams(Harness)`, `AccountsListParams`, `AccountsValidateParams(AccountId)`, `AccountsValidateResult(Status, Detail?, CheckedAt)`, `AccountsLoginParams(Harness)`, `AccountsLoginResult(LoginId)`, `AccountsResult(Accounts)`, `AccountInfo(Id, Harness, Name, Kind, Source, Status, Detail?)`, `LoginFinishedNotification(LoginId, Harness, Outcome, AccountId?, Detail?)`; `enum AccountKind { OAuth, ApiKey }`, `enum AccountSource { Config, Env }`, `enum AccountStatus { Unknown, Valid, Invalid }`, `enum LoginOutcome { LoggedIn, Cancelled, Failed }` |
+| accounts | `AccountsDetectParams(Harness)`, `AccountsListParams`, `AccountsValidateParams(AccountId)`, `AccountsValidateResult(Status, Detail?, CheckedAt)`, `AccountsLoginParams(Harness)`, `AccountsLoginResult(LoginId)`, `AccountsResult(Accounts)`, `AccountInfo(Id, Harness, Name, Kind, Status, Detail?, Source?, Provider?, BaseUrl?, HasKey?, CreatedAt?, LastValidatedAt?, LastError?)`, `LoginFinishedNotification(LoginId, Harness, Outcome, AccountId?, Detail?)`; R0.8a: `AccountsCreateParams(Name, Harness, Kind, Provider?, ApiKey?, BaseUrl?)`, `AccountsUpdateParams(AccountId, Name?, BaseUrl?, ApiKey?)`, `AccountsDeleteParams(AccountId)`, `AccountResult(Account)`, `AccountsModelsParams(AccountId, Refresh)`, `AccountsModelsResult(AccountId, Models, FetchedAt, FromCache)`, `ModelInfo(Id, DisplayName?)`, `DefaultsGetParams(Harness)`, `DefaultsSetParams(Harness, AccountId?, Model?)`, `HarnessDefault(Harness, AccountId?, Model?)`; `enum AccountKind { Native, ApiKey }`, `enum AccountSource { Config, Env }`, `enum AccountStatus { Unknown, Valid, Invalid, Error }`, `enum AccountProvider { Anthropic, Zai, Openai }`, `enum LoginOutcome { LoggedIn, Cancelled, Failed }` |
 | harnesses | `HarnessesCatalogResult(Harnesses)`, `CatalogEntry(Name, Title, Version, SizeBytes?)`, `HarnessesStatusResult(Harnesses)`, `HarnessStatus(Name, State, InstalledVersion?, Path?, Capabilities)`, `HarnessesInstallParams(Harness)`, `HarnessesInstallResult(Harness)`, `InstallProgressNotification(Harness, Phase, ReceivedBytes?, TotalBytes?, Message?)`; `enum HarnessState { NotInstalled, Installed, InstalledOutdated }`, `enum InstallPhase { Download, Verify, Unpack, Runtime }` |
 | env | `EnvDetectResult(Tools)`, `EnvTool(Name, Found, Version?, Path?, Purpose, InstallHint?)` |
-| session | `SessionStartParams(Harness, ProjectPath, AccountId, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
+| session | `SessionStartParams(Harness, ProjectPath, AccountId?, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
 | approval | `ApprovalRequestParams(ApprovalId, SessionId, Tool, Input: JsonElement?, Description, TimeoutMs)`, `ApprovalRespondParams(ApprovalId, Decision)`; `enum ApprovalDecision { Allow, Deny, AllowForSession, AllowAlways }`, `enum ApprovalStatus { Pending, Resolved }` |
 | события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }` |
 
@@ -248,4 +275,4 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 
 ## 9. За горизонтом
 
-Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
