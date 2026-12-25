@@ -12,10 +12,17 @@ using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encodi
     NewLine = "\n",
 };
 
+// stderr — только лог; UTF-8, чтобы кириллица в логе не зависела от кодовой страницы консоли
+using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
+{
+    AutoFlush = true,
+    NewLine = "\n",
+};
+
 var writer = new RpcWriter(stdout);
 var outbound = new OutboundCalls(writer);
 var router = SupervisorMethods.CreateRouter(client =>
-    Console.Error.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"));
+    stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"));
 
-var host = new RpcHost(stdin, writer, router, outbound, Console.Error);
+var host = new RpcHost(stdin, writer, router, outbound, stderr);
 return await host.RunAsync();
