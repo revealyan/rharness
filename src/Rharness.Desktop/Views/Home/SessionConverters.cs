@@ -15,16 +15,16 @@ internal static class ThemeBrush
         Application.Current is { } app && app.TryFindResource(key, out var brush) && brush is IBrush found ? found : Brushes.Gray;
 }
 
-/// <summary>Состояние сессии → точка сайдбара и шапки чата: работает — акцент, ждёт — оранжевая, упала — красная, готово — зелёная.</summary>
+/// <summary>Состояние сессии → точка сайдбара и шапки чата (как в кадре H): работает — зелёная, ждёт — оранжевая, упала — красная, готово — серая.</summary>
 public sealed class SessionStateToDot : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is SessionState state
         ? state switch
         {
-            SessionState.Running => StatusDotState.Accent,
+            SessionState.Running => StatusDotState.Ok,
             SessionState.Waiting => StatusDotState.Warning,
             SessionState.Exited => StatusDotState.Error,
-            _ => StatusDotState.Ok,
+            _ => StatusDotState.Neutral,
         }
         : StatusDotState.Neutral;
 

@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.SidebarView">
+  <UserControl.Resources>
+    <conv:SessionStateToDot x:Key="SessionStateToDot" />
+    <conv:SessionIsActive x:Key="SessionIsActive" />
+    <conv:SessionRowBackground x:Key="SessionRowBackground" />
+  </UserControl.Resources>
+
+  <!-- Сайдбар «проект › сессии» (кадр H, features 4.1, 4.4, 4.8): «Новая сессия», счётчики все/ждут, группы по папке
+       проекта (сворачиваются), строки с точкой статуса, именем, «харнес · модель» и временем; активная строка — заливка
+       акцентом на 45 % и полоска слева. Внизу «Настройки». Клик по строке — открыть сессию. DataContext — AppViewModel. -->
+  <Border Background="{DynamicResource StekloPanelBrush}">
+    <DockPanel>
+      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Left" Content="⚙ Настройки" Command="{Binding OpenSettingsCommand}" />
+      <Button Classes="accent" Margin="12,16,12,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+              Content="✎ Новая сессия" Command="{Binding Shell.NewSessionCommand}" />
+      <TextBlock Classes="caption" Margin="16,2,16,10" Text="{Binding Shell.CountersText}" />
+
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Shell.Projects}" Margin="8,0,8,8">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,2">
+                <Expander.Header>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Classes="caption dim" Text="{Binding Sessions.Count}" Margin="8,0,4,0" />
+                  </Grid>
+                </Expander.Header>
+                <ItemsControl ItemsSource="{Binding Sessions}" Margin="0,0,0,4">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <!-- Строка сессии: кнопка без фона (hover — от темы), выделение активной — во вложенном Border -->
+                      <Button Classes="row" Padding="0" CornerRadius="10" Margin="0,1" Background="Transparent"
+                              HorizontalContentAlignment="Stretch" ToolTip.Tip="{Binding Subtitle}" Click="OnSessionClick">
+                        <Border CornerRadius="10" Padding="8,6">
+                          <Border.Background>
+                            <MultiBinding Converter="{StaticResource SessionRowBackground}">
+                              <Binding Path="SessionId" />
+                              <Binding Path="DataContext.Shell.ActiveSession.SessionId" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                            </MultiBinding>
+                          </Border.Background>
+                          <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                            <Border Width="3" Height="16" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"
+                                    Background="{DynamicResource StekloAccentBrush}">
+                              <Border.IsVisible>
+                                <MultiBinding Converter="{StaticResource SessionIsActive}">
+                                  <Binding Path="SessionId" />
+                                  <Binding Path="DataContext.Shell.ActiveSession.SessionId" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                </MultiBinding>
+                              </Border.IsVisible>
+                            </Border>
+                            <ctl:StatusDot Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
+                            <StackPanel Grid.Column="2" Spacing="1">
+                              <TextBlock Classes="body" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Classes="caption dim" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3" Classes="caption dim" Text="{Binding LastEventText}"
+                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+                          </Grid>
+                        </Border>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>
