@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Env;
@@ -39,8 +40,18 @@ public sealed class EnvironmentDetector(IEnvironmentProvider environment, IFileS
         }
 
         var request = new ProcessRequest(path, tool.VersionArguments, Path.GetDirectoryName(path)!, InheritedEnvironment, VersionTimeout);
-        var result = await runner.RunAsync(request, cancellationToken);
-        var version = result.Success ? VersionParser.Parse(result.StdOut) : null;
+        string? version;
+        try
+        {
+            var result = await runner.RunAsync(request, cancellationToken);
+            version = result.Success ? VersionParser.Parse(result.StdOut) : null;
+        }
+        catch (Win32Exception)
+        {
+            // Файл в PATH есть, но не запускается (битый exe, доступ) — один инструмент не должен ронять вкладку.
+            version = null;
+        }
+
         return new ToolInfo(tool.Name, Found: true, version, path, tool.Purpose, tool.InstallHint);
     }
 }
