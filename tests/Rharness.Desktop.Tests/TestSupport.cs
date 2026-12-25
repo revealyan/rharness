@@ -44,6 +44,10 @@ internal static class Ui
         return null;
     }
 
+    /// <summary>Видимый TextBlock с таким текстом — строка экрана по view-model.</summary>
+    public static TextBlock? VisibleText(this Visual root, string text) =>
+        root.Find<TextBlock>(block => block.Text == text && block.IsEffectivelyVisible);
+
     public static IReadOnlyList<T> All<T>(this Visual root, Func<T, bool>? predicate = null) where T : Control
     {
         var found = new List<T>();

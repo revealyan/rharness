@@ -24,9 +24,9 @@ public sealed class HomeViewTests : HeadlessTest
             Assert.True(window.Find<SidebarView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<ChatView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<CardsView>()!.IsEffectivelyVisible);
-            Assert.NotNull(VisibleText(window, "Все: 0 · Ждут: 0")); // счётчики сайдбара
-            Assert.NotNull(VisibleText(window, "Сессий пока нет")); // пустое состояние в центре чата
-            Assert.NotNull(VisibleText(window, "Нет активной сессии")); // и в колонке карточек
+            Assert.NotNull(window.VisibleText("Все: 0 · Ждут: 0")); // счётчики сайдбара
+            Assert.NotNull(window.VisibleText("Сессий пока нет")); // пустое состояние в центре чата
+            Assert.NotNull(window.VisibleText("Нет активной сессии")); // и в колонке карточек
             Assert.True(window.Button(app.OpenSettingsCommand).IsEffectivelyVisible); // «⚙ Настройки» внизу сайдбара
             window.Snapshot("home-empty");
             return Task.CompletedTask;
@@ -49,7 +49,7 @@ public sealed class HomeViewTests : HeadlessTest
             Assert.True(window.Find<ComposerView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<ChatHeaderView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<TranscriptView>()!.IsEffectivelyVisible);
-            Assert.NotNull(VisibleText(window, "Новая сессия")); // имени ещё нет
+            Assert.NotNull(window.VisibleText("Новая сессия")); // имени ещё нет
             Assert.NotNull(window.Find<TextBox>(box => box.Watermark == "Написать агенту…"));
             Assert.False(window.Button(draft.SendCommand).IsEffectivelyEnabled); // текст пуст
             Assert.Empty(window.All<TextBlock>(text => text.Text == "Сессий пока нет" && text.IsEffectivelyVisible));
@@ -68,8 +68,8 @@ public sealed class HomeViewTests : HeadlessTest
         {
             window.UpdateLayout();
             Assert.Equal(1, app.Shell!.TotalCount);
-            Assert.NotNull(VisibleText(window, "Все: 1 · Ждут: 0"));
-            Assert.NotNull(VisibleText(window, "app")); // группа — имя папки проекта
+            Assert.NotNull(window.VisibleText("Все: 1 · Ждут: 0"));
+            Assert.NotNull(window.VisibleText("app")); // группа — имя папки проекта
             Assert.NotNull(window.Find<TextBlock>(text => text.Text == "claude · sonnet-4-5" && text.IsEffectivelyVisible)); // под именем
             var row = window.Find<Button>(button => button.Classes.Contains("row"))!;
             Assert.Null(AccentFill(row)); // не активна — без заливки
@@ -103,9 +103,6 @@ public sealed class HomeViewTests : HeadlessTest
             return Task.CompletedTask;
         });
     }
-
-    private static TextBlock? VisibleText(TopLevel window, string text) =>
-        window.Find<TextBlock>(block => block.Text == text && block.IsEffectivelyVisible);
 
     /// <summary>Вложенный Border строки с заливкой акцентом на 45 % (StekloAccentFadeBrush) — признак активной строки; полоска акцента слева всегда в шаблоне, поэтому ищем по прозрачности.</summary>
     private static Border? AccentFill(Control row) =>

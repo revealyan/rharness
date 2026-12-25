@@ -2,20 +2,18 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Media;
 using Rharness.Desktop.Controls;
 using Rharness.Desktop.Views.Home;
-using Rharness.Presentation;
 using Rharness.Presentation.Session;
 using Rharness.Protocol;
 
 namespace Rharness.Desktop.Tests;
 
-/// <summary>Композер и колонка карточек (кадр H, features 10.1, 10.4): чипы = спека запуска, Enter — отправка, «Прервать», Изменения, Процесс.</summary>
-public sealed class ComposerCardsTests : HeadlessTest
+/// <summary>Композер (кадр H, features 10.1, 10.2): чипы = спека запуска, Enter — отправка, «Прервать» пока идёт ход.</summary>
+public sealed class ComposerViewTests : HeadlessTest
 {
     [Fact]
-    public async Task Composer_chips_render_disabled_are_dim_and_selection_goes_to_view_model()
+    public async Task Chips_render_disabled_are_dim_and_selection_goes_to_view_model()
     {
         var supervisor = SessionScenario.Supervisor(fake => fake.On(Methods.HarnessesStatus, SessionScenario.TwoHarnessesInstalled));
         await using var _ = supervisor;
@@ -64,12 +62,8 @@ public sealed class ComposerCardsTests : HeadlessTest
         });
     }
 
-    /// <summary>Чип спеки по подписи его view-model (в ряду подпись скрыта, поэтому ищем по DataContext).</summary>
-    private static Chip ChipOf(Visual composer, string label) =>
-        composer.Find<Chip>(chip => chip.DataContext is ChipViewModel model && model.Label == label) ?? throw new InvalidOperationException("Нет чипа " + label);
-
     [Fact]
-    public async Task Enter_in_composer_sends_and_running_turns_send_into_interrupt()
+    public async Task Enter_sends_and_running_turns_send_into_interrupt()
     {
         var supervisor = SessionScenario.Supervisor();
         await using var _ = supervisor;
@@ -102,55 +96,7 @@ public sealed class ComposerCardsTests : HeadlessTest
         });
     }
 
-    [Fact]
-    public async Task Changes_card_lists_files_opens_diff_and_process_card_shows_pid_and_restart()
-    {
-        var supervisor = SessionScenario.Supervisor();
-        await using var _ = supervisor;
-        await WindowAsync(supervisor, async (app, window) =>
-        {
-            var session = await SessionScenario.StartedAsync(app, window);
-            supervisor.Event("s_1", 2, "processState", """{"state":"running","pid":48212}""");
-            supervisor.Event("s_1", 3, "fileEdit", $$"""{"toolCallId":"tc_2","path":"src/App.cs","addLines":2,"delLines":1,"diff":"{{SessionScenario.AppCsDiff}}"}""");
-            supervisor.Event("s_1", 4, "fileEdit", $$"""{"toolCallId":"tc_3","path":"notes.md","addLines":2,"delLines":0,"diff":"{{SessionScenario.NotesDiff}}"}""");
-            await Ui.SettleAsync(app);
-            window.UpdateLayout();
-
-            var changes = window.Find<ChangesCardView>()!;
-            Assert.NotNull(VisibleText(changes, "Изменения"));
-            Assert.NotNull(VisibleText(changes, "2 файла +4 −1"));
-            Assert.NotNull(VisibleText(changes, "App.cs"));
-            Assert.NotNull(VisibleText(changes, "notes.md"));
-            Assert.Equal(Color.Parse("#7be394"), ((ISolidColorBrush)VisibleText(changes, "+2")!.Foreground!).Color);
-            Assert.Equal(Color.Parse("#ffa8a2"), ((ISolidColorBrush)VisibleText(changes, "−1")!.Foreground!).Color);
-            Assert.Null(changes.Find<DiffView>(view => view.IsEffectivelyVisible)); // дифф закрыт до клика
-
-            var row = changes.Find<Button>(button => button.Classes.Contains("row"))!;
-            window.Click(row);
-            window.UpdateLayout();
-            Assert.Same(session.Cards.Changes.Files[0], session.Cards.Changes.SelectedFile);
-            var diff = changes.Find<DiffView>(view => view.IsEffectivelyVisible);
-            Assert.NotNull(diff);
-            Assert.NotNull(VisibleText(diff!, "+\tvar added = 3;"));
-            window.Snapshot("home-changes");
-
-            var process = window.Find<ProcessCardView>()!;
-            Assert.NotNull(VisibleText(process, "Работает · PID 48212"));
-            Assert.NotNull(VisibleText(process, "stderr пусто · супервизор child · stdio"));
-            var restart = process.Find<Button>(button => button.Content as string == "Перезапустить")!;
-            Assert.Same(session.RestartCommand, restart.Command);
-            Assert.True(restart.IsEffectivelyEnabled);
-            Assert.NotNull(window.Find<Button>(button => button.Content as string == "+ Карточка"));
-
-            supervisor.Event("s_1", 5, "processState", """{"state":"exited","exitCode":1,"reason":"crash","stderrTail":"boom"}""");
-            await Ui.SettleAsync(app);
-            window.UpdateLayout();
-            Assert.NotNull(VisibleText(process, "Умер · код 1 — crash"));
-            Assert.NotNull(VisibleText(process, "boom"));
-            Assert.Null(window.Find<Button>(button => button.Content as string == "■ Прервать" && button.IsEffectivelyVisible));
-        });
-    }
-
-    private static TextBlock? VisibleText(Visual root, string text) =>
-        root.Find<TextBlock>(block => block.Text == text && block.IsEffectivelyVisible);
+    /// <summary>Чип спеки по подписи его view-model (в ряду подпись скрыта, поэтому ищем по DataContext).</summary>
+    private static Chip ChipOf(Visual composer, string label) =>
+        composer.Find<Chip>(chip => chip.DataContext is ChipViewModel model && model.Label == label) ?? throw new InvalidOperationException("Нет чипа " + label);
 }
