@@ -6,10 +6,11 @@ namespace Rharness.Adapters.Claude;
 
 /// <summary>
 /// Нативный адаптер Claude Code (АДР-001, задача 4): запускает CLI в машинном режиме stream-json, читает stdout
-/// в фоновом цикле и нормализует в события Protocol, ответы (сообщение, решение по апруву, interrupt) пишет в stdin.
-/// Один экземпляр — одна сессия; освобождение убивает дерево процесса и дописывает <c>processState</c>/<c>sessionEnd</c>.
+/// в фоновом цикле (см. ClaudeAdapter.Pump.cs) и нормализует в события Protocol, ответы (сообщение, решение
+/// по апруву, interrupt) пишет в stdin. Один экземпляр — одна сессия; освобождение убивает дерево процесса
+/// и дописывает <c>processState</c>/<c>sessionEnd</c>.
 /// </summary>
-public sealed class ClaudeAdapter : IHarnessAdapter
+public sealed partial class ClaudeAdapter : IHarnessAdapter
 {
     /// <summary>Что увидит модель, если человек отказал (docs/protocol.md, раздел 8: deny → behavior "deny").</summary>
     private const string DenyMessage = "Отказано пользователем";
@@ -22,6 +23,7 @@ public sealed class ClaudeAdapter : IHarnessAdapter
     private IHarnessProcess? _process;
     private Task? _pump;
     private int _disposed;
+    private bool _failed;
 
     /// <param name="launcher">Завод процессов (в тестах — фейковый со сценарием stdout).</param>
     /// <param name="streamPartialMessages">Добавить <c>--include-partial-messages</c>: текст и размышление дельтами.</param>
@@ -107,83 +109,5 @@ public sealed class ClaudeAdapter : IHarnessAdapter
         {
             // фоновые ошибки уже ушли событиями; освобождение не должно падать
         }
-    }
-
-    private async Task<ClaudeSessionState> ReadyAsync(CancellationToken ct)
-    {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        if (_state is null)
-        {
-            throw new InvalidOperationException("харнес не запущен");
-        }
-
-        await _state.Init.Task.WaitAsync(ct);
-        return _state;
-    }
-
-    private async Task WriteFrameAsync(string frame, CancellationToken ct)
-    {
-        var stdin = _process!.Stdin;
-        await _stdinLock.WaitAsync(ct);
-        try
-        {
-            await stdin.WriteLineAsync(frame.AsMemory(), ct);
-            await stdin.FlushAsync(ct);
-        }
-        finally
-        {
-            _stdinLock.Release();
-        }
-    }
-
-    private async Task PumpAsync(ClaudeMapping mapping, HarnessOutputReader reader, CancellationToken ct)
-    {
-        try
-        {
-            await foreach (var message in reader.ReadAsync())
-            {
-                using (message)
-                {
-                    await ClaudeMessageMapper.MapAsync(mapping, message);
-                }
-            }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (Exception ex)
-        {
-            _state!.Events.Next((seq, at) => new ErrorEvent(_state.Events.SessionId, seq, at, "adapter", "адаптер: " + ex.Message, false));
-        }
-        finally
-        {
-            if (ct.IsCancellationRequested && Volatile.Read(ref _disposed) == 0)
-            {
-                await _process!.DisposeAsync();
-            }
-
-            Finish(mapping, reader, await ExitCodeAsync(_process!, reader));
-        }
-    }
-
-    private static async Task<int> ExitCodeAsync(IHarnessProcess process, HarnessOutputReader reader)
-    {
-        var exitCode = await process.WaitForExitAsync(CancellationToken.None);
-        // процесс умер — stderr закрыт, но помпа ещё могла не дочитать хвост; ребёнок, унаследовавший поток, не даёт EOF — не ждём дольше секунды
-        await Task.WhenAny(reader.StderrEof, Task.Delay(TimeSpan.FromSeconds(1)));
-        return exitCode;
-    }
-
-    private void Finish(ClaudeMapping mapping, HarnessOutputReader reader, int exitCode)
-    {
-        var closed = Volatile.Read(ref _disposed) != 0;
-        var state = mapping.State;
-        var tail = reader.StderrTail;
-        state.Init.TrySetException(new HarnessStartException("Claude Code завершился до init, код выхода " + exitCode, exitCode, tail));
-        state.Events.Next((seq, at) => new ProcessStateEvent(
-            state.Events.SessionId, seq, at, ProcessState.Exited, null, exitCode, closed ? "closed" : "exited", tail));
-        ClaudeControlMapper.CloseApprovals(state, ApprovalReason.Policy);
-        state.Events.Next((seq, at) => new SessionEndEvent(state.Events.SessionId, seq, at, closed ? SessionEndReason.Closed : SessionEndReason.ProcessExited));
-        _channel?.Writer.TryComplete();
     }
 }
