@@ -3,10 +3,9 @@ using Rharness.Supervisor.Harnesses;
 namespace Rharness.Supervisor.Accounts;
 
 /// <summary>
-/// Аккаунты Claude Code (АДР-005: находим готовые, логиниться заново не заставляем). Detect: OAuth в
-/// <c>.credentials.json</c> и ключи в окружении (<c>ANTHROPIC_API_KEY</c> / <c>ANTHROPIC_AUTH_TOKEN</c>).
-/// Login: родной вход в новом окне. Материализация: env для спеки запуска. Проверка — <see cref="ValidateAsync"/>
-/// во второй части. Секреты не хранит: в каждый момент читает из источника, наружу отдаёт только маску.
+/// Аккаунты Claude Code (АДР-005: находим готовые, логиниться заново не заставляем). Detect: OAuth в .credentials.json
+/// и ключи в окружении (ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN); login — родной вход в новом окне; материализация — env
+/// для спеки запуска; проверка — <see cref="ValidateAsync"/> во второй части. Секреты не хранит: читает из источника в момент вызова, наружу — только маска.
 /// </summary>
 public sealed partial class ClaudeAccountProvider(
     IFileSystem fileSystem,
@@ -35,7 +34,6 @@ public sealed partial class ClaudeAccountProvider(
 
     /// <summary>Переменная с путём cmd.exe — им открывается окно входа.</summary>
     public const string ComSpecVariable = "ComSpec";
-
     /// <summary>Заголовок окна входа; пустым быть не может — тогда start принял бы за заголовок саму команду.</summary>
     public const string LoginWindowTitle = "rharness";
 
