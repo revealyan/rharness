@@ -62,12 +62,14 @@
     </Style>
   </ControlTheme>
 
+  <!-- ProgressLine: бегущая полоса — IsRunning (IsIndeterminate и видимость, см. Controls/ProgressLine.cs), чтобы
+       скрытый экран подключения не анимировался вхолостую и не держал таймер рендера. -->
   <ControlTheme x:Key="{x:Type ctl:ProgressLine}" TargetType="ctl:ProgressLine">
     <Setter Property="Template">
       <ControlTemplate>
         <Grid ColumnDefinitions="*,Auto">
           <ProgressBar Value="{TemplateBinding Percent}"
-                       IsIndeterminate="{TemplateBinding IsIndeterminate}"
+                       IsIndeterminate="{TemplateBinding IsRunning}"
                        Maximum="100" Height="4" MinHeight="4" CornerRadius="999"
                        Foreground="{DynamicResource StekloAccentBrush}"
                        Background="{DynamicResource StekloLineBrush}"
