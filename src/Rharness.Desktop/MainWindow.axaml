@@ -4,6 +4,7 @@
         xmlns:shell="using:Rharness.Desktop.Views"
         x:Class="Rharness.Desktop.MainWindow"
         Title="rharness"
+        Icon="avares://rharness/Assets/rharness.ico"
         Width="1440" Height="900"
         MinWidth="960" MinHeight="600"
         ExtendClientAreaToDecorationsHint="True"

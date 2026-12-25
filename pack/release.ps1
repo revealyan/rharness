@@ -12,7 +12,7 @@
   4. vpk pack --packId rharness --packVersion <версия> --packDir <каталог> --mainExe rharness.exe --packTitle rharness --outputDir <каталог>
      --shortcuts StartMenuRoot --noPortable:
        • ставится в %LOCALAPPDATA%\rharness\ (id rharness), ярлык в «Пуске»; на рабочий стол — -Shortcuts Desktop,StartMenuRoot;
-       • иконки нет (.ico в репозитории не было): Setup.exe, Update.exe и ярлык — со стандартным значком Velopack;
+       • --icon: Assets/rharness.ico оболочки (дизайн-волна, п.9 — тёмный скруглённый квадрат с «r»), его же получает Setup.exe и ярлык;
        • дельта: если в -ReleaseDir уже лежит предыдущий полный пакет, vpk соберёт <id>-<версия>-delta.nupkg; -NoDelta — выключить;
          -FetchPrevious — сначала подтянуть предыдущий релиз с GitHub (vpk download github) — так в CI получаются дельты;
        • portable-zip не собираем (не способ распространения; zip для ручной установки делает pack/pack.ps1).
@@ -100,8 +100,10 @@ if ($FetchPrevious -and -not $NoDelta) {
 }
 
 # --- 3. vpk pack ---------------------------------------------------------------------------------------------
+$icon = Join-Path $repo 'src/Rharness.Desktop/Assets/rharness.ico'
+if (-not (Test-Path $icon)) { throw "Иконка не найдена: $icon" }
 $vpkArgs = @('vpk', 'pack', '--packId', $packId, '--packVersion', $version, '--packDir', $PackDir, '--mainExe', 'rharness.exe',
-  '--packTitle', 'rharness', '--packAuthors', 'rharness', '--outputDir', $ReleaseDir, '--shortcuts', $Shortcuts,
+  '--packTitle', 'rharness', '--packAuthors', 'rharness', '--outputDir', $ReleaseDir, '--shortcuts', $Shortcuts, '--icon', $icon,
   '--noPortable', '--legacyConsole', '--yes', '--skip-updates')
 if ($NoDelta) { $vpkArgs += @('--delta', 'None') }
 Write-Host "► dotnet $($vpkArgs -join ' ')"

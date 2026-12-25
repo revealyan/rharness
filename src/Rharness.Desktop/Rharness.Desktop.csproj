@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>rharness</AssemblyName>
     <RootNamespace>Rharness.Desktop</RootNamespace>
+    <ApplicationIcon>Assets/rharness.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- Шрифты «Стекла» (Perimeter v2): Inter 4.1 и JetBrains Mono 2.304 — файлы в Assets/Fonts (обе OFL, лицензии рядом),
@@ -11,6 +12,8 @@
        2026-12-26 — «fonts:Inter» резолвился в Segoe UI), дефолтом оставался системный шрифт. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets/Fonts/**" />
+    <!-- Иконка окна (Icon в MainWindow.axaml) и exe (ApplicationIcon): тёмный скруглённый квадрат с «r» акцентом — в стиле значка v2. -->
+    <AvaloniaResource Include="Assets/rharness.ico" />
   </ItemGroup>
 
   <ItemGroup>
