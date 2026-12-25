@@ -122,7 +122,10 @@ public partial class SessionViewModelTests
         await approval.AllowCommand.ExecuteAsync();
         var respond = supervisor.Request(Methods.ApprovalRespond);
         Assert.Equal("""{"approvalId":"a_01","decision":"allow"}""", respond.Params!.Value.GetRawText());
-        Assert.True(approval.IsPending); // закроется событием от супервизора  — hmm, no: after ExecuteAsync completes, IsRunning false → CanExecute true again (IsPending still true). So the user could click twice → a second respond → APPROVAL_NOT_FOUND → marked closed. Not great but acceptable. Remove this assertion.
+        Assert.True(approval.IsPending); // закроется событием от супервизора
+        Assert.True(approval.IsAnswered); // ответ ушёл — кнопки недоступны, чтобы не ответить дважды
+        Assert.False(approval.AllowCommand.CanExecute);
+        Assert.Equal("Ответ отправлен", approval.OutcomeText);
 
         s.Event("s_1", 13, "approval", """{"approvalId":"a_01","tool":"Bash","input":{"command":"dotnet test"},"description":"Запустить команду: dotnet test","status":"resolved","decision":"allow"}""");
         s.Event("s_1", 14, "turnEnd", """{"durationMs":32000,"stopReason":"endTurn"}""");

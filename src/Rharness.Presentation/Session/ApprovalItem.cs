@@ -18,6 +18,7 @@ public sealed partial class ApprovalItem : TranscriptItem
     private ApprovalReason? _reason;
     private int? _timeoutMs;
     private string? _error;
+    private bool _isAnswered;
 
     public ApprovalItem(string approvalId, string tool, JsonElement input, string description, DateTime at, Func<ApprovalDecision, Task> respond)
         : base(at)
@@ -28,7 +29,7 @@ public sealed partial class ApprovalItem : TranscriptItem
         Description = description;
         _respond = respond;
 
-        RharnessCommand Create(ApprovalDecision decision) => new(() => RespondAsync(decision), () => IsPending);
+        RharnessCommand Create(ApprovalDecision decision) => new(() => RespondAsync(decision), () => IsPending && !IsAnswered);
         AllowCommand = Create(ApprovalDecision.Allow);
         DenyCommand = Create(ApprovalDecision.Deny);
         AllowForSessionCommand = Create(ApprovalDecision.AllowForSession);
@@ -93,6 +94,23 @@ public sealed partial class ApprovalItem : TranscriptItem
 
     public bool IsPending => Status == ApprovalStatus.Pending;
 
+    /// <summary>Решение отправлено, ждём событие <c>approval resolved</c> от супервизора — кнопки недоступны, чтобы не ответить дважды.</summary>
+    public bool IsAnswered
+    {
+        get => _isAnswered;
+        private set
+        {
+            if (Set(ref _isAnswered, value))
+            {
+                OnPropertyChanged(nameof(OutcomeText));
+                foreach (var command in Commands())
+                {
+                    command.RaiseCanExecuteChanged();
+                }
+            }
+        }
+    }
+
     public RharnessCommand AllowCommand { get; }
 
     public RharnessCommand DenyCommand { get; }
@@ -114,6 +132,7 @@ public sealed partial class ApprovalItem : TranscriptItem
         try
         {
             await _respond(decision).ConfigureAwait(false); // закрытие карточки — событием approval resolved от супервизора
+            IsAnswered = true;
         }
         catch (RpcException e) when (e.Is(RpcErrorCode.ApprovalExpired) || e.Is(RpcErrorCode.ApprovalNotFound))
         {

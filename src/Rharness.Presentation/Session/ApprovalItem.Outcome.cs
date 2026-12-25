@@ -12,7 +12,7 @@ public sealed partial class ApprovalItem
         {
             if (Status == ApprovalStatus.Pending)
             {
-                return "Ждёт решения";
+                return IsAnswered ? "Ответ отправлен" : "Ждёт решения";
             }
 
             if (Error is { } error)
