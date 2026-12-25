@@ -6,11 +6,17 @@
     <RootNamespace>Rharness.Desktop</RootNamespace>
   </PropertyGroup>
 
+  <!-- Шрифты «Стекла» (Perimeter v2): Inter 4.1 и JetBrains Mono 2.304 — файлы в Assets/Fonts (обе OFL, лицензии рядом),
+       подключает StekloFonts.Configure. Пакет Avalonia.Fonts.Inter убран: его Inter 3.019 не грузился (headless-проверка
+       2026-12-26 — «fonts:Inter» резолвился в Segoe UI), дефолтом оставался системный шрифт. -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/Fonts/**" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="Avalonia.Fonts.Inter" />
     <!-- DevTools — только Debug: в Release пакет не нужен ( AttachDevTools под #if DEBUG), а в публикацию попадал. -->
     <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)' == 'Debug'" />
     <!-- Установка и обновление (задача 15): хук VelopackApp.Build().Run() в Program.cs, UpdateManager — в Updates/VelopackUpdater.

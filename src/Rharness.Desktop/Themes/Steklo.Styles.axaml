@@ -1,34 +1,47 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Окно и базовый текст: Inter 13, цвет текста «Стекла». -->
+  <!-- Окно и базовый текст: Inter 15 (v2 ui/15), цвет текста «Стекла». -->
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource StekloWindowBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource StekloFontFamily}" />
+    <Setter Property="FontSize" Value="15" />
   </Style>
   <Style Selector="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource StekloFontFamily}" />
+    <Setter Property="FontSize" Value="15" />
   </Style>
 
-  <!-- Типографика: Caption 11 · Body 13 · Body2 14 · Subtitle 15 · Title 17; mono — пути и код; цвет — dim/danger/success/accent. -->
+  <!-- Типографика v2 (кадр H, страница «Токены»): title 17 SemiBold/22 · subtitle 15 Medium/20 · body 15 Regular/20 · body2 14/18 ·
+       meta 13/17 · caption 11/14; mono — JetBrains Mono; цвет — dim (третичный) · faint (самый тусклый) · danger/success/accent. -->
   <Style Selector="TextBlock.caption">
     <Setter Property="FontSize" Value="11" />
+    <Setter Property="LineHeight" Value="14" />
     <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
   </Style>
-  <Style Selector="TextBlock.body">
+  <Style Selector="TextBlock.meta">
     <Setter Property="FontSize" Value="13" />
+    <Setter Property="LineHeight" Value="17" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.body">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="LineHeight" Value="20" />
   </Style>
   <Style Selector="TextBlock.body2">
     <Setter Property="FontSize" Value="14" />
+    <Setter Property="LineHeight" Value="18" />
   </Style>
   <Style Selector="TextBlock.subtitle">
     <Setter Property="FontSize" Value="15" />
-    <Setter Property="Foreground" Value="{DynamicResource StekloSecondaryBrush}" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="FontWeight" Value="Medium" />
   </Style>
   <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="17" />
+    <Setter Property="LineHeight" Value="22" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="TextBlock.mono">
@@ -36,6 +49,9 @@
   </Style>
   <Style Selector="TextBlock.dim">
     <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+  </Style>
+  <Style Selector="TextBlock.faint">
+    <Setter Property="Foreground" Value="{DynamicResource StekloFaintBrush}" />
   </Style>
   <Style Selector="TextBlock.danger">
     <Setter Property="Foreground" Value="{DynamicResource StekloRedSoftBrush}" />

@@ -12,6 +12,7 @@
   <SolidColorBrush x:Key="StekloSecondaryBrush" Color="#d1d1d6" />
   <SolidColorBrush x:Key="StekloMutedBrush" Color="#a1a1a6" />
   <SolidColorBrush x:Key="StekloDimBrush" Color="#88888d" />
+  <SolidColorBrush x:Key="StekloFaintBrush" Color="#88888d" />
   <SolidColorBrush x:Key="StekloAccentBrush" Color="#7c8cff" />
   <SolidColorBrush x:Key="StekloAccentLightBrush" Color="#aab4ff" />
   <SolidColorBrush x:Key="StekloOnAccentBrush" Color="#ffffff" />
@@ -37,8 +38,10 @@
   <x:Double x:Key="StekloGap2">12</x:Double>
   <x:Double x:Key="StekloGap3">16</x:Double>
 
-  <!-- Шрифты: Inter (подключён в Program.WithInterFont, 11–17); моно — системный. -->
-  <FontFamily x:Key="StekloMonoFontFamily">Cascadia Mono, Consolas</FontFamily>
+  <!-- Шрифты — ассеты сборки (StekloFonts.cs: Assets/Fonts, Inter 4.1 + JetBrains Mono 2.304, OFL). Inter — семейство процесса
+       по умолчанию (AppBuilder.WithStekloFonts), здесь — ресурс для явных ссылок. Шкала v2 — классы TextBlock в Steklo.Styles. -->
+  <FontFamily x:Key="StekloFontFamily">avares://rharness/Assets/Fonts#Inter</FontFamily>
+  <FontFamily x:Key="StekloMonoFontFamily">avares://rharness/Assets/Fonts#JetBrains Mono</FontFamily>
 
   <!-- Подмена ресурсов Fluent: базовые кнопки, поля и скроллбар сразу в «Стекле», без правки их шаблонов.
        Приложение тёмное, поэтому без ThemeDictionaries — при появлении светлой темы разнести по вариантам. -->
