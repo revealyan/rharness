@@ -6,11 +6,18 @@ namespace Rharness.Supervisor.Sessions;
 /// <summary>Методы сессии после старта: сообщение, прерывание, закрытие, ответ на апрув; конец работы супервизора.</summary>
 public sealed partial class SessionManager
 {
-    /// <summary>Одно сообщение — один ход; ход уже идёт → <c>SESSION_BUSY</c> (очередь промптов — не в сборке 1).</summary>
+    /// <summary>Одно сообщение — один ход; ход уже идёт → <c>SESSION_BUSY</c> (очередь промптов — не в сборке 1).
+    /// Сессия без имени (стартовала без промпта) получает его из первого сообщения — в памяти и в хранилище.</summary>
     public async Task<EmptyResult> SendMessageAsync(SessionSendMessageParams parms, CancellationToken ct)
     {
         var session = Find(parms.SessionId);
         SessionErrors.Require(parms.Text, "text");
+        if (session.Title is null && SessionTitles.FromPrompt(parms.Text) is { } title)
+        {
+            session.Title = title;
+            store.SetTitle(session.SessionId, title);
+        }
+
         switch (session.EnterTurn())
         {
             case SessionAccess.Died:

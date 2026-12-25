@@ -6,6 +6,7 @@ using Rharness.Supervisor.Env;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Sessions;
+using Rharness.Supervisor.Storage;
 
 // Хост child (АДР-002): канал — stdio; одна JSON-строка (UTF-8, \n) на сообщение (АДР-003).
 // Читаем и пишем сырые потоки, чтобы не зависеть от кодовой страницы консоли Windows; stderr — только лог.
@@ -45,7 +46,11 @@ var accountProvider = new ClaudeAccountProvider(
 var detector = new EnvironmentDetector(environment, fileSystem, runner);
 
 // Sessions: адаптер Claude на настоящих процессах; без --harness-exe — изолированная установка (АДР-005),
-// с ним — запуск заданного exe напрямую (живая проба на машине, где claude стоит в PATH, а не у нас)
+// с ним — запуск заданного exe напрямую (живая проба на машине, где claude стоит в PATH, а не у нас).
+// Хранилище транскриптов — SQLite в каталоге данных (АДР-006); при старте всё, что прошлое состояние процесса
+// оставило «живым», помечаем умершим (7.4: сессии умирают вместе с супервизором, продолжение — resume из базы)
+var store = SqliteSessionStore.Open(paths);
+store.MarkAllExited();
 var writer = new RpcWriter(stdout);
 var outbound = new OutboundCalls(writer);
 var harnessExe = arguments.HarnessExe;
@@ -56,7 +61,8 @@ var sessions = new SessionManager(
     fileSystem,
     new RunSpecBuilder(environment),
     () => new ClaudeAdapter(new SystemProcessLauncher()),
-    outbound);
+    outbound,
+    store);
 
 // Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
 var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound);
@@ -69,4 +75,5 @@ var host = new RpcHost(stdin, writer, router, outbound, stderr);
 var code = await host.RunAsync();
 await sessions.DisposeAsync();
 await accounts.DisposeAsync();
+store.Dispose();
 return code;

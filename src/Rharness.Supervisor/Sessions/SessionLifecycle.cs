@@ -23,15 +23,19 @@ public sealed class SessionLifecycle
 
     public string? Model { get; private set; }
 
+    /// <summary>Режим прав, в котором харнес реально стартовал (из init) — для строки хранилища.</summary>
+    public PermissionMode? PermissionMode { get; private set; }
+
     /// <summary>Причина из <c>sessionEnd</c>: <c>closed</c> · <c>processExited</c> · <c>error</c>.</summary>
-    public string? EndReason { get; private set; }
+    public SessionEndReason? EndReason { get; private set; }
 
     public bool IsExited => Phase == SessionPhase.Exited;
 
-    /// <summary>Init получен: модель известна; с промптом в спеке первый ход уже идёт.</summary>
+    /// <summary>Init получен: модель и права известны; с промптом в спеке первый ход уже идёт.</summary>
     public void Initialized(HarnessInit init, bool promptSent)
     {
         Model = init.Model;
+        PermissionMode = init.PermissionMode;
         if (Phase == SessionPhase.Starting)
         {
             TurnActive |= promptSent;
@@ -84,7 +88,7 @@ public sealed class SessionLifecycle
 
                 break;
             case SessionEndEvent end:
-                EndReason = end.Reason.ToString();
+                EndReason = end.Reason;
                 Exited();
                 break;
             case ToolStartEvent or TextDeltaEvent or ThinkingDeltaEvent:

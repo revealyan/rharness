@@ -8,8 +8,9 @@ namespace Rharness.Supervisor.Sessions;
 
 /// <summary>
 /// Старт сессии (docs/protocol.md, раздел 3): проверки спеки → спека запуска → адаптер → init с таймаутом →
-/// публикация. Отвечаем после init: модель, права и capabilities известны сразу. Провал до init — процесс убит,
-/// сессия в списке не появляется, оболочка получает ошибку раздела 6. Проверки аккаунта и резерв слота — SessionManager.Admission.cs.
+/// публикация (в память и в хранилище). Отвечаем после init: модель, права и capabilities известны сразу.
+/// Провал до init — процесс убит, сессия нигде не появляется, оболочка получает ошибку раздела 6.
+/// Проверки аккаунта и резерв слота — SessionManager.Admission.cs; продолжение — SessionManager.Resume.cs.
 /// </summary>
 public sealed partial class SessionManager
 {
@@ -36,11 +37,12 @@ public sealed partial class SessionManager
             throw SessionErrors.ProjectNotFound(parms.ProjectPath);
         }
 
+        var resume = parms.ResumeSessionId is { } resumeId ? ResolveResume(resumeId, parms) : null;
         var launch = locateLaunch(harness) ?? throw SessionErrors.HarnessNotInstalled(harness.Name);
         Reserve();
         try
         {
-            return await LaunchAsync(harness, launch, account, parms, ct);
+            return await LaunchAsync(harness, launch, account, parms, resume, ct);
         }
         finally
         {
@@ -53,6 +55,7 @@ public sealed partial class SessionManager
         HarnessLaunch launch,
         HarnessAccount account,
         SessionStartParams parms,
+        Resume? resume,
         CancellationToken ct)
     {
         var sessionId = NewSessionId();
@@ -67,8 +70,14 @@ public sealed partial class SessionManager
             throw SessionErrors.AccountNotFound(parms.AccountId);
         }
 
-        var spec = specBuilder.Build(sessionId, parms, launch, accountEnvironment);
         var adapter = adapterFactory();
+        if (resume is not null && !adapter.Capabilities.Resume)
+        {
+            await adapter.DisposeAsync();
+            throw SessionErrors.NotSupported("resume");
+        }
+
+        var spec = specBuilder.Build(sessionId, parms, launch, accountEnvironment, resume?.HarnessSessionId);
         HarnessRun run;
         try
         {
@@ -81,8 +90,10 @@ public sealed partial class SessionManager
             throw SessionErrors.HarnessStartFailed(null, null, e.Message);
         }
 
-        var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow);
-        session.Pump = Task.Run(() => SessionPump.RunAsync(session, Broker, outbound));
+        // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт
+        var title = resume?.Title ?? SessionTitles.FromPrompt(parms.Prompt);
+        var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title);
+        session.Pump = Task.Run(() => SessionPump.RunAsync(session, Broker, outbound, store));
         try
         {
             var init = await run.Init.WaitAsync(Options.InitTimeout, ct);
@@ -92,6 +103,8 @@ public sealed partial class SessionManager
                 _sessions[sessionId] = session;
             }
 
+            // строка хранилища — после init: известны модель, права и id сессии харнеса (ключ будущего resume)
+            store.Save(session.Record());
             session.Published.TrySetResult();
             return new SessionStartResult(sessionId, init.Model, init.Cwd, init.PermissionMode, adapter.Capabilities.Names());
         }

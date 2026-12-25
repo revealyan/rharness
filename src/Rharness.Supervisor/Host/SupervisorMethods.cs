@@ -8,8 +8,8 @@ namespace Rharness.Supervisor.Host;
 /// <summary>
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
-/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions. Зависимости приходят параметрами: composition root
-/// собирает блоки, реестр только связывает имена с обработчиками.
+/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5).
+/// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static class SupervisorMethods
 {
@@ -38,12 +38,14 @@ public static class SupervisorMethods
         router.Register<EmptyResult, EnvDetectResult>(Methods.EnvDetect, async (_, ct) =>
             new EnvDetectResult((await detector.DetectAsync(ct)).Select(ToEnvTool).ToArray()));
 
-        // session/* — блок Sessions
+        // session/* — блок Sessions; список включает закрытые из хранилища, история и имя — тоже оттуда (R0.5)
         router.Register<SessionStartParams, SessionStartResult>(Methods.SessionStart, (parms, ct) => sessions.StartAsync(parms, ct));
         router.Register<SessionSendMessageParams, EmptyResult>(Methods.SessionSendMessage, sessions.SendMessageAsync);
         router.Register<SessionInterruptParams, EmptyResult>(Methods.SessionInterrupt, sessions.InterruptAsync);
         router.Register<EmptyResult, SessionListResult>(Methods.SessionList, _ => ToList(sessions));
         router.Register<SessionCloseParams, EmptyResult>(Methods.SessionClose, sessions.CloseAsync);
+        router.Register<SessionHistoryParams, SessionHistoryResult>(Methods.SessionHistory, sessions.HistoryAsync);
+        router.Register<SessionRenameParams, EmptyResult>(Methods.SessionRename, sessions.RenameAsync);
 
         // approval/respond — низкоуровневая регистрация: обязательность decision проверяем сами
         router.Register(Methods.ApprovalRespond, (request, ct) => RespondAsync(sessions, request, ct));

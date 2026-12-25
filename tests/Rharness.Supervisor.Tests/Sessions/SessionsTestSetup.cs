@@ -4,6 +4,7 @@ using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Sessions;
+using Rharness.Supervisor.Storage;
 using Rharness.Supervisor.Tests.Host;
 using Rharness.Supervisor.Tests.Accounts;
 using Rharness.Supervisor.Tests.Harnesses;
@@ -54,12 +55,17 @@ internal sealed class SessionsTestSetup
     public System.Threading.Channels.Channel<FakeHarnessAdapter> Created { get; } =
         System.Threading.Channels.Channel.CreateUnbounded<FakeHarnessAdapter>();
 
+    /// <summary>Хранилище: по умолчанию выключено (<see cref="NullSessionStore"/>), тестам истории нужен настоящий SQLite — <see cref="WithStore"/>.</summary>
+    public ISessionStore Store { get; }
+
     public SessionManager Manager { get; }
 
-    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null)
+    /// <param name="store">Настоящее хранилище для тестов R0.5; null — без истории.</param>
+    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null, ISessionStore? store = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
+        Store = store ?? NullSessionStore.None;
         var versions = new HarnessVersions(Paths, FileSystem);
         var runtime = new HarnessRuntime(Paths, FileSystem, () => throw new InvalidOperationException("сеть в тестах не нужна"));
         versions.MarkInstalled(HarnessCatalog.ClaudeCodeName, HarnessCatalog.ClaudeCodeVersion);
@@ -83,6 +89,7 @@ internal sealed class SessionsTestSetup
                 return adapter;
             },
             Outbound,
+            Store,
             Options);
     }
 
