@@ -33,11 +33,11 @@ public sealed partial class SessionViewModel : ViewModelBase
         Cards = new CardsViewModel();
         Usage = new UsageViewModel();
 
-        SendCommand = new RharnessCommand(SendAsync, () => CanSend);
-        InterruptCommand = new RharnessCommand(InterruptAsync, () => CanInterrupt);
-        EditOnTheFlyCommand = new RharnessCommand(EditOnTheFlyAsync, () => CanEditOnTheFly);
-        RestartCommand = new RharnessCommand(RestartAsync, () => CanRestart);
-        CloseCommand = new RharnessCommand(CloseAsync); // черновик закрывается локально, живая — session/close
+        SendCommand = new RharnessCommand(SendAsync, () => CanSend, dispatcher);
+        InterruptCommand = new RharnessCommand(InterruptAsync, () => CanInterrupt, dispatcher);
+        EditOnTheFlyCommand = new RharnessCommand(EditOnTheFlyAsync, () => CanEditOnTheFly, dispatcher);
+        RestartCommand = new RharnessCommand(RestartAsync, () => CanRestart, dispatcher);
+        CloseCommand = new RharnessCommand(CloseAsync, dispatcher: dispatcher); // черновик закрывается локально, живая — session/close
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
         Cards.Process.RestartCommand = RestartCommand;
     }

@@ -13,6 +13,7 @@ namespace Rharness.Presentation.Session;
 public sealed partial class ApprovalItem : TranscriptItem
 {
     private readonly Func<ApprovalDecision, Task> _respond;
+    private readonly IUiDispatcher _dispatcher;
     private ApprovalStatus _status = ApprovalStatus.Pending;
     private ApprovalDecision? _decision;
     private ApprovalReason? _reason;
@@ -20,7 +21,9 @@ public sealed partial class ApprovalItem : TranscriptItem
     private string? _error;
     private bool _isAnswered;
 
-    public ApprovalItem(string approvalId, string tool, JsonElement input, string description, DateTime at, Func<ApprovalDecision, Task> respond)
+    /// <param name="dispatcher">Ответ уходит в канал и ждёт — продолжение в пуле; изменение карточки — через диспетчер.</param>
+    public ApprovalItem(string approvalId, string tool, JsonElement input, string description, DateTime at,
+        Func<ApprovalDecision, Task> respond, IUiDispatcher dispatcher)
         : base(at)
     {
         ApprovalId = approvalId;
@@ -28,8 +31,9 @@ public sealed partial class ApprovalItem : TranscriptItem
         InputText = input.ValueKind == JsonValueKind.Undefined ? "{}" : input.GetRawText();
         Description = description;
         _respond = respond;
+        _dispatcher = dispatcher;
 
-        RharnessCommand Create(ApprovalDecision decision) => new(() => RespondAsync(decision), () => IsPending && !IsAnswered);
+        RharnessCommand Create(ApprovalDecision decision) => new(() => RespondAsync(decision), () => IsPending && !IsAnswered, dispatcher);
         AllowCommand = Create(ApprovalDecision.Allow);
         DenyCommand = Create(ApprovalDecision.Deny);
         AllowForSessionCommand = Create(ApprovalDecision.AllowForSession);
@@ -132,13 +136,16 @@ public sealed partial class ApprovalItem : TranscriptItem
         try
         {
             await _respond(decision).ConfigureAwait(false); // закрытие карточки — событием approval resolved от супервизора
-            IsAnswered = true;
+            _dispatcher.Post(() => IsAnswered = true);
         }
         catch (RpcException e) when (e.Is(RpcErrorCode.ApprovalExpired) || e.Is(RpcErrorCode.ApprovalNotFound))
         {
             // поздний ответ: харнесу уже передан deny — показываем это текстом, не ждём события
-            Error = ErrorText.Describe(e);
-            Resolve(null, e.Is(RpcErrorCode.ApprovalExpired) ? ApprovalReason.Timeout : null);
+            _dispatcher.Post(() =>
+            {
+                Error = ErrorText.Describe(e);
+                Resolve(null, e.Is(RpcErrorCode.ApprovalExpired) ? ApprovalReason.Timeout : null);
+            });
         }
     }
 

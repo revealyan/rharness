@@ -28,7 +28,7 @@ public sealed partial class SessionViewModel
 
     private ApprovalItem NewApproval(string approvalId, string tool, JsonElement input, string description, DateTime at)
     {
-        var item = new ApprovalItem(approvalId, tool, input, description, at, decision => RespondAsync(approvalId, decision));
+        var item = new ApprovalItem(approvalId, tool, input, description, at, decision => RespondAsync(approvalId, decision), _dispatcher);
         _approvals[approvalId] = item;
         return item;
     }
