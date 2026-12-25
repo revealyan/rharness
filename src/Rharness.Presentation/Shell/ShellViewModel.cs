@@ -91,6 +91,9 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// <summary>Есть живые сессии — умрут при перезапуске супервизора (обновление приложения, features 11.3); закрытые строки истории переживают.</summary>
     public bool HasLiveSessions => _items.Values.Any(item => item.IsLive);
 
+    /// <summary>Сколько живых сессий — в вопросе перед обновлением («Живых сессий: N — при обновлении они будут закрыты», features 5.5).</summary>
+    public int LiveSessionCount => _items.Values.Count(item => item.IsLive);
+
     public int WaitingCount => _items.Values.Count(item => item.NeedsAttention);
 
     public string CountersText => $"Все: {TotalCount} · Ждут: {WaitingCount}";

@@ -1,43 +1,46 @@
 namespace Rharness.Presentation.Updates;
 
-/// <summary>Вычисляемые признаки и тексты для UI: занятость, карточка сайдбара, статус и надпись кнопки вкладки «О программе».</summary>
+/// <summary>Тексты для UI: карточка сайдбара, вопрос при живых сессиях, статус и надпись кнопки вкладки «О программе».</summary>
 public sealed partial class UpdateViewModel
 {
-    public bool IsBusy => State is UpdateState.Checking or UpdateState.Downloading;
-
-    public bool IsChecking => State == UpdateState.Checking;
-
-    public bool IsDownloading => State == UpdateState.Downloading;
-
-    /// <summary>Карточка в сайдбаре: есть что предложить — скачать или перезапустить.</summary>
-    public bool IsAvailable => IsInstalled && State is UpdateState.Available or UpdateState.Downloading or UpdateState.ReadyToRestart;
-
-    /// <summary>Карточка в сайдбаре, коротко: «Доступна версия X» · «Скачивание · N %» · «Версия X готова».</summary>
+    /// <summary>Карточка в сайдбаре: «Пришла обнова X» · «Скачивается X · N %» · «Не получилось скачать X»; при живых сессиях — вопрос.</summary>
     public string CardText => ConfirmBeforeRestart
-        ? "Живые сессии умрут после перезапуска. Продолжить?"
+        ? ConfirmText
         : State switch
         {
-            UpdateState.Downloading => $"Скачивание · {Progress}%",
-            UpdateState.ReadyToRestart => $"Версия {Update?.Version} готова",
-            _ => $"Доступна версия {Update?.Version}",
+            UpdateState.Downloading => $"Скачивается {Update?.Version} · {Progress}%",
+            UpdateState.DownloadFailed => $"Не получилось скачать {Update?.Version}",
+            _ => $"Пришла обнова {Update?.Version}",
         };
+
+    /// <summary>«Живых сессий: N — при обновлении они будут закрыты. Обновить?» (режим child: сессии умирают с супервизором, АДР-002).</summary>
+    public string ConfirmText => $"Живых сессий: {LiveSessionsAtConfirm} — при обновлении они будут закрыты. Обновить?";
+
+    /// <summary>Вкладке «О программе» кнопка «Обновить» нужна и при отложенной карточке («напомнить позже» — только про карточку).</summary>
+    public bool HasUpdate => IsInstalled && Update is not null
+        && State is UpdateState.Available or UpdateState.Downloading or UpdateState.ReadyToRestart or UpdateState.DownloadFailed;
 
     public string StatusText => State switch
     {
         UpdateState.NotChecked => IsInstalled ? "Обновления не проверялись." : "Запущено не из установленной копии — обновления недоступны.",
         UpdateState.Checking => "Проверяем…",
-        UpdateState.UpToDate => "У вас последняя версия.",
-        UpdateState.Available => $"Доступна версия {Update?.Version}.",
+        UpdateState.UpToDate => Settings.SkippedVersion is { } skipped && Update?.Version == skipped
+            ? $"У вас последняя версия. Версия {skipped} пропущена — до следующей."
+            : "У вас последняя версия.",
+        UpdateState.Available => $"Доступна версия {Update?.Version} — скачиваем…",
         UpdateState.Downloading => $"Скачивание · {Progress}%",
-        UpdateState.ReadyToRestart => $"Версия {Update?.Version} скачана — готово к перезапуску.",
-        _ => "Не получилось.",
+        UpdateState.ReadyToRestart => IsPostponed
+            ? $"Версия {Update?.Version} скачана — напомним через день."
+            : $"Версия {Update?.Version} скачана — готово к перезапуску.",
+        UpdateState.DownloadFailed => $"Не получилось скачать версию {Update?.Version}.",
+        _ => "Не получилось проверить обновления.",
     };
 
-    /// <summary>Текст кнопки: «Обновить» → «Скачивание · N %» → «Обновить и перезапустить».</summary>
+    /// <summary>Текст кнопки: «Обновить» → «Скачивание · N %» → «Обновить»; после сбоя загрузки — «Повторить».</summary>
     public string ActionText => State switch
     {
         UpdateState.Downloading => $"Скачивание · {Progress}%",
-        UpdateState.ReadyToRestart => "Обновить и перезапустить",
+        UpdateState.DownloadFailed => "Повторить",
         _ => "Обновить",
     };
 }
