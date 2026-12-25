@@ -44,15 +44,12 @@ public sealed class JobObjectTests
     [Fact]
     public async Task ClosingJobHandle_KillsOrphanedGrandchild_IgnoringStdin()
     {
-        var pingsBefore = PingIds();
         var start = new ProcessStart("cmd.exe", ["/d", "/c", "ping -n 120 127.0.0.1 >nul"], Temp, NoEnv);
         var process = Assert.IsType<SystemHarnessProcess>(new SystemProcessLauncher().Launch(start));
         var job = process.Job ?? throw new InvalidOperationException("процесс без job");
         using var cmd = Process.GetProcessById(process.Pid);
-        await UntilAsync(() => PingIds().Except(pingsBefore).Any(), "внук ping не появился");
-        var pingId = PingIds().Except(pingsBefore).Single();
-        using var ping = Process.GetProcessById(pingId);
-        Assert.NotEqual(cmd.Id, ping.Id);
+        await UntilAsync(() => ProcessTree.FindChildNamed("ping", cmd.Id) is not null, "внук ping не появился");
+        using var ping = ProcessTree.FindChildNamed("ping", cmd.Id)!;
         Assert.True(job.Contains(ping)); // потомок харнеса попал в job сам — breakaway не нужен, чтобы его поймать
         Assert.True(job.Contains(cmd));
 
@@ -61,9 +58,6 @@ public sealed class JobObjectTests
         await UntilAsync(() => Gone(cmd.Id) && Gone(ping.Id), "дерево не умерло после закрытия job");
         await process.DisposeAsync();
     }
-
-    private static HashSet<int> PingIds() =>
-        Process.GetProcessesByName("ping").Select(p => p.Id).ToHashSet();
 
     private static bool Gone(int pid)
     {
