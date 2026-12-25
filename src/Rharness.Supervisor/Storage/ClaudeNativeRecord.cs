@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Rharness.Adapters;
 using Rharness.Protocol;
 
 namespace Rharness.Supervisor.Storage;
@@ -21,6 +22,7 @@ public sealed record NativeMessage(string Role, string? Model, string? Text, IRe
 /// </summary>
 /// <param name="Title">Для <c>custom-title</c> / <c>ai-title</c> / <c>summary</c> — имя сессии.</param>
 /// <param name="Uuid">Id записи (<c>uuid</c>) — склейка головы и хвоста без дублей.</param>
+/// <param name="ExitCode">Для записи с результатом Bash — <c>toolUseResult.exitCode</c>.</param>
 public sealed partial record NativeRecord(
     string Type,
     DateTime? Timestamp,
@@ -34,7 +36,8 @@ public sealed partial record NativeRecord(
     string? AgentId,
     string? Title,
     NativeMessage? Message,
-    string? Uuid = null)
+    string? Uuid = null,
+    int? ExitCode = null)
 {
     /// <summary>Известные типы строк: сообщения человека и ассистента, служебные записи с именем.</summary>
     public const string User = "user";
@@ -114,8 +117,9 @@ public static partial class ClaudeNativeRecord
                 root.Bool("isCompactSummary") ?? false,
                 root.String("agentId"),
                 root.String("customTitle") ?? root.String("aiTitle") ?? root.String("summary"),
-                ReadMessage(root.Get("message")),
-                root.String("uuid"));
+                ReadMessage(root.Get("message") ?? default),
+                root.String("uuid"),
+                root.Get("toolUseResult") is { } toolUseResult ? toolUseResult.Int("exitCode") : null);
         }
         catch (JsonException)
         {
@@ -130,7 +134,7 @@ public static partial class ClaudeNativeRecord
             return null;
         }
 
-        var content = message.Get("content");
+        var content = message.Get("content") ?? default;
         if (content.ValueKind == JsonValueKind.String)
         {
             return new NativeMessage(message.String("role") ?? string.Empty, message.String("model"), content.GetString(), []);
@@ -161,11 +165,11 @@ public static partial class ClaudeNativeRecord
             case "text" or "thinking":
                 return new NativeBlock(type, block.String(type == "text" ? "text" : "thinking"), null, null, null, false);
             case "tool_use":
-                return new NativeBlock(type, null, block.String("id"), block.String("name"), Input(block.Get("input")), false);
+                return new NativeBlock(type, null, block.String("id"), block.String("name"), Input(block.Get("input") ?? default), false);
             case "mcp_tool_use":
-                return new NativeBlock("tool_use", null, block.String("id"), block.String("name"), Input(block.Get("input")), false);
+                return new NativeBlock("tool_use", null, block.String("id"), block.String("name"), Input(block.Get("input") ?? default), false);
             case "tool_result":
-                return new NativeBlock(type, ResultText(block.Get("content")), block.String("tool_use_id"), null, null, block.Bool("is_error") ?? false);
+                return new NativeBlock(type, ResultText(block.Get("content") ?? default), block.String("tool_use_id"), null, null, block.Bool("is_error") ?? false);
             default:
                 return null; // image и прочее — не рисуем
         }
@@ -195,16 +199,4 @@ public static partial class ClaudeNativeRecord
             JsonValueKind.Array => string.Join('\n', content.EnumerateArray().Select(e => e.String("text")).Where(t => t is not null)),
             _ => null,
         };
-}
-
-internal static class NativeJson
-{
-    public static string? String(this JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
-    public static bool? Bool(this JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : null;
-
-    public static JsonElement Get(this JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value : default;
 }
