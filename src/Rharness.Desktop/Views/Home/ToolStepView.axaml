@@ -8,6 +8,7 @@
     <conv:ToolStepText x:Key="ToolStepText" />
     <conv:StepStatusBrush x:Key="StepStatusBrush" />
     <conv:LineCountText x:Key="LineCountText" />
+    <conv:IsNotZero x:Key="IsNotZero" />
   </UserControl.Resources>
 
   <!-- Строка шага группы (кадр H): «› Поиск …», «› Правка ~/src/…», «› Команда npm test»; справа — ± правки (зелёным/красным),
@@ -36,8 +37,10 @@
       </TextBlock>
       <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="8,0,10,0"
                   IsVisible="{Binding FileEdit, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="caption success" Text="{Binding FileEdit.AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
-        <TextBlock Classes="caption danger" Text="{Binding FileEdit.DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
+        <TextBlock Classes="caption success" IsVisible="{Binding FileEdit.AddLines, Converter={StaticResource IsNotZero}}"
+                   Text="{Binding FileEdit.AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
+        <TextBlock Classes="caption danger" IsVisible="{Binding FileEdit.DelLines, Converter={StaticResource IsNotZero}}"
+                   Text="{Binding FileEdit.DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
       </StackPanel>
       <TextBlock Grid.Column="4" Classes="caption" VerticalAlignment="Center"
                  Foreground="{Binding IsError, Converter={StaticResource StepStatusBrush}}" Text="{Binding StatusText}" />

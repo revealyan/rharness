@@ -32,3 +32,11 @@ public sealed class ChipLabel : IMultiValueConverter
 
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>Число ≠ 0 → true (не показывать «+0» / «−0» у файлов без добавленных или без удалённых строк).</summary>
+public sealed class IsNotZero : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is int number && number != 0;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

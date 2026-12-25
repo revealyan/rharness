@@ -6,6 +6,7 @@
   <UserControl.Resources>
     <conv:FileRowBackground x:Key="FileRowBackground" />
     <conv:LineCountText x:Key="LineCountText" />
+    <conv:IsNotZero x:Key="IsNotZero" />
   </UserControl.Resources>
 
   <!-- Карточка «Изменения» (кадр H, feature 10.4): файлы ± за ход — имя файла и строки зелёным/красным; клик по строке —
@@ -34,8 +35,10 @@
                 <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock Classes="body mono" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="1" Classes="caption success" Margin="8,0,0,0" VerticalAlignment="Center"
+                             IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
                              Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
                   <TextBlock Grid.Column="2" Classes="caption danger" Margin="6,0,0,0" VerticalAlignment="Center"
+                             IsVisible="{Binding DelLines, Converter={StaticResource IsNotZero}}"
                              Text="{Binding DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
                 </Grid>
               </Border>
