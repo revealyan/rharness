@@ -4,6 +4,15 @@
              xmlns:cards="using:Rharness.Presentation.Session"
              xmlns:home="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.CardsView">
+  <UserControl.Resources>
+    <!-- Пункт меню «+ Карточка»: галочка ⇄ IsChecked view-model (видимость карточки), «позже» — недоступен; меню не закрывается после клика -->
+    <ControlTheme x:Key="CardMenuItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+      <Setter Property="ToggleType" Value="CheckBox" />
+      <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=TwoWay}" />
+      <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+      <Setter Property="StaysOpenOnClick" Value="True" />
+    </ControlTheme>
+  </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type cards:ChangesCardViewModel}">
       <home:ChangesCardView />
@@ -13,22 +22,31 @@
     </DataTemplate>
   </UserControl.DataTemplates>
 
-  <!-- Колонка карточек справа (кадр H, feature 10.4): «Изменения» и «Процесс» — по Cards.Cards активной сессии (состав и
-       порядок задаст меню «Добавить карточку» — позже); без сессии — пустое состояние; внизу «+ Карточка» — заглушка.
-       DataContext — AppViewModel. -->
+  <!-- Колонка карточек справа (кадр H, feature 10.4): «Изменения» и «Процесс» — по Cards.Cards активной сессии; видимость
+       карточки — её IsVisible (меню «+ Карточка»: Flyout с галочками по Cards.Menu, «позже» — тусклые). Без сессии — пустое
+       состояние. DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloPanelBrush}">
     <DockPanel>
-      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,8,12,16" HorizontalAlignment="Stretch" Content="+ Карточка" />
+      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,8,12,16" HorizontalAlignment="Stretch" Content="+ Карточка"
+              IsEnabled="{Binding Shell.HasActiveSession}">
+        <Button.Flyout>
+          <home:CardsMenuFlyout Placement="Top" ItemsSource="{Binding Shell.ActiveSession.Cards.Menu}" ItemContainerTheme="{StaticResource CardMenuItem}">
+            <MenuFlyout.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="Auto,Auto">
+                  <TextBlock Text="{Binding Title}" />
+                  <TextBlock Grid.Column="1" Classes="caption dim" Margin="16,0,0,0" Text="{Binding Hint}"
+                             IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </Grid>
+              </DataTemplate>
+            </MenuFlyout.ItemTemplate>
+          </home:CardsMenuFlyout>
+        </Button.Flyout>
+      </Button>
       <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
                       Message="Карточки — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID, состояние и перезапуск. Выберите сессию слева или начните новую." />
       <ScrollViewer IsVisible="{Binding Shell.HasActiveSession}">
-        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="12,12,12,0">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="12" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Shell.ActiveSession.Cards.Cards}" Margin="12,12,12,0" />
       </ScrollViewer>
     </DockPanel>
   </Border>

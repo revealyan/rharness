@@ -1,7 +1,9 @@
+
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -53,6 +55,29 @@ internal static class Ui
     public static TextBlock? VisibleRunText(this Visual root, string text) =>
         root.Find<TextBlock>(block => block.IsEffectivelyVisible
             && block.Inlines is { } inlines && inlines.OfType<Run>().Any(run => run.Text == text));
+
+    /// <summary>
+    /// Кликает кнопку и отдаёт содержимое её флайаута. PopupRoot флайаута — отдельный TopLevel, в дереве окна его нет,
+    /// поэтому флайауты главной (CardsMenuFlyout, ContextFlyout) держат свой presenter. Окно попапа для кликов и кадра —
+    /// TopLevel.GetTopLevel(presenter).
+    /// </summary>
+    public static Control OpenFlyout(this TopLevel window, Button button)
+    {
+        window.Click(button);
+        Control? presenter = button.Flyout switch
+        {
+            Rharness.Desktop.Views.Home.CardsMenuFlyout menu => menu.Presenter,
+            Rharness.Desktop.Views.Home.ContextFlyout popover => popover.Presenter,
+            _ => null,
+        };
+        if (presenter is null)
+        {
+            throw new InvalidOperationException("Флайаут кнопки не открыт");
+        }
+
+        TopLevel.GetTopLevel(presenter)!.UpdateLayout();
+        return presenter;
+    }
 
     public static IReadOnlyList<T> All<T>(this Visual root, Func<T, bool>? predicate = null) where T : Control
     {
@@ -121,8 +146,14 @@ internal static class Ui
         await Flush();
     }
 
-    /// <summary>Кадр окна в PNG — только когда задан RHARNESS_SNAPSHOT_DIR (разбор глазами, не проверка).</summary>
+    /// <summary>Кадр окна в PNG — только когда задан RHARNESS_SNAPSHOT_DIR (разбор глазами, не проверка). Часы гоним на ~2 с: анимации появления (180 мс) заканчиваются, курсор — в видимой фазе.</summary>
     public static void Snapshot(this TopLevel window, string name)
+    {
+        Snapshot(window, name, null);
+    }
+
+    /// <summary>То же с подсказкой на кадре: PopupRoot (флайауты) — отдельный TopLevel, в кадр окна не попадает; снимаем и его.</summary>
+    public static void Snapshot(this TopLevel window, string name, TopLevel? popup)
     {
         var dir = Environment.GetEnvironmentVariable("RHARNESS_SNAPSHOT_DIR");
         if (string.IsNullOrEmpty(dir))
@@ -131,8 +162,13 @@ internal static class Ui
         }
 
         Directory.CreateDirectory(dir);
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(120);
         using var frame = window.CaptureRenderedFrame();
         frame?.Save(Path.Combine(dir, name + ".png"));
+        if (popup is { })
+        {
+            using var menu = popup.CaptureRenderedFrame();
+            menu?.Save(Path.Combine(dir, name + "-popup.png"));
+        }
     }
 }

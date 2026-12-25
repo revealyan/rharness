@@ -6,7 +6,7 @@ using Rharness.Protocol;
 namespace Rharness.Desktop.Tests;
 
 /// <summary>Окно целиком: открытие, баннер первого запуска (features 0.1–0.3), переход в настройки и обратно, ошибка соединения.</summary>
-public sealed class MainWindowTests : HeadlessTest
+public sealed partial class MainWindowTests : HeadlessTest
 {
     [Fact]
     public async Task Opens_with_first_run_banner_when_nothing_configured()

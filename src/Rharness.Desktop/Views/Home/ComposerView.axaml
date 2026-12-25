@@ -39,26 +39,28 @@
         </ItemsControl>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,0,0,0">
           <ctl:Chip DisplayText="этот ПК" VerticalAlignment="Center" />
-          <Button Classes="ghost" MinHeight="26" Padding="8,4" ToolTip.Tip="Контекст">
+          <Button Classes="ghost" MinHeight="28" Padding="8,4" ToolTip.Tip="Контекст">
             <Button.Flyout>
-              <Flyout Placement="Top">
-                <StackPanel Spacing="6" MinWidth="240">
+              <!-- Поповер контекста (кадр H): «Контекст: 41 %» · полоса · «X / Y токенов» · «Вход · Выход» · «Сожмётся на 80 %» -->
+              <home:ContextFlyout Placement="Top">
+                <StackPanel Spacing="8" MinWidth="260">
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Контекст:" />
-                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
+                    <TextBlock Classes="body" FontWeight="SemiBold" Text="Контекст:" />
+                    <TextBlock Classes="body" FontWeight="SemiBold" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
                   </StackPanel>
                   <ctl:ProgressLine Percent="{Binding Usage.ContextFraction, Converter={StaticResource ContextPercent}}"
                                     IsVisible="{Binding Usage.HasUsage}" />
+                  <TextBlock Classes="caption mono dim" Text="{Binding Usage.ContextTokensText}" />
                   <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Classes="caption" Text="вход" />
+                    <TextBlock Classes="caption" Text="Вход · Выход" />
                     <TextBlock Classes="caption mono" Text="{Binding Usage.InputText}" />
-                    <TextBlock Classes="caption" Text="выход" Margin="8,0,0,0" />
+                    <TextBlock Classes="caption dim" Text="·" />
                     <TextBlock Classes="caption mono" Text="{Binding Usage.OutputText}" />
                   </StackPanel>
                   <TextBlock Classes="caption dim" TextWrapping="Wrap" MaxWidth="280"
                              Text="Сожмётся на 80 % — тогда харнес начнёт забывать начало разговора." />
                 </StackPanel>
-              </Flyout>
+              </home:ContextFlyout>
             </Button.Flyout>
             <TextBlock Classes="caption" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
           </Button>
