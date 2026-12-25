@@ -31,19 +31,33 @@ internal sealed class StubUpdater : IUpdater
 }
 
 /// <summary>
-/// Обновление в UI (задача 15): карточка внизу сайдбара «Доступна версия X → Обновить» (только когда есть что предложить),
-/// вкладка «О программе» с версией, проверкой и перезапуском; без установщика — пояснение и без кнопок; живая сессия — вопрос.
+/// Обновление в UI (features 5.5): карточка внизу сайдбара «Пришла обнова X» с «Обновить» / «Напомнить позже» / «Пропустить эту версию»
+/// (только когда есть что предложить), тост поверх окна, вкладка «О программе» с версией, чекбоксом автопроверки и «Обновить»;
+/// без установщика — пояснение и без кнопок; живая сессия — вопрос с числом. Решения и тост после рестарта — .Decisions.
 /// </summary>
-public sealed class UpdateViewTests : HeadlessTest
+public sealed partial class UpdateViewTests : HeadlessTest
 {
     private const string OneSession =
         """{"sessions":[{"sessionId":"s_1","harness":"claude","accountId":"claude:oauth","projectPath":"C:\\work\\app","state":"idle","waitingForApproval":false,"createdAt":"2026-12-21T13:00:00.000Z","lastEventAt":"2026-12-21T14:00:00.000Z"}]}""";
 
-    private IReadOnlyList<Button> VisibleUpdateButtons(Avalonia.Controls.Window window, AppViewModel app) =>
-        window.All<Button>(button => button.Command == app.Update.UpdateCommand && button.IsEffectivelyVisible);
+    private IReadOnlyList<Button> VisibleButtons(Avalonia.Controls.Window window, System.Windows.Input.ICommand command) =>
+        window.All<Button>(button => button.Command == command && button.IsEffectivelyVisible);
+
+    private static IReadOnlyList<TextBlock> VisibleTexts(Avalonia.Controls.Window window, string text) =>
+        window.All<TextBlock>(block => block.IsEffectivelyVisible && block.Text == text);
+
+    /// <summary>Сам UserControl карточки/тоста всегда в дереве — видимость несёт его корневой Border (класс card).</summary>
+    private static bool CardVisible(Avalonia.Controls.Window window) =>
+        window.Find<UpdateCardView>()!.Find<Border>(border => border.Classes.Contains("card"))!.IsEffectivelyVisible;
+
+    private static bool ToastVisible(Avalonia.Controls.Window window) =>
+        window.Find<UpdateToastView>()!.Find<Border>(border => border.Classes.Contains("card"))!.IsEffectivelyVisible;
+
+    private static Button AboutButton(Avalonia.Controls.Window window, System.Windows.Input.ICommand command) =>
+        Assert.Single(window.Find<AboutTabView>()!.All<Button>(button => button.Command == command && button.IsEffectivelyVisible));
 
     [Fact]
-    public async Task Sidebar_shows_update_card_only_when_update_is_available()
+    public async Task Sidebar_shows_update_card_with_three_buttons_and_toast_only_when_update_is_ready()
     {
         var updater = new StubUpdater();
         var supervisor = SessionScenario.Supervisor();
@@ -52,26 +66,32 @@ public sealed class UpdateViewTests : HeadlessTest
         {
             window.UpdateLayout();
             Assert.NotNull(window.Find<UpdateCardView>());
-            Assert.Empty(VisibleUpdateButtons(window, app)); // ещё не проверяли — карточки нет
-            Assert.Null(window.VisibleText("Доступна версия 0.1.1"));
+            Assert.Empty(VisibleButtons(window, app.Update.UpdateCommand)); // ещё не проверяли — карточки нет
+            Assert.Null(window.VisibleText("Пришла обнова 0.1.1"));
+            Assert.Empty(VisibleTexts(window, "Обновлено до 0.1.0"));
 
-            await app.Update.CheckCommand.ExecuteAsync();
+            await app.Update.CheckCommand.ExecuteAsync(); // нашёл — скачал сам
             await Ui.UntilAsync(() => app.Update.IsAvailable);
             window.UpdateLayout();
 
-            Assert.NotNull(window.VisibleText("Доступна версия 0.1.1"));
-            var button = Assert.Single(VisibleUpdateButtons(window, app));
-            Assert.Equal("Обновить", button.Content);
+            Assert.Equal(UpdateState.ReadyToRestart, app.Update.State);
+            Assert.NotNull(window.VisibleText("Пришла обнова 0.1.1"));
+            Assert.Equal(["Обновить", "Обновить"], VisibleButtons(window, app.Update.UpdateCommand).Select(button => button.Content)); // карточка и тост
+            Assert.Equal("Напомнить позже", Assert.Single(VisibleButtons(window, app.Update.RemindLaterCommand)).Content);
+            Assert.Equal("Пропустить эту версию", Assert.Single(VisibleButtons(window, app.Update.SkipVersionCommand)).Content);
+            Assert.NotNull(window.VisibleText("ОБНОВЛЕНИЕ"));
+            Assert.Equal(2, VisibleTexts(window, "Пришла обнова 0.1.1").Count); // карточка в сайдбаре и тост поверх окна
+            Assert.Equal("Обновить", window.Find<UpdateToastView>()!.Find<Button>(button => button.IsEffectivelyVisible && button.Command == app.Update.UpdateCommand)!.Content);
             window.Snapshot("home-update-card");
 
-            window.Click(button);
-            await Ui.UntilAsync(() => updater.Restarts == 1); // живых сессий нет — скачало и перезапустило
+            window.Click(window.Button(app.Update.UpdateCommand));
+            await Ui.UntilAsync(() => updater.Restarts == 1); // живых сессий нет — перезапустило
             Assert.Equal(UpdateState.ReadyToRestart, app.Update.State);
         }, updater);
     }
 
     [Fact]
-    public async Task About_tab_shows_version_check_status_and_restart_button()
+    public async Task About_tab_shows_version_autorun_checkbox_status_and_update_button()
     {
         var updater = new StubUpdater();
         var supervisor = SessionScenario.Supervisor();
@@ -84,17 +104,20 @@ public sealed class UpdateViewTests : HeadlessTest
             window.UpdateLayout();
             Assert.True(window.Find<AboutTabView>()!.IsEffectivelyVisible);
             Assert.Equal(("0.1.0", true), (about.VersionText, about.HasUpdater));
-            Assert.Contains("Velopack", about.InstallText);
+            Assert.Contains("GitHub Releases", about.InstallText);
             Assert.NotNull(window.VisibleText("Обновления не проверялись."));
-
-            window.Click(window.Button(app.Update.CheckCommand));
-            await Ui.UntilAsync(() => app.Update.State == UpdateState.Available);
-            window.UpdateLayout();
-            Assert.NotNull(window.VisibleText("Доступна версия 0.1.1."));
-            Assert.Null(window.VisibleText("Продолжить"));
+            var autoRun = window.Find<CheckBox>(box => box.IsEffectivelyVisible);
+            Assert.Equal(true, autoRun!.IsChecked);
             window.Snapshot("settings-about");
 
-            window.Click(Assert.Single(VisibleUpdateButtons(window, app))); // кнопка вкладки: карточка сайдбара на другой странице скрыта
+            window.Click(window.Button(app.Update.CheckCommand));
+            await Ui.UntilAsync(() => app.Update.State == UpdateState.ReadyToRestart);
+            window.UpdateLayout();
+            Assert.NotNull(window.VisibleText("Версия 0.1.1 скачана — готово к перезапуску."));
+            Assert.Null(window.VisibleText("Отмена"));
+            Assert.Equal("Обновить", AboutButton(window, app.Update.UpdateCommand).Content); // карточка сайдбара на другой странице скрыта; тост — поверх
+
+            window.Click(AboutButton(window, app.Update.UpdateCommand)); // не первый по дереву (карточка скрытой главной), а видимый
             await Ui.UntilAsync(() => updater.Restarts == 1);
             Assert.False(app.Update.ConfirmBeforeRestart); // сессий нет — без вопроса
         }, updater);
@@ -115,13 +138,13 @@ public sealed class UpdateViewTests : HeadlessTest
             Assert.Contains("без установщика", about.InstallText);
             Assert.Equal("Запущено не из установленной копии — обновления недоступны.", app.Update.StatusText);
             Assert.False(window.Button(app.Update.CheckCommand).IsEffectivelyEnabled);
-            Assert.Empty(VisibleUpdateButtons(window, app));
+            Assert.Empty(VisibleButtons(window, app.Update.UpdateCommand));
             window.Snapshot("settings-about-zip");
         });
     }
 
     [Fact]
-    public async Task Live_sessions_turn_restart_into_confirmation()
+    public async Task Live_sessions_turn_restart_into_confirmation_with_count()
     {
         var updater = new StubUpdater();
         var supervisor = SessionScenario.Supervisor(fake => fake.On(Methods.SessionList, OneSession));
@@ -136,9 +159,11 @@ public sealed class UpdateViewTests : HeadlessTest
             window.UpdateLayout();
 
             Assert.Equal(0, updater.Restarts);
-            Assert.NotNull(window.VisibleText("Живые сессии умрут после перезапуска. Продолжить?"));
+            Assert.NotNull(window.VisibleText("Живых сессий: 1 — при обновлении они будут закрыты. Обновить?"));
             Assert.True(window.Button(app.Update.ConfirmCommand).IsEffectivelyVisible);
-            Assert.Empty(VisibleUpdateButtons(window, app)); // «Обновить» спрятан, пока не решили
+            Assert.True(window.Button(app.Update.CancelRestartCommand).IsEffectivelyVisible);
+            Assert.Empty(VisibleButtons(window, app.Update.UpdateCommand)); // «Обновить» спрятан, пока не решили
+            Assert.Empty(VisibleButtons(window, app.Update.RemindLaterCommand));
             window.Snapshot("home-update-confirm");
 
             window.Click(window.Button(app.Update.ConfirmCommand));

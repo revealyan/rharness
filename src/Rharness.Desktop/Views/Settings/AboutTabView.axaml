@@ -3,14 +3,15 @@
              xmlns:ctl="using:Rharness.Desktop.Controls"
              x:Class="Rharness.Desktop.Views.Settings.AboutTabView">
 
-  <!-- Вкладка «О программе» (задача 15, features 11.2): версия и способ установки; блок обновлений — тот же UpdateViewModel,
-       что в карточке сайдбара: «Проверить обновления», статус, прогресс, «Обновить и перезапустить», ошибка текстом,
-       предупреждение при живых сессиях («Продолжить» / «Позже»). DataContext — AboutTabViewModel. -->
+  <!-- Вкладка «О программе» (features 5.5): версия и способ установки; блок обновлений — тот же UpdateViewModel, что в карточке
+       сайдбара: чекбокс «Проверять обновления автоматически», «Проверить обновления» (нашёл — скачает сам), статус, прогресс,
+       «Обновить» (перезапускает; при живых сессиях — вопрос с «Обновить»/«Отмена»), «Напомнить позже» / «Пропустить эту версию»,
+       ошибка текстом. DataContext — AboutTabViewModel. -->
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
       <TextBlock Classes="title" Text="{Binding Title}" />
       <TextBlock Classes="caption" TextWrapping="Wrap"
-                 Text="rharness — оболочка над CLI-агентскими харнесами. Обновления приходят из GitHub Releases дельтами: скачивается только изменённое. Перед перезапуском живые сессии предупреждают — они умрут вместе с супервизором." />
+                 Text="rharness — оболочка над CLI-агентскими харнесами. Обновления приходят из GitHub Releases дельтами (скачивается только изменённое): проверка в фоне при старте и каждые 4 часа, новая версия скачивается сама и предлагается кнопкой «Обновить» — приложение перезапускается. Перед перезапуском живые сессии предупреждают — они закроются вместе с супервизором." />
     </StackPanel>
 
     <StackPanel Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
@@ -26,6 +27,7 @@
       <Border Classes="card" IsVisible="{Binding HasUpdater}">
         <StackPanel Spacing="10">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Обновления" />
+          <CheckBox IsChecked="{Binding Update.AutoCheckEnabled}" Content="Проверять обновления автоматически (при старте и каждые 4 часа)" />
           <TextBlock Classes="body" Text="{Binding Update.StatusText}" TextWrapping="Wrap" />
           <ctl:ProgressLine Percent="{Binding Update.Progress}"
                             IsIndeterminate="{Binding Update.IsChecking}"
@@ -36,18 +38,21 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Classes="ghost" Content="Проверить обновления" Command="{Binding Update.CheckCommand}" />
             <Button Classes="accent" Content="{Binding Update.ActionText}" Command="{Binding Update.UpdateCommand}"
-                    IsVisible="{Binding Update.IsAvailable}"
-                    ToolTip.Tip="Скачает обновление и перезапустит приложение" />
+                    IsVisible="{Binding Update.HasUpdate}"
+                    ToolTip.Tip="Скачает (если ещё не скачано) и перезапустит приложение" />
+            <Button Classes="ghost" Content="Напомнить позже" Command="{Binding Update.RemindLaterCommand}"
+                    IsVisible="{Binding Update.HasUpdate}" />
+            <Button Classes="ghost" Content="Пропустить эту версию" Command="{Binding Update.SkipVersionCommand}"
+                    IsVisible="{Binding Update.HasUpdate}" />
           </StackPanel>
 
-          <!-- Живые сессии умрут (супервизор — потомок оболочки): «Продолжить» / «Позже» -->
+          <!-- Живые сессии закроются (супервизор — потомок оболочки): «Обновить» / «Отмена» -->
           <Border Classes="tile" Padding="12" IsVisible="{Binding Update.ConfirmBeforeRestart}">
             <StackPanel Spacing="8">
-              <TextBlock Classes="body" TextWrapping="Wrap"
-                         Text="Живые сессии умрут — супервизор перезапускается вместе с оболочкой, история и resume пока не сохраняются. Продолжить?" />
+              <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Update.ConfirmText}" />
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="accent" Content="Продолжить" Command="{Binding Update.ConfirmCommand}" />
-                <Button Classes="ghost" Content="Позже" Command="{Binding Update.CancelRestartCommand}" />
+                <Button Classes="accent" Content="Обновить" Command="{Binding Update.ConfirmCommand}" />
+                <Button Classes="ghost" Content="Отмена" Command="{Binding Update.CancelRestartCommand}" />
               </StackPanel>
             </StackPanel>
           </Border>

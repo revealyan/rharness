@@ -3,9 +3,10 @@
              xmlns:ctl="using:Rharness.Desktop.Controls"
              x:Class="Rharness.Desktop.Views.Home.UpdateCardView">
 
-  <!-- Карточка обновления внизу сайдбара (feature 11.2, «Стекло»): «Доступна версия X → Обновить» · «Скачивание · N %» ·
-       «Версия X готова → Обновить и перезапустить»; при живых сессиях — «Живые сессии умрут. Продолжить?» с «Продолжить»/«Позже».
-       Видна, только когда Update.IsAvailable; клик по «Обновить» — Update.UpdateCommand (скачать → перезапустить).
+  <!-- Карточка обновления внизу сайдбара (features 5.5, «Стекло»): «Пришла обнова X» → «Обновить» и двумя ссылками «Напомнить позже» /
+       «Пропустить эту версию»; пока качает — «Скачивается X · N %» с полосой; не получилось — «Повторить»; при живых сессиях вместо
+       кнопок — вопрос «Живых сессий: N — при обновлении они будут закрыты. Обновить?» с «Обновить»/«Отмена».
+       Видна, только когда Update.IsAvailable (не отложено и не пропущено). Клик по «Обновить» — Update.UpdateCommand.
        DataContext — AppViewModel (наследуется от сайдбара). -->
   <Border Classes="card" Margin="12,0,12,8" Padding="12" IsVisible="{Binding Update.IsAvailable}">
     <StackPanel Spacing="8">
@@ -17,12 +18,18 @@
       <TextBlock Classes="caption danger" Text="{Binding Update.Error}" TextWrapping="Wrap"
                  IsVisible="{Binding Update.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-      <Button Classes="accent" Content="{Binding Update.ActionText}" Command="{Binding Update.UpdateCommand}"
-              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-              IsVisible="{Binding !Update.ConfirmBeforeRestart}" />
+      <StackPanel Spacing="2" IsVisible="{Binding !Update.ConfirmBeforeRestart}">
+        <Button Classes="accent" Content="{Binding Update.ActionText}" Command="{Binding Update.UpdateCommand}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+        <Button Classes="link" Content="Напомнить позже" Command="{Binding Update.RemindLaterCommand}"
+                HorizontalAlignment="Left" FontSize="13" />
+        <Button Classes="link" Content="Пропустить эту версию" Command="{Binding Update.SkipVersionCommand}"
+                HorizontalAlignment="Left" FontSize="13" Foreground="{DynamicResource StekloDimBrush}"
+                ToolTip.Tip="Эта версия не будет предлагаться, пока не выйдет другая" />
+      </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Update.ConfirmBeforeRestart}">
-        <Button Classes="accent" Content="Продолжить" Command="{Binding Update.ConfirmCommand}" />
-        <Button Classes="ghost" Content="Позже" Command="{Binding Update.CancelRestartCommand}" />
+        <Button Classes="accent" Content="Обновить" Command="{Binding Update.ConfirmCommand}" />
+        <Button Classes="ghost" Content="Отмена" Command="{Binding Update.CancelRestartCommand}" />
       </StackPanel>
     </StackPanel>
   </Border>

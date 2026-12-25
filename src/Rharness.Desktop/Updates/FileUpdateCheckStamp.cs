@@ -19,6 +19,9 @@ internal static class RharnessData
 
     /// <summary>Метка «когда последний раз проверяли обновления» — файлом в каталоге данных.</summary>
     public static string UpdateCheckStampPath => Path.Combine(Root, "update-check.stamp");
+
+    /// <summary>Настройки клиента (<see cref="FileClientSettingsStore"/>): автопроверка обновлений, пропущенная версия и т. п.</summary>
+    public static string ClientSettingsPath => Path.Combine(Root, "client-settings.json");
 }
 
 /// <summary>

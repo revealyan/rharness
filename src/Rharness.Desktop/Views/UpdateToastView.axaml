@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             x:Class="Rharness.Desktop.Views.UpdateToastView">
+
+  <!-- Тост обновления (features 5.5, 5.4 «уведомления» — здесь только обновления): поверх окна справа под полосой рамки, ничего не
+       блокирует. «Пришла обнова X» с кнопкой «Обновить» (та же команда, что на карточке: при живых сессиях спросит) или «Обновлено до X»
+       после рестарта; крестик закрывает, само гаснет через 8 с (UpdateViewModel.Toast). DataContext — AppViewModel (окна). -->
+  <Border Classes="card" Width="380" Padding="14,10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,16,0"
+          Background="#F71a1b20" IsVisible="{Binding Update.IsToastVisible}" IsHitTestVisible="{Binding Update.IsToastVisible}">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+      <TextBlock Classes="body" Text="{Binding Update.ToastText}" TextWrapping="Wrap" MaxWidth="260" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="accent" MinHeight="26" Padding="12,3" Content="{Binding Update.ToastActionText}"
+              Command="{Binding Update.ToastAction}" VerticalAlignment="Center"
+              IsVisible="{Binding Update.ToastActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button Grid.Column="2" Classes="icon" Width="24" Height="24" MinWidth="24" MinHeight="24" Padding="4" VerticalAlignment="Center"
+              Command="{Binding Update.DismissToastCommand}" Background="Transparent" ToolTip.Tip="Закрыть">
+        <ctl:StekloIcon Data="{StaticResource IconX}" Size="12" Foreground="{DynamicResource StekloMutedBrush}" />
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>
