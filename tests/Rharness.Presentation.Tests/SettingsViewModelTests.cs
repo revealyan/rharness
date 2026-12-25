@@ -103,6 +103,7 @@ public partial class SettingsViewModelTests
         Assert.False(oauth.HarnessInstalled);
 
         await oauth.InstallHarnessCommand.ExecuteAsync();
+        await PresentationTest.BarrierAsync(app.Client!); // установка запущена без ожидания — ждём, пока запрос дойдёт
 
         Assert.Equal(settings.Harnesses, settings.SelectedTab);
         Assert.Equal(1, supervisor.Count(Methods.HarnessesInstall));

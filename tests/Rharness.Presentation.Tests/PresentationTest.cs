@@ -48,6 +48,17 @@ internal static class PresentationTest
     public static Task BarrierAsync(SupervisorClient client) =>
         client.Connection.RequestAsync("ping", RpcMessage.EmptyObject, Ct).WaitAsync(Timeout, Ct);
 
+    /// <summary>Ждёт условие, которое выполняется в чужом продолжении (закрытие канала) — опросом, до Timeout.</summary>
+    public static async Task UntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + Timeout;
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Условие не выполнено за " + Timeout);
+            await Task.Delay(10, Ct);
+        }
+    }
+
     /// <summary>Приложение, подключённое к фиктивному супервизору.</summary>
     public static async Task<AppViewModel> ConnectAsync(FakeSupervisor supervisor, IUiDispatcher? dispatcher = null)
     {
