@@ -5,21 +5,9 @@ using Rharness.Protocol;
 namespace Rharness.Supervisor.Host;
 
 /// <summary>
-/// Состояние handshake (docs/protocol.md, раздел 2): до <c>initialize</c> всё, кроме него, — NOT_INITIALIZED;
-/// несовпадение версии — терминально, после ответа канал закрывается (код выхода 3).
-/// </summary>
-public enum HandshakeState
-{
-    NotInitialized,
-    Initialized,
-    VersionMismatch,
-}
-
-/// <summary>
-/// Диспетчер входящих сообщений оболочки (разделы 1–2, 6). <c>initialize</c> — машина состояний самого роутера
-/// (повторный вызов идемпотентен: тот же ответ); остальные методы — реестр <c>Methods.*</c> → обработчик:
-/// <c>params</c> → типизированный DTO через <see cref="ProtocolJson"/>, результат → <c>result</c>.
-/// Ошибки: неизвестный метод → -32601; до initialize → -32000; <see cref="RpcException"/> из обработчика → его код;
+/// Диспетчер входящих сообщений оболочки (разделы 1–2, 6): <c>initialize</c> — машина состояний роутера (повторный вызов
+/// идемпотентен); остальные методы — реестр <c>Methods.*</c> → обработчик (<c>params</c> → DTO через <see cref="ProtocolJson"/>,
+/// результат → <c>result</c>). Ошибки: неизвестный метод → -32601; до initialize → -32000; <see cref="RpcException"/> → его код;
 /// <see cref="JsonException"/> в params → -32602; прочее → -32603. Уведомление (без id) никогда не получает ответа.
 /// </summary>
 public sealed class MethodRouter
@@ -40,8 +28,6 @@ public sealed class MethodRouter
     }
 
     public HandshakeState State { get; private set; }
-
-    public bool IsInitialized => State == HandshakeState.Initialized;
 
     public void Register(string method, Handler handler)
     {
@@ -73,6 +59,7 @@ public sealed class MethodRouter
     public void RegisterNotSupported(string method) =>
         Register(method, (_, _) => Task.FromException<RpcMessage?>(new RpcException(HostErrors.NotSupported(method))));
 
+    /// <summary>Одно входящее сообщение → ответ; null — не отвечать (уведомление или ошибка в нём).</summary>
     public async Task<RpcMessage?> HandleAsync(RpcMessage request, CancellationToken ct)
     {
         // «нет jsonrpc» / «нет method» — битый конверт: -32600 даже без id, это не уведомление
@@ -91,7 +78,7 @@ public sealed class MethodRouter
             return Respond(request.Id, RpcError.MethodNotFound(request.Method));
         }
 
-        if (!IsInitialized)
+        if (State != HandshakeState.Initialized)
         {
             return Respond(request.Id, HostErrors.NotInitialized());
         }
@@ -154,9 +141,8 @@ public sealed class MethodRouter
     private static TParams ReadParams<TParams>(RpcMessage request, JsonTypeInfo<TParams> typeInfo) =>
         JsonSerializer.Deserialize(request.Params ?? RpcMessage.EmptyObject, typeInfo)!;
 
-    private static JsonTypeInfo<T> TypeOf<T>(string method) =>
-        ProtocolJson.Wire.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
-            ?? throw new InvalidOperationException($"Тип {typeof(T).Name} (метод '{method}') не зарегистрирован в ProtocolJson.");
+    private static JsonTypeInfo<T> TypeOf<T>(string method) => ProtocolJson.Wire.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
+        ?? throw new InvalidOperationException($"Тип {typeof(T).Name} (метод '{method}') не зарегистрирован в ProtocolJson.");
 
     private static string? Field(string? path) => path is null or "$" ? null : path.TrimStart('$', '.');
 
