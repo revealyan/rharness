@@ -32,6 +32,7 @@ public sealed partial class SupervisorClient : IAsyncDisposable
         Env = new EnvApi(_connection);
         Sessions = new SessionsApi(_connection);
         Approval = new ApprovalApi(_connection);
+        Defaults = new DefaultsApi(_connection);
         Projects = new ProjectsApi(_connection);
     }
 
@@ -62,16 +63,23 @@ public sealed partial class SupervisorClient : IAsyncDisposable
     /// <summary><c>approval/respond</c>.</summary>
     public ApprovalApi Approval { get; }
 
+    /// <summary><c>defaults/*</c> — база харнеса (R0.8a).</summary>
+    public DefaultsApi Defaults { get; }
+
     /// <summary><c>project/*</c> — проекты сайдбара (R0.3).</summary>
     public ProjectsApi Projects { get; }
 
     /// <summary>Спавнит rharness-supervisor как потомка (режим child, АДР-002) там, где его нашёл локатор.</summary>
     /// <exception cref="SupervisorNotFoundException">Ни настройка, ни папка оболочки не дали exe.</exception>
-    public static SupervisorClient Spawn(ISupervisorLocator? locator = null, ClientInfo? clientInfo = null, TimeSpan? defaultTimeout = null)
+    public static SupervisorClient Spawn(
+        ISupervisorLocator? locator = null,
+        ClientInfo? clientInfo = null,
+        TimeSpan? defaultTimeout = null,
+        IReadOnlyList<string>? arguments = null)
     {
         locator ??= new SupervisorLocator();
         var exe = locator.Locate() ?? throw new SupervisorNotFoundException(locator.Candidates());
-        return new SupervisorClient(new StdioChildTransport(exe), clientInfo, defaultTimeout);
+        return new SupervisorClient(new StdioChildTransport(exe, arguments), clientInfo, defaultTimeout);
     }
 
     /// <summary>

@@ -30,7 +30,7 @@ public partial class ShellViewModelTests
     {
         s.On(Methods.SessionList, PastList);
         s.On(Methods.HarnessesStatus, FakeSupervisor.ClaudeInstalled);
-        s.On(Methods.AccountsList, """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid"}]}""");
+        s.On(Methods.AccountsList, """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid"}]}""");
         s.On(Methods.SessionStart, StartNew);
         s.On(Methods.SessionRename, "{}");
         s.On(Methods.SessionHistory, history ?? (request => FakeSupervisor.Ok(request, AfterSeq(request) == 0 ? Page(1) : Page(2))));

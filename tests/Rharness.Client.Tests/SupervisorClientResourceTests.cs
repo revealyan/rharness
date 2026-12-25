@@ -23,7 +23,7 @@ public class SupervisorClientResourceTests
         await using var supervisor = new FakeSupervisor(s =>
         {
             s.On(Methods.AccountsDetect, r => RpcMessage.Success(r.Id!.Value, ClientTest.Element(
-                """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"oauth","source":"config","status":"valid"}]}""")));
+                """{"accounts":[{"id":"claude:oauth","harness":"claude","name":"Claude Code (OAuth)","kind":"native","source":"config","status":"valid"}]}""")));
             s.On(Methods.AccountsValidate, r => RpcMessage.Success(r.Id!.Value, ClientTest.Element(
                 """{"status":"valid","checkedAt":"2026-12-21T14:00:00.123Z"}""")));
             s.On(Methods.AccountsLogin, r => RpcMessage.Success(r.Id!.Value, ClientTest.Element("""{"loginId":"l_1"}""")));
@@ -34,7 +34,7 @@ public class SupervisorClientResourceTests
         var accounts = await client.Accounts.DetectAsync("claude", ClientTest.Ct);
         Assert.Equal("claude", Params(supervisor.Request(Methods.AccountsDetect), ProtocolJson.Wire.AccountsDetectParams).Harness);
         var account = Assert.Single(accounts.Accounts);
-        Assert.Equal(AccountKind.OAuth, account.Kind);
+        Assert.Equal(AccountKind.Native, account.Kind);
         Assert.Equal(AccountSource.Config, account.Source);
         Assert.Equal(AccountStatus.Valid, account.Status);
 

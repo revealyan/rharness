@@ -38,7 +38,8 @@ public sealed partial class ManagedSession : IAsyncDisposable
     {
         SessionId = sessionId;
         Harness = parms.Harness;
-        AccountId = parms.AccountId;
+        // база харнеса подставляется в SessionManager до запуска — здесь accountId уже обязан быть
+        AccountId = parms.AccountId ?? throw new ArgumentException("Спека запуска без accountId: база не подставилась.", nameof(parms));
         ProjectPath = parms.ProjectPath;
         PromptSent = parms.Prompt is not null;
         ParentId = parms.ResumeSessionId;

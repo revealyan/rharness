@@ -25,6 +25,8 @@
     <!-- Хранилище транскриптов (R0.5, АДР-006): SQLite одним файлом в rharness-data; движок — bundled e_sqlite3
          (транзитивная зависимость SQLitePCLRaw.bundle_e_sqlite3), отдельная ссылка не нужна. -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <!-- Супервизор, R0.8a: секреты ключей аккаунтов — DPAPI (CurrentUser), файлы в каталоге данных. Линейка 10.0.x — как runtime. -->
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

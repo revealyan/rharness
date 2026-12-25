@@ -15,6 +15,13 @@ public static class ResourceErrors
     /// <summary>-32602: обязательное поле отсутствует или пусто.</summary>
     public static RpcException Missing(string field) => new(HostErrors.InvalidParams(field, "missing"));
 
+    /// <summary>-32602: <c>baseUrl</c> — не абсолютный http(s)-адрес.</summary>
+    public static RpcException InvalidBaseUrl() => new(HostErrors.InvalidParams("baseUrl", "invalid"));
+
+    /// <summary>-32008: статус аккаунта не <c>valid</c> — с данными ошибки, как в SessionErrors.</summary>
+    public static RpcException AccountInvalid(string accountId, string status, string? detail) =>
+        Fail(RpcErrorCode.AccountInvalid, "account invalid", ("accountId", accountId), ("status", status), ("detail", detail));
+
     /// <summary>Проверка обязательного строкового поля (params без него читаются как null).</summary>
     public static string Require(string? value, string field) => !string.IsNullOrEmpty(value) ? value : throw Missing(field);
 

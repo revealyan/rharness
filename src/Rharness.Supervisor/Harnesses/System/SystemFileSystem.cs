@@ -41,6 +41,9 @@ public sealed class SystemFileSystem : IFileSystem
 
     public Stream OpenWrite(string path) => File.Open(path, FileMode.Create, FileAccess.Write, FileShare.None);
 
+    /// <summary>MoveFileEx с MOVEFILE_REPLACE_EXISTING — на NTFS в пределах тома атомарно.</summary>
+    public void Replace(string source, string destination) => File.Move(source, destination, overwrite: true);
+
     public void ExtractZip(string zipPath, string destinationDirectory, string entryPrefix)
     {
         var root = Path.GetFullPath(destinationDirectory);

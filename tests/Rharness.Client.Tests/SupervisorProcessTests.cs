@@ -10,11 +10,15 @@ public class SupervisorProcessTests
 {
     private static SupervisorLocator Adjacent { get; } = new(baseDirectory: AppContext.BaseDirectory);
 
+    /// <summary>Супервизор — с временным каталогом данных: тест не зависит от настоящей базы машины (и её версии схемы).</summary>
+    private static SupervisorClient SpawnIsolated(ClientInfo? clientInfo = null) =>
+        SupervisorClient.Spawn(Adjacent, clientInfo, arguments: ["--root", Path.Combine(Path.GetTempPath(), "rharness-tests-" + Guid.NewGuid().ToString("N"))]);
+
     [Fact]
     public async Task РеальныйСупервизор_InitializeКаталогНеизвестныйМетодЗакрыть_Код0()
     {
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, SupervisorLocator.FileName)), "собери rharness-supervisor");
-        var client = SupervisorClient.Spawn(Adjacent);
+        var client = SpawnIsolated();
         await using (client)
         {
             var hello = await client.ConnectAsync(ClientTest.Ct);
@@ -42,7 +46,7 @@ public class SupervisorProcessTests
     [Fact]
     public async Task НесовпадениеВерсии_СупервизорЗакрываетсяСКодом3()
     {
-        var client = SupervisorClient.Spawn(Adjacent);
+        var client = SpawnIsolated();
         await using (client)
         {
             client.Connection.Start();

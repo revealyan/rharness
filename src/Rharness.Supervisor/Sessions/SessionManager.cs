@@ -29,6 +29,7 @@ public sealed partial class SessionManager(
     OutboundCalls outbound,
     ISessionStore store,
     SessionManagerOptions? options = null,
+    KeyAccounts? keyAccounts = null,
     IProjectStore? projects = null) : IAsyncDisposable
 {
     private readonly object _gate = new();

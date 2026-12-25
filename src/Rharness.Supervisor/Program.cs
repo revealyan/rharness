@@ -30,7 +30,9 @@ using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encodin
 
 // Harnesses: каталог, версии, приватный Node, установщик, локатор — настоящая файловая система и процессы
 var environment = new SystemEnvironmentProvider();
-IPathProvider paths = arguments.Root is { } root ? new FixedPathProvider(root) : new LocalAppDataPathProvider(environment);
+// --root > RHARNESS_DATA_DIR (изолированный запуск оболочки живыми проверками, чтобы не трогать базу владельца) > %LOCALAPPDATA%
+var dataDirOverride = arguments.Root ?? Environment.GetEnvironmentVariable("RHARNESS_DATA_DIR");
+IPathProvider paths = dataDirOverride is { Length: > 0 } root ? new FixedPathProvider(root) : new LocalAppDataPathProvider(environment);
 var fileSystem = new SystemFileSystem();
 var runner = new SystemProcessRunner();
 Func<HttpClient> http = () => new HttpClient();
@@ -40,9 +42,14 @@ var locator = new HarnessLocator(versions, runtime);
 var installer = new HarnessInstaller(fileSystem, runner, versions, runtime);
 var catalog = new HarnessCatalog();
 
-// Accounts и Environment: родной конфиг Claude, окно входа — новый терминал, локатор установленного харнеса
+// Accounts и Environment: родной конфиг Claude, окно входа — новый терминал, локатор установленного харнеса;
+// именованные аккаунты по ключу (R0.8a): метаданные accounts.json, секреты — DPAPI-файлы, база defaults.json в каталоге данных
 var accountProvider = new ClaudeAccountProvider(
     fileSystem, environment, runner, http, new TerminalLoginWindow(), () => locator.Locate(HarnessCatalog.ClaudeCode));
+ISecretStore secrets = OperatingSystem.IsWindows()
+    ? new DpapiSecretStore(fileSystem, new AccountPaths(paths).SecretsDirectory)
+    : throw new PlatformNotSupportedException("Секреты аккаунтов: для этой ОС нужна реализация ISecretStore (Windows — DPAPI, macOS — Keychain).");
+var keyAccounts = new KeyAccounts(fileSystem, paths, secrets, http);
 var detector = new EnvironmentDetector(environment, fileSystem, runner);
 
 // Sessions: адаптер Claude на настоящих процессах; без --harness-exe — изолированная установка (АДР-005),
@@ -63,10 +70,11 @@ var sessions = new SessionManager(
     () => new ClaudeAdapter(new SystemProcessLauncher()),
     outbound,
     store,
+    keyAccounts: keyAccounts,
     projects: store); // проекты сайдбара (R0.3) — та же база, отдельным интерфейсом IProjectStore
 
 // Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
-var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound);
+var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound, keyAccounts, environment);
 var harnesses = new HarnessesMethods(catalog, installer, locator, outbound);
 
 var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>

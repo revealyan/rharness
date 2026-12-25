@@ -23,10 +23,11 @@ public sealed partial class StdioChildTransport : IDuplexTransport
     private int _disposed;
 
     /// <param name="exePath">Полный путь к rharness-supervisor — его нашёл <see cref="ISupervisorLocator"/>.</param>
+    /// <param name="arguments">Аргументы командной строки (например, <c>--root &lt;каталог&gt;</c> в тестах); null — без них.</param>
     /// <exception cref="Win32Exception">Не удалось запустить процесс.</exception>
-    public StdioChildTransport(string exePath)
+    public StdioChildTransport(string exePath, IReadOnlyList<string>? arguments = null)
     {
-        _process = Process.Start(new ProcessStartInfo(exePath)
+        var startInfo = new ProcessStartInfo(exePath)
         {
             UseShellExecute = false,
             RedirectStandardInput = true,
@@ -36,7 +37,16 @@ public sealed partial class StdioChildTransport : IDuplexTransport
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
             CreateNoWindow = true,
-        }) ?? throw new InvalidOperationException($"Не удалось запустить {exePath}.");
+        };
+        if (arguments is not null)
+        {
+            foreach (var argument in arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+        }
+
+        _process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Не удалось запустить {exePath}.");
         _stderrPump = PumpStderrAsync(); // stderr читаем сразу: полная труба заблокировала бы супервизора на записи в лог
         _ = WatchExitAsync();
     }
