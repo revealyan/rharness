@@ -9,3 +9,6 @@ obj/
 
 # Результаты dotnet test
 TestResults/
+
+# рабочие копии воркеров Perimeter
+.perimeter/
