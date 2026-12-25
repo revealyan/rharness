@@ -11,6 +11,12 @@
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     <Deterministic>true</Deterministic>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Версия и атрибуты продукта: одна версия на все сборки (файловая версия exe/dll, имя zip в pack/pack.ps1).
+         Версия, которую супервизор сообщает в handshake, — константа SupervisorInfo.Version (должна совпадать). -->
+    <Version>0.1.0</Version>
+    <Product>rharness</Product>
+    <Company>rharness</Company>
+    <Authors>rharness</Authors>
   </PropertyGroup>
 
 </Project>
