@@ -155,7 +155,7 @@ public sealed class StdioChildTransport : IDuplexTransport
         }
 
         var tail = _stderr.ToString();
-        var code = _process.HasExited ? _process.ExitCode : null;
+        var code = _process.HasExited ? _process.ExitCode : (int?)null;
         _closed.TrySetResult(new TransportClosed(code, tail.Length == 0 ? null : tail, error));
     }
 }
