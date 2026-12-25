@@ -1,0 +1,32 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using Rharness.Protocol;
+using Rharness.Supervisor.Host;
+
+namespace Rharness.Supervisor.Tests.Host;
+
+/// <summary>Общие помощники тестов хоста: прогон на строках (без процессов), поиск ответа по id, результат → DTO.</summary>
+internal static class HostTest
+{
+    public const string Initialize =
+        """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1","clientInfo":{"name":"rharness","version":"0.1.0"}}}""";
+
+    /// <summary>Прогоняет вход до конца stdin на StringReader/StringWriter; возвращает код выхода и ответы по порядку.</summary>
+    public static async Task<(int ExitCode, List<RpcMessage> Responses)> RunAsync(string input, MethodRouter? router = null)
+    {
+        var output = new StringWriter();
+        var writer = new RpcWriter(output);
+        var host = new RpcHost(new StringReader(input), writer, router ?? SupervisorMethods.CreateRouter(), new OutboundCalls(writer));
+        var code = await host.RunAsync();
+        return (code, RpcFraming.DecodeAll(output.ToString()).ToList());
+    }
+
+    public static JsonElement Element(string json) => JsonDocument.Parse(json).RootElement.Clone();
+
+    public static RpcMessage Decode(string json) => RpcFraming.Decode(json)!;
+
+    public static RpcMessage Find(this List<RpcMessage> responses, long id) => responses.Single(r => r.Id == id);
+
+    public static T Result<T>(this RpcMessage response, JsonTypeInfo<T> typeInfo) =>
+        JsonSerializer.Deserialize(response.Result!.Value, typeInfo)!;
+}
