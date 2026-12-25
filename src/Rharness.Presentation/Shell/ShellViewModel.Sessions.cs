@@ -72,23 +72,25 @@ public sealed partial class ShellViewModel
         return session;
     }
 
-    /// <summary>Открыть строку: view-model с транскриптом один на сессию; для listed-сессии создаётся «прикреплённый» к id.</summary>
+    /// <summary>Открыть строку: view-model с транскриптом один на сессию; для listed-сессии создаётся «прикреплённый» к id
+    /// и грузит историю из <c>session/history</c> (живая — тоже: при переподключении транскрипт обязан быть на месте, 7.5).</summary>
     public SessionViewModel Open(SessionListItemViewModel item)
     {
         if (!_opened.TryGetValue(item.SessionId, out var session))
         {
             session = new SessionViewModel(_client, _dispatcher);
-            session.Attach(item.SessionId, item.Harness, item.AccountId, item.ProjectPath, item.Model, item.CreatedAt);
+            session.Attach(item.SessionId, item.Harness, item.AccountId, item.ProjectPath, item.Model, item.CreatedAt, item.Title, item.ParentId, item.EndReason, item.State);
             Wire(session);
             _opened[item.SessionId] = session;
             Sessions.Add(session);
+            _ = session.LoadHistoryAsync();
         }
 
         ActiveSession = session;
         return session;
     }
 
-    /// <summary>Закрыть сессию из сайдбара: <c>session/close</c>; строка уйдёт событием <c>sessionEnd closed</c>.</summary>
+    /// <summary>Закрыть сессию из сайдбара: <c>session/close</c>; событие <c>sessionEnd closed</c> закроет вид, строка останется «закрыта».</summary>
     public async Task CloseAsync(SessionListItemViewModel item)
     {
         try

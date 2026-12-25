@@ -6,7 +6,8 @@ namespace Rharness.Presentation.Shell;
 /// <summary>
 /// События канала → сайдбар: live-статусы строк (features 4.4, 4.8) и активная сессия. Вызывается в потоке UI
 /// (App перебросил). Статус строки: текст/инструменты — работает; апрув pending — ждёт; turnEnd — готово;
-/// processState exited / sessionEnd — упала; закрытую (<c>closed</c>) строку убираем.
+/// processState exited / sessionEnd — умерла; закрытую (<c>closed</c>) — «закрыта»: вид убираем, строка остаётся
+/// в списке (R0.5: закрытые переживают перезапуск, их можно продолжить).
 /// </summary>
 public sealed partial class ShellViewModel
 {
@@ -47,9 +48,9 @@ public sealed partial class ShellViewModel
         if (e is SessionEndEvent end)
         {
             item.State = SessionState.Exited;
+            item.EndReason = end.Reason;
             if (end.Reason == SessionEndReason.Closed)
             {
-                Remove(e.SessionId);
                 RemoveOpened(e.SessionId);
             }
         }

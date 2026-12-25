@@ -6,9 +6,12 @@ namespace Rharness.Presentation.Session;
 /// <summary>
 /// Сессия: транскрипт + композер + карточки + usage + состояние процесса. Черновик (<see cref="IsDraft"/>) — сессия,
 /// которую ещё не запускали: чипы композера и есть спека запуска, первая отправка делает <c>session/start</c> с промптом.
+/// С R0.5 открытая сессия сначала подгружает историю из <c>session/history</c> (SessionViewModel.History), а закрытую
+/// можно продолжить (<see cref="ResumeCommand"/>, SessionViewModel.Resume) и переименовать (SessionViewModel.Rename).
 /// События <c>session/event</c> подаются через <see cref="Handle"/> — оболочка уже перебросила их в поток UI.
-/// Файлы: тело и спека (это) · .State (состояние, условия команд) · .Events / .Lifecycle (события → транскрипт) ·
-/// .Commands / .Control (отправка, прерывание, перезапуск, закрытие).
+/// Файлы: тело (это: команды и события) · .Spec (id, имя, спека) · .State (состояние, условия команд) ·
+/// .Events / .Lifecycle (события → транскрипт) · .Commands / .Control (отправка, прерывание, перезапуск, закрытие) ·
+/// .History · .Resume · .Rename.
 /// </summary>
 public sealed partial class SessionViewModel : ViewModelBase
 {
@@ -16,14 +19,6 @@ public sealed partial class SessionViewModel : ViewModelBase
     private readonly IUiDispatcher _dispatcher;
     private readonly Dictionary<string, ToolStepItem> _steps = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ApprovalItem> _approvals = new(StringComparer.Ordinal);
-    private string? _sessionId;
-    private string? _title;
-    private string _harness = string.Empty;
-    private string _accountId = string.Empty;
-    private string _projectPath = string.Empty;
-    private string? _model;
-    private PermissionMode _permissionMode;
-    private string[] _capabilities = [];
 
     public SessionViewModel(SupervisorClient client, IUiDispatcher dispatcher)
     {
@@ -39,81 +34,21 @@ public sealed partial class SessionViewModel : ViewModelBase
         EditOnTheFlyCommand = new RharnessCommand(EditOnTheFlyAsync, () => CanEditOnTheFly, dispatcher);
         RestartCommand = new RharnessCommand(RestartAsync, () => CanRestart, dispatcher);
         CloseCommand = new RharnessCommand(CloseAsync, dispatcher: dispatcher); // черновик закрывается локально, живая — session/close
+        ResumeCommand = new RharnessCommand(ResumeAsync, () => CanResume, dispatcher);
+        BeginRenameCommand = new RharnessCommand(() =>
+        {
+            BeginRename();
+            return Task.CompletedTask;
+        }, () => CanRename, dispatcher);
+        RenameCommand = new RharnessCommand(() => RenameAsync(TitleEditText), () => CanRenameCommit, dispatcher);
+        CancelRenameCommand = new RharnessCommand(() =>
+        {
+            IsRenaming = false;
+            return Task.CompletedTask;
+        }, () => IsRenaming, dispatcher);
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
         Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
         Cards.Process.RestartCommand = RestartCommand;
-    }
-
-    /// <summary>Id появляется после session/start; смена id (перезапуск) — <see cref="IdentityChanged"/>.</summary>
-    public string? SessionId
-    {
-        get => _sessionId;
-        private set
-        {
-            if (Set(ref _sessionId, value))
-            {
-                OnPropertyChanged(nameof(IsDraft));
-                RaiseCommands();
-            }
-        }
-    }
-
-    public bool IsDraft => SessionId is null;
-
-    /// <summary>
-    /// Имя в сайдбаре — авто по первому сообщению человека (features 4.4). Сессии из списка без имени получают
-    /// «Сессия · HH:mm» (<see cref="FallbackTitle"/>) — до первого сообщения из оболочки.
-    /// </summary>
-    public string? Title
-    {
-        get => _title;
-        internal set => Set(ref _title, value);
-    }
-
-    private bool _titleIsFallback;
-
-    /// <summary>Имя появилось (первое сообщение) — оболочка обновляет строку сайдбара.</summary>
-    public event Action<SessionViewModel>? TitleChanged;
-
-    /// <summary>«Сессия · HH:mm» по времени создания сессии.</summary>
-    public static string FallbackTitle(DateTime createdAt) => "Сессия · " + Formatting.Time(createdAt);
-
-    /// <summary>Спека запуска, как она ушла (харнес, аккаунт, проект) и как её понял харнес (модель, права, capabilities).</summary>
-    public string Harness
-    {
-        get => _harness;
-        private set => Set(ref _harness, value);
-    }
-
-    public string AccountId
-    {
-        get => _accountId;
-        private set => Set(ref _accountId, value);
-    }
-
-    public string ProjectPath
-    {
-        get => _projectPath;
-        private set => Set(ref _projectPath, value);
-    }
-
-    public string? Model
-    {
-        get => _model;
-        private set => Set(ref _model, value);
-    }
-
-    public PermissionMode PermissionMode
-    {
-        get => _permissionMode;
-        private set => Set(ref _permissionMode, value);
-    }
-
-    /// <summary>Capabilities харнеса из init (без <c>usage</c>/<c>thinking</c> UI не рисует то, чего нет).</summary>
-    public IReadOnlyList<string> Capabilities
-    {
-        get => _capabilities;
-        private set => Set(ref _capabilities, value.ToArray());
     }
 
     public ComposerViewModel Composer { get; }
@@ -130,13 +65,23 @@ public sealed partial class SessionViewModel : ViewModelBase
 
     public RharnessCommand CloseCommand { get; }
 
-    /// <summary>Сессия получила id (старт черновика или перезапуск) — оболочка обновляет строку сайдбара.</summary>
+    /// <summary>Продолжить закрытую/умершую сессию (features 7.2): режим возобновления; первое сообщение уходит как
+    /// <c>session/start</c> с <c>resumeSessionId</c>, транскрипт продолжается.</summary>
+    public RharnessCommand ResumeCommand { get; }
+
+    public RharnessCommand BeginRenameCommand { get; }
+
+    public RharnessCommand RenameCommand { get; }
+
+    public RharnessCommand CancelRenameCommand { get; }
+
+    /// <summary>Сессия получила id (старт черновика, перезапуск, продолжение) — оболочка обновляет строку сайдбара.</summary>
     public event Action<SessionViewModel>? IdentityChanged;
 
     /// <summary>sessionEnd пришло — оболочка убирает строку, если сессию закрыли.</summary>
     public event Action<SessionViewModel>? Ended;
 
-    /// <summary>Черновик закрыли, не отправив ни одного сообщения.</summary>
+    /// <summary>Черновик закрыли, не отправив ни одного сообщения (или сессию убрали из открытых).</summary>
     public event Action<SessionViewModel>? Discarded;
 
     private static TaskCompletionSource NewTurnSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -10,7 +10,8 @@ namespace Rharness.Presentation.Session;
 /// </summary>
 public sealed partial class SessionViewModel
 {
-    /// <summary>Отправить: черновику — <c>session/start</c> с промптом (спека из чипов), живой — <c>sendMessage</c>.</summary>
+    /// <summary>Отправить: черновику — <c>session/start</c> с промптом (спека из чипов); в режиме возобновления — то же
+    /// с <c>resumeSessionId</c>; живой — <c>sendMessage</c>.</summary>
     public async Task SendAsync()
     {
         var text = Composer.Text.Trim();
@@ -35,7 +36,7 @@ public sealed partial class SessionViewModel
         Composer.Error = null;
         try
         {
-            if (IsDraft)
+            if (IsDraft || IsResuming)
             {
                 await StartAsync(text).ConfigureAwait(false);
             }
@@ -66,14 +67,17 @@ public sealed partial class SessionViewModel
 
     private async Task StartAsync(string? prompt)
     {
-        var spec = Composer.BuildSpec(prompt);
+        var spec = Composer.BuildSpec(prompt) with { ResumeSessionId = IsResuming ? _resumeId : null };
         var start = await _client.Sessions.StartAsync(spec).ConfigureAwait(false);
         _dispatcher.Post(() => ApplyStarted(start, spec));
     }
 
-    /// <summary>Init-сообщение харнеса применено: id, модель, права, capabilities; чипы закреплены.</summary>
+    /// <summary>Init-сообщение харнеса применено: id, модель, права, capabilities; чипы закреплены; продолжение закрыто.</summary>
     private void ApplyStarted(SessionStartResult start, SessionStartParams spec)
     {
+        _resumeId = null;
+        IsResuming = false;
+        ResetSeq();
         Harness = spec.Harness;
         AccountId = spec.AccountId;
         ProjectPath = spec.ProjectPath;
@@ -87,23 +91,38 @@ public sealed partial class SessionViewModel
     }
 
     /// <summary>
-    /// Сессия из <c>session/list</c>, открытая без истории: id и спека известны, транскрипт пишется с этого момента.
-    /// Имени у супервизора нет (в протоколе поля нет) — заглушка по времени создания, заменится первым сообщением.
+    /// Сессия из <c>session/list</c>: id, спека и имя известны; состояние — из списка (закрытая сразу <c>exited</c>);
+    /// транскрипт подгружает <see cref="LoadHistoryAsync"/>. Имени нет — заглушка по времени создания, заменится
+    /// первым сообщением или <c>session/rename</c>.
     /// </summary>
-    internal void Attach(string sessionId, string harness, string accountId, string projectPath, string? model, DateTime createdAt)
+    internal void Attach(
+        string sessionId,
+        string harness,
+        string accountId,
+        string projectPath,
+        string? model,
+        DateTime createdAt,
+        string? title = null,
+        string? parentId = null,
+        SessionEndReason? endReason = null,
+        SessionState state = SessionState.Idle)
     {
         Harness = harness;
         AccountId = accountId;
         ProjectPath = projectPath;
         Model = model;
-        Title = FallbackTitle(createdAt);
-        _titleIsFallback = true;
+        Title = title ?? FallbackTitle(createdAt);
+        _titleIsFallback = title is null;
+        ParentId = parentId;
+        EndReason = endReason;
         Composer.Harness.SetOptions([new ChipOption<string>(harness, harness)], harness);
         Composer.Account.SetOptions([new ChipOption<string>(accountId, accountId)], accountId);
         Composer.Project.Value = projectPath;
         Composer.Model.Value = model ?? string.Empty;
         Composer.Lock();
         SessionId = sessionId;
+        State = state;
+        HasEnded = state == SessionState.Exited;
     }
 
     private static string FirstLine(string text)
