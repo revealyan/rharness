@@ -46,19 +46,37 @@ public sealed class ProcessCardViewModel() : CardViewModelBase("Процесс")
     public int? Pid
     {
         get => _pid;
-        private set => Set(ref _pid, value);
+        private set
+        {
+            if (Set(ref _pid, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+            }
+        }
     }
 
     public int? ExitCode
     {
         get => _exitCode;
-        private set => Set(ref _exitCode, value);
+        private set
+        {
+            if (Set(ref _exitCode, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+            }
+        }
     }
 
     public string? Reason
     {
         get => _reason;
-        private set => Set(ref _reason, value);
+        private set
+        {
+            if (Set(ref _reason, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+            }
+        }
     }
 
     public string? StderrTail
