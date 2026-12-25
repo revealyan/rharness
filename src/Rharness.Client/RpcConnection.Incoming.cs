@@ -87,5 +87,5 @@ public sealed partial class RpcConnection
     }
 
     private static T Read<T>(RpcMessage message) =>
-        JsonSerializer.Deserialize(message.Params ?? RpcMessage.EmptyObject, TypeInfo<T>())!;
+        JsonSerializer.Deserialize(message.Params ?? RpcMessage.EmptyObject, RpcCalls.TypeInfo<T>())!;
 }

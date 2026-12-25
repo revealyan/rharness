@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 using Rharness.Protocol;
 
 namespace Rharness.Client;
@@ -64,7 +63,7 @@ public sealed partial class RpcConnection(IDuplexTransport transport, TimeSpan? 
     /// супервизор сможет ответить ошибкой (APPROVAL_EXPIRED → «просрочено → отказано»).
     /// </summary>
     public Task<JsonElement?> RespondApprovalAsync(string approvalId, ApprovalDecision decision, CancellationToken ct = default) =>
-        RequestAsync(Methods.ApprovalRespond, ToJson(new ApprovalRespondParams(approvalId, decision)), ct);
+        RequestAsync(Methods.ApprovalRespond, new ApprovalRespondParams(approvalId, decision).ToJson(), ct);
 
     /// <summary>Останавливает цикл чтения (ожидающие получают <see cref="ChannelClosedException"/>) и закрывает транспорт.</summary>
     public async ValueTask DisposeAsync()
@@ -87,10 +86,4 @@ public sealed partial class RpcConnection(IDuplexTransport transport, TimeSpan? 
         await Transport.DisposeAsync().ConfigureAwait(false);
         _stop.Dispose();
     }
-
-    private static JsonElement ToJson<T>(T value) => JsonSerializer.SerializeToElement(value, TypeInfo<T>());
-
-    private static JsonTypeInfo<T> TypeInfo<T>() =>
-        ProtocolJson.Wire.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
-        ?? throw new InvalidOperationException($"Тип {typeof(T).Name} не зарегистрирован в ProtocolJson.");
 }
