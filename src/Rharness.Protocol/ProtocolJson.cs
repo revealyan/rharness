@@ -43,6 +43,30 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(DefaultsSetParams))]
 [JsonSerializable(typeof(HarnessDefault))]
 
+// R0.8c: accounts/usage, accounts/usageChanged
+[JsonSerializable(typeof(AccountsUsageParams))]
+[JsonSerializable(typeof(AccountsUsageResult))]
+[JsonSerializable(typeof(AccountsUsageChangedNotification))]
+[JsonSerializable(typeof(UsageWindow))]
+
+// R0.8c: supervisor/* — жизненный цикл
+[JsonSerializable(typeof(SupervisorStatusResult))]
+[JsonSerializable(typeof(SupervisorShutdownParams))]
+[JsonSerializable(typeof(SupervisorShutdownResult))]
+[JsonSerializable(typeof(SupervisorRestartResult))]
+[JsonSerializable(typeof(SupervisorLogsTailParams))]
+[JsonSerializable(typeof(SupervisorLogsTailResult))]
+
+// R0.8c: storage/* — архив и хранение
+[JsonSerializable(typeof(StorageStatsResult))]
+[JsonSerializable(typeof(StorageSessionsStats))]
+[JsonSerializable(typeof(StoragePruneParams))]
+[JsonSerializable(typeof(StoragePruneResult))]
+[JsonSerializable(typeof(StorageExportParams))]
+[JsonSerializable(typeof(StorageExportResult))]
+[JsonSerializable(typeof(StorageClearParams))]
+[JsonSerializable(typeof(StorageClearResult))]
+
 // harnesses
 [JsonSerializable(typeof(HarnessesCatalogResult))]
 [JsonSerializable(typeof(CatalogEntry))]
