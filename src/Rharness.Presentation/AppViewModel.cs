@@ -1,11 +1,13 @@
 using Rharness.Presentation.Settings;
+using Rharness.Presentation.Updates;
 
 namespace Rharness.Presentation;
 
 /// <summary>
 /// Корень оболочки: соединение с супервизором, «первый запуск» (features 0.1–0.3: баннер «ничего не настроено → го в
 /// настройки», пока нет рабочего аккаунта с установленным харнесом), навигация Главная ⇄ Настройки, владеет
-/// <see cref="Shell"/> и <see cref="Settings"/> (пересоздаются при переподключении).
+/// <see cref="Shell"/> и <see cref="Settings"/> (пересоздаются при переподключении) и <see cref="Update"/> (обновление
+/// приложения — независимо от супервизора).
 /// Файлы: команды и навигация (это) · .State (состояния, баннер, страница) · .Connection · .Readiness.
 /// </summary>
 public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
@@ -14,10 +16,11 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     private readonly IUiDispatcher _dispatcher;
     private Task _readinessRefresh = Task.CompletedTask;
 
-    public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher)
+    public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher, IUpdater? updater = null, IUpdateCheckStamp? stamp = null)
     {
         _factory = factory;
         _dispatcher = dispatcher;
+        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.HasLiveSessions == true, stamp ?? new MemoryUpdateCheckStamp());
         ConnectCommand = new RharnessCommand(() => ConnectAsync(), dispatcher: dispatcher);
         ReconnectCommand = new RharnessCommand(ReconnectAsync, dispatcher: dispatcher);
         OpenSettingsCommand = new RharnessCommand(OpenSettings, dispatcher: dispatcher);
