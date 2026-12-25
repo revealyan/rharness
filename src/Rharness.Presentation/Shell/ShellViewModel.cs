@@ -8,7 +8,8 @@ namespace Rharness.Presentation.Shell;
 /// <summary>
 /// Главная «проект › сессии»: сайдбар (группы по папке проекта, live-статусы из событий, счётчики все/ждут), новая
 /// сессия (черновик с чипами композера), активная сессия. Строки сайдбара — <see cref="SessionListItemViewModel"/> для всех
-/// сессий супервизора; <see cref="SessionViewModel"/> с транскриптом — только для открытых и черновиков (истории в сборке 1 нет).
+/// сессий супервизора, живых и закрытых из хранилища (R0.5); <see cref="SessionViewModel"/> с транскриптом — только для
+/// открытых и черновиков; при открытии транскрипт подгружается из <c>session/history</c>.
 /// Файлы: тело (это) · ShellViewModel.Sessions (список, новая сессия, открытие) · ShellViewModel.Events (события канала).
 /// </summary>
 public sealed partial class ShellViewModel : ViewModelBase
@@ -87,8 +88,8 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     public int TotalCount => _items.Count;
 
-    /// <summary>Есть сессии, известные супервизору, — все умрут при его перезапуске (обновление приложения, features 11.3).</summary>
-    public bool HasLiveSessions => _items.Count > 0;
+    /// <summary>Есть живые сессии — умрут при перезапуске супервизора (обновление приложения, features 11.3); закрытые строки истории переживают.</summary>
+    public bool HasLiveSessions => _items.Values.Any(item => item.IsLive);
 
     public int WaitingCount => _items.Values.Count(item => item.NeedsAttention);
 

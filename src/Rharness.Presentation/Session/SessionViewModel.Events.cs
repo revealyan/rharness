@@ -6,12 +6,13 @@ namespace Rharness.Presentation.Session;
 /// События <c>session/event</c> → транскрипт: текст, размышление, шаги инструментов, файлы и команды, usage, ошибки.
 /// Правила склейки: <c>textDelta</c> подряд — один элемент; <c>toolStart</c> подряд — одна группа; любой другой элемент
 /// закрывает открытый текст/размышление/группу; шаги ищутся по <c>toolCallId</c> независимо от группы.
-/// Апрувы, конец хода, процесс, конец сессии и помощники — в SessionViewModel.Lifecycle.
+/// Апрувы, конец хода, процесс, конец сессии и помощники — в SessionViewModel.Lifecycle; вход и порядок по seq —
+/// <see cref="Handle"/> в SessionViewModel.History.
 /// </summary>
 public sealed partial class SessionViewModel
 {
-    /// <summary>Одно событие сессии. Вызывается в потоке UI (оболочка перебросила).</summary>
-    public void Handle(SessionEvent e)
+    /// <summary>Применить событие к транскрипту и состоянию — живое (через <see cref="Handle"/>) или из истории (<see cref="ApplyHistory"/>).</summary>
+    private void Apply(SessionEvent e)
     {
         LastEventAt = e.At;
         switch (e)

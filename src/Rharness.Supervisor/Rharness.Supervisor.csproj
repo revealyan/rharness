@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
     <ProjectReference Include="..\Rharness.Adapters\Rharness.Adapters.csproj" />
     <ProjectReference Include="..\Rharness.Adapters.Claude\Rharness.Adapters.Claude.csproj" />

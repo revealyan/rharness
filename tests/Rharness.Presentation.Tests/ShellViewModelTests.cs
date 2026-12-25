@@ -35,7 +35,7 @@ public partial class ShellViewModelTests
     }
 
     [Fact]
-    public async Task События_ОбновляютСтатусыСтрок_ЗакрытаяУходит_ЗапросАпруваСтавитЖдёт()
+    public async Task События_ОбновляютСтатусыСтрок_ЗакрытаяОстаётсяСтрокой_ЗапросАпруваСтавитЖдёт()
     {
         await using var supervisor = new FakeSupervisor(s => s.On(Methods.SessionList, List));
         await using var app = await PresentationTest.ConnectAsync(supervisor);
@@ -55,8 +55,7 @@ public partial class ShellViewModelTests
         supervisor.Event("s_3", 3, "sessionEnd", """{"reason":"processExited"}""");
         supervisor.Event("s_1", 4, "sessionEnd", """{"reason":"closed"}""");
         await PresentationTest.BarrierAsync(app.Client!);
-        Assert.Equal(("упала", 2), (Row(shell, "s_3").StatusText, shell.TotalCount));
-        Assert.DoesNotContain(shell.Projects.SelectMany(group => group.Sessions), session => session.SessionId == "s_1");
+        Assert.Equal(("умерла", "закрыта", 3), (Row(shell, "s_3").StatusText, Row(shell, "s_1").StatusText, shell.TotalCount)); // R0.5: строки остаются
         Assert.Equal(0, shell.WaitingCount);
 
         // запрос прав (раздел 5) — раньше события approval pending

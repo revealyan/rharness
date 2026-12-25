@@ -11,7 +11,8 @@ public sealed record Capabilities(
     bool FileEdit = false,
     bool Command = false,
     bool Approval = false,
-    bool Interrupt = false)
+    bool Interrupt = false,
+    bool Resume = false)
 {
     public const string ThinkingCap = "thinking";
     public const string UsageCap = "usage";
@@ -19,6 +20,7 @@ public sealed record Capabilities(
     public const string CommandCap = "command";
     public const string ApprovalCap = "approval";
     public const string InterruptCap = "interrupt";
+    public const string ResumeCap = "resume";
 
     /// <summary>Ничего не умеет — точка отсчёта пробы возможностей (АДР-001: дрейф флагов между версиями).</summary>
     public static readonly Capabilities None = new();
@@ -55,6 +57,11 @@ public sealed record Capabilities(
         if (Interrupt)
         {
             names.Add(InterruptCap);
+        }
+
+        if (Resume)
+        {
+            names.Add(ResumeCap); // R0.5: не событие, а умение продолжить сессию (--resume)
         }
 
         return names.ToArray();

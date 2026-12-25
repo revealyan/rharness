@@ -25,7 +25,13 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment)
     /// </summary>
     public static readonly string[] MachineModeArguments = ["--setting-sources", "project"];
 
-    public RunSpec Build(string sessionId, SessionStartParams parms, HarnessLaunch launch, IReadOnlyDictionary<string, string?> accountEnvironment)
+    /// <param name="resumeId">Id сессии харнеса для продолжения (из init прошлой сессии); null — новая сессия.</param>
+    public RunSpec Build(
+        string sessionId,
+        SessionStartParams parms,
+        HarnessLaunch launch,
+        IReadOnlyDictionary<string, string?> accountEnvironment,
+        string? resumeId = null)
     {
         var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase) { [DisableAutoUpdaterVariable] = "1" };
         if (launch.PathDirectory is { } nodeDirectory)
@@ -48,6 +54,7 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment)
             env,
             parms.Prompt,
             parms.Model,
-            parms.PermissionMode);
+            parms.PermissionMode,
+            resumeId);
     }
 }

@@ -54,7 +54,7 @@ public sealed partial class ManagedSession
                 SessionId, Harness, AccountId, ProjectPath, _lifecycle.Model, _lifecycle.Phase,
                 _health.Pid, _health.ExitCode, _health.StderrTail, _lifecycle.EndReason,
                 CreatedAt, _health.LastEventAt, _lifecycle.TurnActive, _lifecycle.WaitingForApproval,
-                silentFor, silentFor is { } silent && silent >= silentAfter);
+                silentFor, silentFor is { } silent && silent >= silentAfter, _title, ParentId, _lifecycle.PermissionMode);
         }
     }
 

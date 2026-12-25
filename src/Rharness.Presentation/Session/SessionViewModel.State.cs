@@ -66,9 +66,11 @@ public sealed partial class SessionViewModel
         private set => Set(ref _lastEventAt, value);
     }
 
-    /// <summary>Черновику нужны харнес, аккаунт и проект; живой сессии — чтобы процесс не умер и не закрылся.</summary>
-    public bool CanSend => Composer.CanSend && !HasEnded && State != SessionState.Exited
-        && (IsDraft ? Composer.Harness.Selected is not null && Composer.Account.Selected is not null && !string.IsNullOrWhiteSpace(Composer.Project.Value) : true);
+    /// <summary>Черновику нужны харнес, аккаунт и проект; живой сессии — чтобы процесс не умер и не закрылся;
+    /// в режиме возобновления — всегда (текст уйдёт как <c>session/start</c> с <c>resumeSessionId</c>).</summary>
+    public bool CanSend => Composer.CanSend && (IsDraft
+        ? Composer.Harness.Selected is not null && Composer.Account.Selected is not null && !string.IsNullOrWhiteSpace(Composer.Project.Value)
+        : IsResuming || (!HasEnded && State != SessionState.Exited));
 
     public bool CanInterrupt => !IsDraft && IsRunning;
 
@@ -88,5 +90,9 @@ public sealed partial class SessionViewModel
         InterruptCommand.RaiseCanExecuteChanged();
         EditOnTheFlyCommand.RaiseCanExecuteChanged();
         RestartCommand.RaiseCanExecuteChanged();
+        ResumeCommand.RaiseCanExecuteChanged();
+        BeginRenameCommand.RaiseCanExecuteChanged();
+        RenameCommand.RaiseCanExecuteChanged();
+        CancelRenameCommand.RaiseCanExecuteChanged();
     }
 }

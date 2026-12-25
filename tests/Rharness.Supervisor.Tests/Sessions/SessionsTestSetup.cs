@@ -4,6 +4,7 @@ using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Sessions;
+using Rharness.Supervisor.Storage;
 using Rharness.Supervisor.Tests.Host;
 using Rharness.Supervisor.Tests.Accounts;
 using Rharness.Supervisor.Tests.Harnesses;
@@ -13,7 +14,7 @@ namespace Rharness.Supervisor.Tests.Sessions;
 
 /// <summary>Блок Sessions на фейках: изолированная версия Claude Code в памяти (настоящий HarnessLocator), аккаунт-заготовка,
 /// проект — каталог в памяти, адаптеры — фейки, канал — LockedStringWriter; таймауты короткие; настройки и фабрика — конструктором.</summary>
-internal sealed class SessionsTestSetup
+internal sealed partial class SessionsTestSetup
 {
     public const string Root = @"C:\rharness-test";
 
@@ -54,12 +55,17 @@ internal sealed class SessionsTestSetup
     public System.Threading.Channels.Channel<FakeHarnessAdapter> Created { get; } =
         System.Threading.Channels.Channel.CreateUnbounded<FakeHarnessAdapter>();
 
+    /// <summary>Хранилище: по умолчанию выключено (<see cref="NullSessionStore"/>), тестам истории нужен настоящий SQLite — <see cref="WithStore"/>.</summary>
+    public ISessionStore Store { get; }
+
     public SessionManager Manager { get; }
 
-    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null)
+    /// <param name="store">Настоящее хранилище для тестов R0.5; null — без истории.</param>
+    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null, ISessionStore? store = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
+        Store = store ?? NullSessionStore.None;
         var versions = new HarnessVersions(Paths, FileSystem);
         var runtime = new HarnessRuntime(Paths, FileSystem, () => throw new InvalidOperationException("сеть в тестах не нужна"));
         versions.MarkInstalled(HarnessCatalog.ClaudeCodeName, HarnessCatalog.ClaudeCodeVersion);
@@ -83,6 +89,7 @@ internal sealed class SessionsTestSetup
                 return adapter;
             },
             Outbound,
+            Store,
             Options);
     }
 
@@ -100,37 +107,6 @@ internal sealed class SessionsTestSetup
         Frames().Where(f => f.Method == Methods.SessionEvent)
             .Select(f => (SessionEvent)f.Params!.Value.Deserialize(ProtocolJson.Wire.SessionEvent)!)
             .ToList();
-
-    /// <summary>Насос пишет в канал асинхронно — ждём, пока накопится <paramref name="count"/> событий сессии.</summary>
-    public async Task<List<SessionEvent>> WaitForEventsAsync(int count, CancellationToken ct = default)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
-        while (Events().Count < count)
-        {
-            await Task.Delay(10, timeout.Token);
-        }
-
-        return Events();
-    }
-
-    /// <summary>Кадры, у которых есть id с method — исходящие запросы супервизора (approval/request).</summary>
-    public List<RpcMessage> Requests() => Frames().Where(f => f.Id is not null && f.Method is not null).ToList();
-
-    /// <summary>Ждёт условие (брокер и насос работают асинхронно): 5 с, иначе отмена.</summary>
-    public async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct = default)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
-        while (!condition())
-        {
-            await Task.Delay(10, timeout.Token);
-        }
-    }
-
-    /// <summary>Событие апрува с заданным id и инструментом (input — фиксированный объект).</summary>
-    public static ApprovalEvent Approval(string sessionId, string id, string tool, ApprovalStatus status, ApprovalDecision? decision = null, ApprovalReason? reason = null) =>
-        new(sessionId, 0, default, id, tool, HostTest.Element("""{"command":"dotnet test"}"""), "Запустить команду: dotnet test", status, decision, reason);
 
     /// <summary>Старт с ожиданием адаптера и init: то, что делает настоящий харнес сразу после запуска.</summary>
     public async Task<(FakeHarnessAdapter Adapter, SessionStartResult Result)> StartAsync(string? prompt = null, CancellationToken ct = default)

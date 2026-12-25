@@ -14,7 +14,8 @@ namespace Rharness.Adapters;
 /// <param name="Prompt">Первый ход; адаптер отправляет его сразу при запуске (Claude Code присылает init только с началом хода).</param>
 /// <param name="Model">Имя модели, как его понимает харнес; null — дефолт харнеса.</param>
 /// <param name="PermissionMode">Режим прав; null — дефолт харнеса.</param>
-/// <param name="ResumeId">Id сессии харнеса для продолжения; в сборке 1 адаптеры не поддерживают (NOT_SUPPORTED).</param>
+/// <param name="ResumeId">Id сессии харнеса (не наш!) для продолжения — Claude Code: <c>--resume &lt;id&gt;</c>; адаптер без
+/// возможности <c>resume</c> его не принимает (супервизор проверяет по <c>Capabilities</c> до запуска → NOT_SUPPORTED).</param>
 public sealed record RunSpec(
     string SessionId,
     string ExePath,

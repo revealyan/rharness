@@ -16,7 +16,7 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
     private readonly TaskCompletionSource<HarnessInit> _init = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private long _seq;
 
-    public Capabilities Capabilities { get; set; } = new(Thinking: true, Usage: true, FileEdit: true, Command: true, Approval: true, Interrupt: true);
+    public Capabilities Capabilities { get; set; } = new(Thinking: true, Usage: true, FileEdit: true, Command: true, Approval: true, Interrupt: true, Resume: true);
 
     public RunSpec? Spec { get; private set; }
 

@@ -103,13 +103,19 @@ public class ClaudeLifecycleTests
     }
 
     [Fact]
-    public async Task Resume_НеПоддерживается_ВторойЗапуск_Запрещён()
+    public async Task Resume_ФлагResumeВКоманднойСтроке_ВторойЗапуск_Запрещён()
     {
-        var adapter = new ClaudeAdapter(new FakeProcessLauncher(AdapterTestRun.Fixture("text-turn.jsonl")));
-        await Assert.ThrowsAsync<NotSupportedException>(
-            () => adapter.StartAsync(AdapterTestRun.Spec() with { ResumeId = "4375a7c8" }, TestContext.Current.CancellationToken));
+        // R0.5: продолжение сессии харнеса — id из init прошлой сессии уходит в --resume; capabilities содержат resume
+        var launcher = new FakeProcessLauncher(AdapterTestRun.Fixture("text-turn.jsonl"));
+        var adapter = new ClaudeAdapter(launcher);
+        var run = await adapter.StartAsync(AdapterTestRun.Spec(prompt: "продолжай") with { ResumeId = "4375a7c8" }, TestContext.Current.CancellationToken);
+        await run.Init.WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        var run = await adapter.StartAsync(AdapterTestRun.Spec(), TestContext.Current.CancellationToken);
+        var arguments = launcher.Arguments;
+        var index = arguments.ToList().IndexOf("--resume");
+        Assert.True(index > 0, "--resume нет в: " + string.Join(' ', arguments));
+        Assert.Equal("4375a7c8", arguments[index + 1]);
+        Assert.Contains(Capabilities.ResumeCap, adapter.Capabilities.Names());
         await Assert.ThrowsAsync<InvalidOperationException>(() => adapter.StartAsync(AdapterTestRun.Spec(), TestContext.Current.CancellationToken));
         await adapter.DisposeAsync();
         await AdapterTestRun.CollectAsync(run.Events);

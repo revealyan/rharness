@@ -33,6 +33,8 @@ public class SupervisorMethodsTests
     [InlineData(Methods.AccountsValidate, "accountId")]
     [InlineData(Methods.AccountsLogin, "harness")]
     [InlineData(Methods.HarnessesInstall, "harness")]
+    [InlineData(Methods.SessionHistory, "sessionId")]
+    [InlineData(Methods.SessionRename, "sessionId")]
     public async Task МетодыРесурсов_НетОбязательногоПоля_InvalidParams(string method, string field)
     {
         var router = HostTest.CreateRouter();
@@ -60,6 +62,9 @@ public class SupervisorMethodsTests
     [InlineData(Methods.SessionSendMessage, """{"sessionId":"s_nope","text":"x"}""")]
     [InlineData(Methods.SessionInterrupt, """{"sessionId":"s_nope"}""")]
     [InlineData(Methods.SessionClose, """{"sessionId":"s_nope"}""")]
+    [InlineData(Methods.SessionHistory, """{"sessionId":"s_nope"}""")]
+    [InlineData(Methods.SessionHistory, """{"sessionId":"s_nope","afterSeq":500}""")]
+    [InlineData(Methods.SessionRename, """{"sessionId":"s_nope","title":"Имя"}""")]
     public async Task МетодыСессии_НезнакомаяСессия_SessionNotFound(string method, string parms)
     {
         var router = HostTest.CreateRouter();

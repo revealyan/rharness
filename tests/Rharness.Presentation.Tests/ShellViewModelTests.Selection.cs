@@ -44,12 +44,13 @@ public partial class ShellViewModelTests
         await draft.SendCommand.ExecuteAsync();
         Assert.Equal(("s_9", "Привет"), (shell.SelectedSession!.SessionId, shell.SelectedSession.Title));
 
-        // закрыли — строка уходит событием, активной и выбранной нет
+        // закрыли — вид ушёл, активной и выбранной нет; строка остаётся «закрыта» (R0.5: историю можно продолжить)
         await shell.CloseActiveCommand.ExecuteAsync();
         supervisor.Event("s_9", 2, "sessionEnd", """{"reason":"closed"}""");
         await PresentationTest.BarrierAsync(app.Client!);
         Assert.Null(shell.ActiveSession);
         Assert.Null(shell.SelectedSession);
-        Assert.Equal(3, shell.TotalCount);
+        Assert.Equal(4, shell.TotalCount);
+        Assert.Equal(("закрыта", "Привет"), (Row(shell, "s_9").StatusText, Row(shell, "s_9").Title));
     }
 }

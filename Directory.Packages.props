@@ -22,6 +22,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Хранилище транскриптов (R0.5, АДР-006): SQLite одним файлом в rharness-data; движок — bundled e_sqlite3
+         (транзитивная зависимость SQLitePCLRaw.bundle_e_sqlite3), отдельная ссылка не нужна. -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Тесты: xunit v3 (стабильный GA), runner встроен в xunit.v3.mtp-v2 -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

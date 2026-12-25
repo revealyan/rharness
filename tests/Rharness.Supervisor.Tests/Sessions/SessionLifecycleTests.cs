@@ -30,7 +30,7 @@ public class SessionLifecycleTests
         Assert.Equal(SessionState.Exited, session.State);
         Assert.Equal(1, session.ExitCode);
         Assert.Equal("Error: boom", session.StderrTail);
-        Assert.Equal("ProcessExited", session.EndReason);
+        Assert.Equal(SessionEndReason.ProcessExited, session.EndReason);
         Assert.Null(session.Pid);
         Assert.True(adapter.Disposed); // насос освободил дескрипторы умершего процесса
 

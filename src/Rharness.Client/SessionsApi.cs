@@ -5,10 +5,11 @@ namespace Rharness.Client;
 /// <summary>
 /// Методы <c>session/*</c> (раздел 3): сессия живёт, пока идёт канал; события каждой — <see cref="SupervisorClient.SessionEventReceived"/>
 /// (фильтр по sessionId — <see cref="SupervisorClient.SubscribeSessionEvents"/>). Ответ <c>{}</c> возвращается как Task.
+/// История и имя (R0.5) читают и меняют наше хранилище — работают и для закрытых сессий.
 /// </summary>
 public sealed class SessionsApi(RpcConnection connection)
 {
-    /// <summary>Спека запуска = ряд чипов композера. Отвечается после init-сообщения харнеса (модель и права уже известны).</summary>
+    /// <summary>Спека запуска = ряд чипов композера; с <c>ResumeSessionId</c> — продолжение (промпт обязателен). Отвечается после init-сообщения харнеса.</summary>
     public Task<SessionStartResult> StartAsync(SessionStartParams spec, CancellationToken ct = default) =>
         connection.CallAsync<SessionStartResult>(Methods.SessionStart, spec.ToJson(), ct);
 
@@ -20,10 +21,35 @@ public sealed class SessionsApi(RpcConnection connection)
     public Task InterruptAsync(string sessionId, CancellationToken ct = default) =>
         connection.CallAsync<EmptyResult>(Methods.SessionInterrupt, new SessionInterruptParams(sessionId).ToJson(), ct);
 
+    /// <summary>Живые и закрытые (из хранилища, <c>state: exited</c>) сессии — новые сверху.</summary>
     public Task<SessionListResult> ListAsync(CancellationToken ct = default) =>
         connection.CallAsync<SessionListResult>(Methods.SessionList, ct);
 
-    /// <summary>Kill-tree; события <c>processState</c> и <c>sessionEnd</c> уходят до ответа.</summary>
+    /// <summary>Kill-tree; события <c>processState</c> и <c>sessionEnd</c> уходят до ответа. Строка в списке остаётся закрытой.</summary>
     public Task CloseAsync(string sessionId, CancellationToken ct = default) =>
         connection.CallAsync<EmptyResult>(Methods.SessionClose, new SessionCloseParams(sessionId).ToJson(), ct);
+
+    /// <summary>Одна страница истории (до 500 событий после <paramref name="afterSeq"/>); <c>NextAfterSeq</c> — есть ли ещё.</summary>
+    public Task<SessionHistoryResult> HistoryAsync(string sessionId, long? afterSeq = null, CancellationToken ct = default) =>
+        connection.CallAsync<SessionHistoryResult>(Methods.SessionHistory, new SessionHistoryParams(sessionId, afterSeq).ToJson(), ct);
+
+    /// <summary>Вся история сессии по страницам, по порядку <c>seq</c> — для построения транскрипта при открытии.</summary>
+    public async Task<List<SessionEvent>> HistoryAllAsync(string sessionId, CancellationToken ct = default)
+    {
+        List<SessionEvent> events = [];
+        long? after = null;
+        do
+        {
+            var page = await HistoryAsync(sessionId, after, ct).ConfigureAwait(false);
+            events.AddRange(page.Events);
+            after = page.NextAfterSeq;
+        }
+        while (after is not null);
+
+        return events;
+    }
+
+    /// <summary>Ручное имя сессии (<c>session/rename</c>): сохраняется у супервизора, переживает перезапуск.</summary>
+    public Task RenameAsync(string sessionId, string title, CancellationToken ct = default) =>
+        connection.CallAsync<EmptyResult>(Methods.SessionRename, new SessionRenameParams(sessionId, title).ToJson(), ct);
 }

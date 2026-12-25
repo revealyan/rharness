@@ -6,7 +6,8 @@ namespace Rharness.Adapters.Claude;
 /// Что отдаёт Claude Code в машинном режиме stream-json (docs/protocol.md, раздел 8): всё.
 /// Адаптер объявляет возможности по факту, а не по списку инструментов из init: thinking и usage —
 /// из сообщений <c>assistant</c>/<c>result</c>, fileEdit и command — из <c>tool_use</c>, approval —
-/// из control-запросов <c>can_use_tool</c>, interrupt — из control-протокола.
+/// из control-запросов <c>can_use_tool</c>, interrupt — из control-протокола, resume — флаг <c>--resume</c>
+/// (проверено на 2.1.229: тот же session_id в init, контекст сохранён; init без хода не приходит).
 /// </summary>
 public static class ClaudeCapabilities
 {
@@ -16,5 +17,6 @@ public static class ClaudeCapabilities
         FileEdit: true,
         Command: true,
         Approval: true,
-        Interrupt: true);
+        Interrupt: true,
+        Resume: true);
 }

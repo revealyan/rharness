@@ -43,11 +43,6 @@ public sealed partial class ClaudeAdapter : IHarnessAdapter
             throw new InvalidOperationException("адаптер уже запущен: один экземпляр — одна сессия");
         }
 
-        if (spec.ResumeId is not null)
-        {
-            throw new NotSupportedException("resume в сборке 1 не поддерживается");
-        }
-
         var channel = Channel.CreateUnbounded<SessionEvent>(new UnboundedChannelOptions { SingleReader = true });
         var state = new ClaudeSessionState(spec.SessionId, evt => channel.Writer.TryWrite(evt));
         var arguments = ClaudeCommandLine.Build(spec.Arguments, spec, _partialMessages);

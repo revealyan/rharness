@@ -15,6 +15,9 @@ public enum SessionState { Idle, Running, Waiting, Exited }
 /// <param name="Prompt">Первый ход; отправляется, когда харнес инициализирован.</param>
 /// <param name="Branch">Развилка 8: в сборке 1 любое не-null значение → -32014.</param>
 /// <param name="Worktree">Развилка 8: в сборке 1 любое не-null значение → -32014.</param>
+/// <param name="ResumeSessionId">R0.5: продолжить нашу сессию с этим id (закрытую или умершую) — харнес получает
+/// <c>--resume &lt;harness_session_id&gt;</c>; новая сессия получает новый id и <c>parentId</c> = этому. С ним <c>prompt</c> обязателен
+/// (Claude Code не присылает init без хода — проверено на 2.1.229) и харнес должен уметь resume (иначе -32014).</param>
 public sealed record SessionStartParams(
     string Harness,
     string ProjectPath,
@@ -23,7 +26,8 @@ public sealed record SessionStartParams(
     PermissionMode? PermissionMode = null,
     string? Prompt = null,
     string? Branch = null,
-    string? Worktree = null);
+    string? Worktree = null,
+    string? ResumeSessionId = null);
 
 /// <summary><c>result</c> запроса <c>session/start</c> — отвечается после init-сообщения харнеса, поэтому модель и права известны.</summary>
 public sealed record SessionStartResult(string SessionId, string Model, string Cwd, PermissionMode PermissionMode, string[] Capabilities);
@@ -40,11 +44,15 @@ public sealed record SessionCloseParams(string SessionId);
 /// <summary><c>result</c> запроса <c>session/list</c>.</summary>
 public sealed record SessionListResult(SessionInfo[] Sessions);
 
-/// <summary>Строка списка сессий.</summary>
-/// <param name="State"><see cref="SessionState.Waiting"/> = есть ожидающий апрув.</param>
+/// <summary>Строка списка сессий. С R0.5 список включает закрытые и умершие сессии из нашего хранилища (они переживают
+/// перезапуск супервизора): у них <see cref="State"/> = <c>exited</c>, <see cref="Pid"/> пуст, есть <see cref="EndReason"/>.</summary>
+/// <param name="State"><see cref="SessionState.Waiting"/> = есть ожидающий апрув; <see cref="SessionState.Exited"/> — закрыта или умерла.</param>
 /// <param name="LastEventAt">Момент последнего события сессии.</param>
 /// <param name="WaitingForApproval">Есть ли ожидающий апрув прямо сейчас.</param>
 /// <param name="CreatedAt">Момент старта сессии.</param>
+/// <param name="Title">Имя: первая строка промпта, унаследованное при resume или ручное (<c>session/rename</c>); null — имени нет.</param>
+/// <param name="ParentId">Чья это продолжение (наш id сессии, которую продолжили через <c>resumeSessionId</c>).</param>
+/// <param name="EndReason">Чем кончилась: <c>closed</c> (закрыли) · <c>processExited</c> (процесс умер) · <c>error</c>; null — жива.</param>
 public sealed record SessionInfo(
     string SessionId,
     string Harness,
@@ -55,7 +63,10 @@ public sealed record SessionInfo(
     int? Pid,
     DateTime? LastEventAt,
     bool WaitingForApproval,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? Title = null,
+    string? ParentId = null,
+    SessionEndReason? EndReason = null);
 
 /// <summary>Пустой объект <c>{}</c> — <c>params</c> и <c>result</c> методов, которым нечего передавать (<c>session/list</c>, <c>sendMessage</c>, <c>interrupt</c>, <c>close</c>, <c>approval/respond</c>).</summary>
 public sealed record EmptyResult;

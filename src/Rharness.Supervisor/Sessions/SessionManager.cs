@@ -3,17 +3,20 @@ using Rharness.Protocol;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
+using Rharness.Supervisor.Storage;
 
 namespace Rharness.Supervisor.Sessions;
 
 /// <summary>
 /// Сессии в памяти (блок Sessions, docs/blocks.md): старт (SessionManager.Start.cs), сообщение / прервать /
-/// закрыть / respond (SessionManager.Operations.cs), список; лимит параллельных. Сессия = адаптер + насос событий
-/// + ожидающие апрувы (<see cref="Broker"/>). Закрытие супервизора (EOF на stdin) убивает все сессии —
-/// <see cref="DisposeAsync"/> из composition root.
+/// закрыть / respond (SessionManager.Operations.cs), список, история и имя (SessionManager.History.cs), продолжение
+/// (SessionManager.Resume.cs); лимит параллельных. Сессия = адаптер + насос событий + ожидающие апрувы
+/// (<see cref="Broker"/>). Закрытие супервизора (EOF на stdin) убивает все сессии — <see cref="DisposeAsync"/>
+/// из composition root; строки хранилища остаются и переживают перезапуск (R0.5).
 /// </summary>
 /// <param name="locateLaunch">Как запустить харнес каталога; null — не установлен (HARNESS_NOT_INSTALLED).</param>
 /// <param name="adapterFactory">Новый адаптер на сессию (ClaudeAdapter с SystemProcessLauncher; в тестах — фейк).</param>
+/// <param name="store">Хранилище транскриптов (АДР-006); <see cref="NullSessionStore.None"/> — без истории.</param>
 public sealed partial class SessionManager(
     HarnessCatalog catalog,
     Func<HarnessDefinition, HarnessLaunch?> locateLaunch,
@@ -22,6 +25,7 @@ public sealed partial class SessionManager(
     RunSpecBuilder specBuilder,
     Func<IHarnessAdapter> adapterFactory,
     OutboundCalls outbound,
+    ISessionStore store,
     SessionManagerOptions? options = null) : IAsyncDisposable
 {
     private readonly object _gate = new();
@@ -34,18 +38,23 @@ public sealed partial class SessionManager(
 
     public ApprovalBroker Broker { get; } = new(outbound, options?.ApprovalTimeoutMs ?? ApprovalBroker.DefaultTimeoutMs);
 
-    /// <summary>Опубликованные сессии по времени старта: starting в список не попадает, exited — остаётся, пока не закрыта.</summary>
+    /// <summary>
+    /// Живые сессии по времени старта (starting в список не попадает, exited — остаётся, пока не закрыта), затем
+    /// закрытые и умершие из хранилища, которых нет в памяти (пережили перезапуск супервизора), — последние сверху.
+    /// </summary>
     public IReadOnlyList<SessionSnapshot> List()
     {
         var now = DateTime.UtcNow;
+        List<SessionSnapshot> live;
+        HashSet<string> known;
         lock (_gate)
         {
-            return _sessions.Values
-                .Where(s => s.IsPublished)
-                .Select(s => s.Snapshot(now, Options.SilentAfter))
-                .OrderBy(s => s.CreatedAt)
-                .ToArray();
+            live = [.. _sessions.Values.Where(s => s.IsPublished).Select(s => s.Snapshot(now, Options.SilentAfter)).OrderBy(s => s.CreatedAt)];
+            known = [.. _sessions.Keys];
         }
+
+        // базу читаем вне замка сессий: диск может быть медленным, а список зовут часто
+        return [.. live, .. store.List().Where(r => !known.Contains(r.Id)).Select(SessionSnapshot.FromRecord)];
     }
 
     /// <summary>Опубликованная сессия по id; иначе — <c>SESSION_NOT_FOUND</c> (или -32602, если id пуст).</summary>
@@ -61,6 +70,22 @@ public sealed partial class SessionManager(
 
             return session;
         }
+    }
+
+    /// <summary>Живая сессия, если она есть (без ошибки) — для методов, которым подходит и строка хранилища.</summary>
+    private ManagedSession? FindLive(string id)
+    {
+        lock (_gate)
+        {
+            return _sessions.TryGetValue(id, out var session) && session.IsPublished ? session : null;
+        }
+    }
+
+    /// <summary>Сессия известна хотя бы хранилищу (закрытая после перезапуска) — иначе <c>SESSION_NOT_FOUND</c>.</summary>
+    private ManagedSession? FindKnown(string? id)
+    {
+        var sessionId = SessionErrors.Require(id, "sessionId");
+        return FindLive(sessionId) ?? (store.Find(sessionId) is null ? throw SessionErrors.SessionNotFound(sessionId) : null);
     }
 
     private static RpcException Died(ManagedSession session)
