@@ -5,30 +5,20 @@
              x:Class="Rharness.Desktop.Views.Home.ProcessCardView">
   <UserControl.Resources>
     <conv:ProcessRunningToDot x:Key="ProcessRunningToDot" />
-    <conv:ProcessStatusText x:Key="ProcessStatusText" />
   </UserControl.Resources>
 
   <!-- Карточка «Процесс» (кадр H, feature 10.4) — наше: PID · жив/умер · код причины · хвост stderr · «Перезапустить»
-       (в сборке 1 — новая сессия с чистым контекстом в том же проекте). Состояние — из живых значений (StatusText
-       view-model не пересчитывается после Pid). DataContext — ProcessCardViewModel. -->
-  <Border Classes="card" Padding="14,12">
+       (в сборке 1 — новая сессия с чистым контекстом в том же проекте). Состояние — StatusText view-model
+       (пересчитывается на каждом факте processState). DataContext — ProcessCardViewModel. -->
+  <Border Classes="card" Padding="16,14">
     <StackPanel Spacing="8">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
-        <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="наше" />
-      </StackPanel>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="body" FontWeight="SemiBold" Text="{Binding Title}" />
+        <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Text="наше" />
+      </Grid>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <ctl:StatusDot VerticalAlignment="Center" State="{Binding IsRunning, Converter={StaticResource ProcessRunningToDot}}" />
-        <TextBlock Classes="body" VerticalAlignment="Center" TextWrapping="Wrap">
-          <TextBlock.Text>
-            <MultiBinding Converter="{StaticResource ProcessStatusText}">
-              <Binding Path="IsRunning" />
-              <Binding Path="Pid" />
-              <Binding Path="ExitCode" />
-              <Binding Path="Reason" />
-            </MultiBinding>
-          </TextBlock.Text>
-        </TextBlock>
+        <TextBlock Classes="body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusText}" />
       </StackPanel>
       <TextBlock Classes="caption mono dim" Text="{Binding StderrTail}" TextWrapping="Wrap" MaxHeight="120"
                  IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

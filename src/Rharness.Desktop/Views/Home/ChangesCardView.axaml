@@ -10,8 +10,8 @@
   </UserControl.Resources>
 
   <!-- Карточка «Изменения» (кадр H, feature 10.4): файлы ± за ход — имя файла и строки зелёным/красным; клик по строке —
-       дифф этого файла под списком (ChangesCardViewModel.Open). DataContext — ChangesCardViewModel. -->
-  <Border Classes="card" Padding="14,12">
+       дифф этого файла под списком (OpenCommand с параметром-файлом). DataContext — ChangesCardViewModel. -->
+  <Border Classes="card" Padding="16,14">
     <StackPanel Spacing="8">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
@@ -24,7 +24,8 @@
           <DataTemplate>
             <!-- Строка файла: кнопка без фона (hover — от темы), открытая — заливка акцентом во вложенном Border -->
             <Button Classes="row" Padding="0" Background="Transparent" CornerRadius="8" Margin="0,1" HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch" Click="OnFileClick" ToolTip.Tip="{Binding Path}">
+                    HorizontalContentAlignment="Stretch" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
               <Border CornerRadius="8" Padding="8,5">
                 <Border.Background>
                   <MultiBinding Converter="{StaticResource FileRowBackground}">

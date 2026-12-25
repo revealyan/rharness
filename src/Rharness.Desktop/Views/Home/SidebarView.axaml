@@ -8,10 +8,39 @@
     <conv:SessionIsActive x:Key="SessionIsActive" />
     <conv:SessionRowBackground x:Key="SessionRowBackground" />
   </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Строка сайдбара: 34 px, без фона; hover — плитка «Стекла»; активная — заливка акцентом во вложенном Border и полоска слева. -->
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.row /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="Button.row:focus /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    </Style>
+  </UserControl.Styles>
 
   <!-- Сайдбар «проект › сессии» (кадр H, features 4.1, 4.4, 4.8): «Новая сессия», счётчики все/ждут, группы по папке
-       проекта (сворачиваются), строки с точкой статуса, именем, «харнес · модель» и временем; активная строка — заливка
-       акцентом на 45 % и полоска слева. Внизу «Настройки». Клик по строке — открыть сессию. DataContext — AppViewModel. -->
+       проекта (заголовок 13 SemiBold, сворачиваются), строки 34 px с точкой статуса, именем, «харнес · модель» и временем;
+       активная строка — та, что выбрана в главной (Shell.SelectedSession). Внизу «Настройки».
+       Клик по строке — Shell.OpenCommand с параметром-строкой. DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloPanelBrush}">
     <DockPanel>
       <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
@@ -27,21 +56,21 @@
               <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,2">
                 <Expander.Header>
                   <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="body group" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="1" Classes="caption dim" Text="{Binding Sessions.Count}" Margin="8,0,4,0" />
                   </Grid>
                 </Expander.Header>
                 <ItemsControl ItemsSource="{Binding Sessions}" Margin="0,0,0,4">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <!-- Строка сессии: кнопка без фона (hover — от темы), выделение активной — во вложенном Border -->
-                      <Button Classes="row" Padding="0" CornerRadius="10" Margin="0,1" Background="Transparent" HorizontalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch" ToolTip.Tip="{Binding Subtitle}" Click="OnSessionClick">
-                        <Border CornerRadius="10" Padding="8,6">
+                      <Button Classes="row" MinHeight="34" ToolTip.Tip="{Binding Subtitle}"
+                              Command="{Binding DataContext.Shell.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding}">
+                        <Border CornerRadius="10" Padding="8,5" MinHeight="34">
                           <Border.Background>
                             <MultiBinding Converter="{StaticResource SessionRowBackground}">
-                              <Binding Path="SessionId" />
-                              <Binding Path="DataContext.Shell.ActiveSession.SessionId" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                              <Binding Path="." />
+                              <Binding Path="DataContext.Shell.SelectedSession" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                             </MultiBinding>
                           </Border.Background>
                           <Grid ColumnDefinitions="Auto,Auto,*,Auto">
@@ -49,14 +78,14 @@
                                     Background="{DynamicResource StekloAccentBrush}">
                               <Border.IsVisible>
                                 <MultiBinding Converter="{StaticResource SessionIsActive}">
-                                  <Binding Path="SessionId" />
-                                  <Binding Path="DataContext.Shell.ActiveSession.SessionId" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                  <Binding Path="." />
+                                  <Binding Path="DataContext.Shell.SelectedSession" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                                 </MultiBinding>
                               </Border.IsVisible>
                             </Border>
                             <ctl:StatusDot Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center"
                                            State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
-                            <StackPanel Grid.Column="2" Spacing="1">
+                            <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
                               <TextBlock Classes="body" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Classes="caption dim" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
