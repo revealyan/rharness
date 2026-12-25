@@ -18,7 +18,7 @@ public sealed partial class AppViewModel
 
     private sealed record Readiness(bool IsConfigured, string? Reason, string[] InstalledHarnesses, AccountInfo[] Accounts);
 
-    public async Task ConnectAsync()
+    public async Task ConnectAsync(CancellationToken ct = default)
     {
         if (ConnectionState is ConnectionState.Connecting or ConnectionState.Connected)
         {
@@ -30,7 +30,7 @@ public sealed partial class AppViewModel
         SupervisorClient? client = null;
         try
         {
-            client = await _factory.CreateAsync().ConfigureAwait(false);
+            client = await _factory.CreateAsync(ct).ConfigureAwait(false);
             var shell = new ShellViewModel(client, _dispatcher);
             var settings = new SettingsViewModel(client, _dispatcher);
             await shell.RefreshAsync().ConfigureAwait(false);

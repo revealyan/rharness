@@ -26,7 +26,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     {
         _factory = factory;
         _dispatcher = dispatcher;
-        ConnectCommand = new RharnessCommand(ConnectAsync);
+        ConnectCommand = new RharnessCommand(() => ConnectAsync());
         ReconnectCommand = new RharnessCommand(ReconnectAsync);
         OpenSettingsCommand = new RharnessCommand(OpenSettings);
         GoHomeCommand = new RharnessCommand(GoHome);
