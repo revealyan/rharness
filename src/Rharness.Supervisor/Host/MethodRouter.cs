@@ -60,7 +60,8 @@ public sealed class MethodRouter
         {
             var parms = ReadParams(request, parmsType);
             var result = await handler(parms, ct).ConfigureAwait(false);
-            return RpcMessage.Success(request.Id!.Value, JsonSerializer.SerializeToElement(result, resultType));
+            // для уведомления (id нет) ответ будет отброшен в HandleAsync — id не важен
+            return RpcMessage.Success(request.Id.GetValueOrDefault(), JsonSerializer.SerializeToElement(result, resultType));
         });
     }
 
