@@ -42,6 +42,12 @@ public static class ClaudeCommandLine
             args.Add(PermissionModeName(mode));
         }
 
+        if (spec.ResumeId is { } resumeId)
+        {
+            args.Add("--resume");
+            args.Add(resumeId);
+        }
+
         return args;
     }
 

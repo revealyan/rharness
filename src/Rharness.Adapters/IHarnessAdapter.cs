@@ -16,7 +16,8 @@ public interface IHarnessAdapter : IAsyncDisposable
     /// Запускает процесс и начинает читать его поток. <see cref="HarnessRun.Init"/> завершится после init-сообщения
     /// харнеса либо упадёт <see cref="HarnessStartException"/>, если процесс умер, не представившись.
     /// </summary>
-    /// <exception cref="NotSupportedException"><c>ResumeId</c> задан, а адаптер resume не умеет.</exception>
+    /// <exception cref="NotSupportedException"><c>ResumeId</c> задан, а адаптер resume не умеет (супервизор проверяет
+    /// по <see cref="Capabilities"/>.Resume до запуска и отвечает NOT_SUPPORTED, так что сюда это не доходит).</exception>
     Task<HarnessRun> StartAsync(RunSpec spec, CancellationToken ct);
 
     /// <summary>Сообщение пользователя — новый ход харнеса (одно сообщение → один <c>turnEnd</c>).</summary>
