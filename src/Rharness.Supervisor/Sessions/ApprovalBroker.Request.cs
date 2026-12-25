@@ -1,4 +1,5 @@
 using Rharness.Protocol;
+using Rharness.Supervisor.Host;
 
 namespace Rharness.Supervisor.Sessions;
 
