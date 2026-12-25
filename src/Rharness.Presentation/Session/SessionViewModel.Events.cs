@@ -3,9 +3,10 @@ using Rharness.Protocol;
 namespace Rharness.Presentation.Session;
 
 /// <summary>
-/// События <c>session/event</c> → транскрипт, usage, карточки, состояние. Правила склейки: <c>textDelta</c> подряд — один
-/// элемент; <c>toolStart</c> подряд — одна группа; любой другой элемент закрывает открытый текст/размышление/группу;
-/// шаги и апрувы ищутся по <c>toolCallId</c>/<c>approvalId</c> независимо от того, в какой группе лежат.
+/// События <c>session/event</c> → транскрипт: текст, размышление, шаги инструментов, файлы и команды, usage, ошибки.
+/// Правила склейки: <c>textDelta</c> подряд — один элемент; <c>toolStart</c> подряд — одна группа; любой другой элемент
+/// закрывает открытый текст/размышление/группу; шаги ищутся по <c>toolCallId</c> независимо от группы.
+/// Апрувы, конец хода, процесс, конец сессии и помощники — в SessionViewModel.Lifecycle.
 /// </summary>
 public sealed partial class SessionViewModel
 {
@@ -30,26 +31,6 @@ public sealed partial class SessionViewModel
             case SessionEndEvent: OnSessionEnd(); break;
         }
     }
-
-    /// <summary>
-    /// Запрос <c>approval/request</c> (идёт параллельно с событием <c>approval pending</c>, порядок не гарантирован):
-    /// карточка создаётся тем, кто пришёл первым; из запроса берём таймаут.
-    /// </summary>
-    public ApprovalItem EnsureApproval(ApprovalRequestParams request)
-    {
-        if (!_approvals.TryGetValue(request.ApprovalId, out var item))
-        {
-            item = new ApprovalItem(request.ApprovalId, request.Tool, request.Input ?? default, request.Description, DateTime.UtcNow, decision => RespondAsync(request.ApprovalId, decision));
-            _approvals[request.ApprovalId] = item;
-            Add(item);
-            MarkWaiting();
-        }
-
-        item.TimeoutMs = request.TimeoutMs;
-        return item;
-    }
-
-    private Task RespondAsync(string approvalId, ApprovalDecision decision) => _client.Approval.RespondAsync(approvalId, decision);
 
     private void OnText(TextDeltaEvent text)
     {
@@ -103,65 +84,6 @@ public sealed partial class SessionViewModel
 
     private void OnCommand(CommandEvent command) => Step(command.ToolCallId, command.At).AttachCommand(command.Command);
 
-    private void OnApproval(ApprovalEvent approval)
-    {
-        if (approval.Status == ApprovalStatus.Pending)
-        {
-            if (!_approvals.TryGetValue(approval.ApprovalId, out var item))
-            {
-                item = new ApprovalItem(approval.ApprovalId, approval.Tool, approval.Input, approval.Description, approval.At, decision => RespondAsync(approval.ApprovalId, decision));
-                _approvals[approval.ApprovalId] = item;
-                Add(item);
-            }
-
-            MarkWaiting();
-            return;
-        }
-
-        if (_approvals.TryGetValue(approval.ApprovalId, out var existing))
-        {
-            existing.Resolve(approval.Decision, approval.Reason);
-        }
-
-        if (State == SessionState.Waiting)
-        {
-            State = SessionState.Running; // ход продолжается; после interrupted придёт turnEnd
-        }
-    }
-
-    private void OnTurnEnd(TurnEndEvent turnEnd)
-    {
-        Add(new TurnSummaryItem(turnEnd.DurationMs, turnEnd.StopReason, Usage.InputTokens, Usage.OutputTokens,
-            Cards.Changes.FileCount, Cards.Changes.TotalAdded, Cards.Changes.TotalDeleted, turnEnd.At));
-        IsRunning = false;
-        State = SessionState.Idle;
-        SignalTurnEnded();
-    }
-
-    private void OnProcessState(ProcessStateEvent process)
-    {
-        Cards.Process.Apply(process);
-        if (process.State != ProcessState.Exited)
-        {
-            return;
-        }
-
-        Add(new ProcessExitedItem(process.ExitCode, process.Reason, process.StderrTail, RestartCommand, process.At));
-        IsRunning = false;
-        State = SessionState.Exited;
-        SignalTurnEnded();
-    }
-
-    private void OnSessionEnd()
-    {
-        CompleteOpenItems();
-        HasEnded = true;
-        IsRunning = false;
-        State = SessionState.Exited;
-        SignalTurnEnded();
-        Ended?.Invoke(this);
-    }
-
     /// <summary>Шаг по toolCallId; если факт (toolEnd/fileEdit/command) пришёл без toolStart — шаг создаётся здесь.</summary>
     private ToolStepItem Step(string toolCallId, DateTime at)
     {
@@ -186,46 +108,4 @@ public sealed partial class SessionViewModel
         Add(group);
         return group;
     }
-
-    private void MarkRunning()
-    {
-        IsRunning = true;
-        if (State == SessionState.Idle)
-        {
-            State = SessionState.Running;
-        }
-    }
-
-    private void MarkWaiting()
-    {
-        if (State != SessionState.Exited)
-        {
-            State = SessionState.Waiting;
-        }
-    }
-
-    /// <summary>Новый элемент верхнего уровня — закрывает открытый текст, размышление или группу.</summary>
-    private void Add(TranscriptItem item)
-    {
-        CompleteOpenItems();
-        Transcript.Add(item);
-    }
-
-    private void CompleteOpenItems()
-    {
-        switch (Transcript.LastOrDefault())
-        {
-            case AssistantTextItem { IsStreaming: true } text:
-                text.Complete();
-                break;
-            case ThinkingItem { IsDone: false } thinking:
-                thinking.Finish(null);
-                break;
-            case ToolGroupItem { IsOpen: true } group:
-                group.IsOpen = false;
-                break;
-        }
-    }
-
-    private void SignalTurnEnded() => _turnEnded.TrySetResult();
 }
