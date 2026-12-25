@@ -1,6 +1,5 @@
 using Rharness.Adapters;
 using Rharness.Protocol;
-using Rharness.Supervisor.Storage;
 
 namespace Rharness.Supervisor.Sessions;
 
@@ -16,7 +15,8 @@ public enum SessionAccess
 /// Одна сессия в памяти: адаптер и его поток событий, жизненный цикл (<see cref="SessionLifecycle"/>) и здоровье
 /// процесса (<see cref="ProcessHealth"/>), токен жизни (снимает ожидающие апрувы при закрытии) и шлюз публикации.
 /// Состояние меняется только под <see cref="_gate"/>: его пишут насос событий и обработчики методов, читает список.
-/// Доступ обработчиков (ход, прерывание, снимок, освобождение) — ManagedSession.Access.cs; строка хранилища — <see cref="Record"/>.
+/// Доступ обработчиков (ход, прерывание, снимок, освобождение) — ManagedSession.Access.cs; init и строка хранилища —
+/// ManagedSession.Record.cs.
 /// </summary>
 public sealed partial class ManagedSession : IAsyncDisposable
 {
@@ -109,69 +109,6 @@ public sealed partial class ManagedSession : IAsyncDisposable
             {
                 return _lifecycle.IsExited;
             }
-        }
-    }
-
-    /// <summary>Состояние на проводе — его насос пишет в хранилище вместе с каждым событием.</summary>
-    public SessionState State
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return SessionSnapshot.WireState(_lifecycle.Phase);
-            }
-        }
-    }
-
-    /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события.</summary>
-    public void Apply(SessionEvent evt)
-    {
-        lock (_gate)
-        {
-            _lifecycle.Apply(evt);
-            if (evt is ProcessStateEvent process)
-            {
-                _health.Apply(process);
-            }
-
-            _health.Touched(evt.At);
-        }
-    }
-
-    public void Initialized(HarnessInit init)
-    {
-        lock (_gate)
-        {
-            HarnessSessionId = string.IsNullOrEmpty(init.HarnessSessionId) ? null : init.HarnessSessionId;
-            _lifecycle.Initialized(init, PromptSent);
-        }
-    }
-
-    /// <summary>Строка хранилища целиком — для <c>Save</c> после init; дальше её обновляют <c>Append</c> и <c>SetTitle</c>.</summary>
-    public SessionRecord Record()
-    {
-        lock (_gate)
-        {
-            return new SessionRecord(
-                SessionId, Harness, AccountId, ProjectPath, State, CreatedAt, _title, _lifecycle.Model, _lifecycle.PermissionMode,
-                _health.LastEventAt, HarnessSessionId, ParentId, _health.ExitCode, _lifecycle.EndReason);
-        }
-    }
-
-    public bool IsToolAllowed(string tool)
-    {
-        lock (_gate)
-        {
-            return _lifecycle.IsToolAllowed(tool);
-        }
-    }
-
-    public void AllowTool(string tool)
-    {
-        lock (_gate)
-        {
-            _lifecycle.AllowTool(tool);
         }
     }
 }

@@ -50,7 +50,7 @@ public sealed partial class SessionManager(
         lock (_gate)
         {
             live = [.. _sessions.Values.Where(s => s.IsPublished).Select(s => s.Snapshot(now, Options.SilentAfter)).OrderBy(s => s.CreatedAt)];
-            known = [.. _sessions.Keys]; //Ordinal
+            known = [.. _sessions.Keys];
         }
 
         // базу читаем вне замка сессий: диск может быть медленным, а список зовут часто
