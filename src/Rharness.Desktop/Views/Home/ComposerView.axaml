@@ -17,7 +17,7 @@
     <StackPanel Spacing="8">
       <TextBox x:Name="Input" Text="{Binding Composer.Text, Mode=TwoWay}"
                Watermark="Написать агенту…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="38" MaxHeight="160"
-               VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent" KeyDown="OnKeyDown" />
+               VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent" />
       <TextBlock Classes="body danger" Text="{Binding Composer.Error}" TextWrapping="Wrap"
                  IsVisible="{Binding Composer.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Grid ColumnDefinitions="*,Auto,Auto">

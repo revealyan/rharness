@@ -5,10 +5,12 @@
              x:Class="Rharness.Desktop.Views.Home.ProcessCardView">
   <UserControl.Resources>
     <conv:ProcessRunningToDot x:Key="ProcessRunningToDot" />
+    <conv:ProcessStatusText x:Key="ProcessStatusText" />
   </UserControl.Resources>
 
   <!-- Карточка «Процесс» (кадр H, feature 10.4) — наше: PID · жив/умер · код причины · хвост stderr · «Перезапустить»
-       (в сборке 1 — новая сессия с чистым контекстом в том же проекте). DataContext — ProcessCardViewModel. -->
+       (в сборке 1 — новая сессия с чистым контекстом в том же проекте). Состояние — из живых значений (StatusText
+       view-model не пересчитывается после Pid). DataContext — ProcessCardViewModel. -->
   <Border Classes="card" Padding="14,12">
     <StackPanel Spacing="8">
       <StackPanel Orientation="Horizontal" Spacing="8">
@@ -17,7 +19,16 @@
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <ctl:StatusDot VerticalAlignment="Center" State="{Binding IsRunning, Converter={StaticResource ProcessRunningToDot}}" />
-        <TextBlock Classes="body" VerticalAlignment="Center" Text="{Binding StatusText}" TextWrapping="Wrap" />
+        <TextBlock Classes="body" VerticalAlignment="Center" TextWrapping="Wrap">
+          <TextBlock.Text>
+            <MultiBinding Converter="{StaticResource ProcessStatusText}">
+              <Binding Path="IsRunning" />
+              <Binding Path="Pid" />
+              <Binding Path="ExitCode" />
+              <Binding Path="Reason" />
+            </MultiBinding>
+          </TextBlock.Text>
+        </TextBlock>
       </StackPanel>
       <TextBlock Classes="caption mono dim" Text="{Binding StderrTail}" TextWrapping="Wrap" MaxHeight="120"
                  IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

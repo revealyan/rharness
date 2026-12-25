@@ -43,7 +43,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <ContentControl Content="{Binding SelectedFile}">
+      <ContentControl Content="{Binding SelectedFile}" IsVisible="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
         <ContentControl.ContentTemplate>
           <DataTemplate>
             <home:DiffView Diff="{Binding Diff}" />

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Rharness.Presentation.Session;
 
 namespace Rharness.Desktop.Views.Home;
@@ -12,6 +13,8 @@ public partial class ComposerView : UserControl
     public ComposerView()
     {
         InitializeComponent();
+        // Туннельная фаза: класс-обработчик TextBox вставляет перевод строки по Enter раньше экземплярных обработчиков
+        Input.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) => WatchProject();
     }
 
