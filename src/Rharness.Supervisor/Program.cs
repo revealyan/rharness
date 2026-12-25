@@ -1,10 +1,18 @@
 using System.Text;
+using Rharness.Adapters;
+using Rharness.Adapters.Claude;
+using Rharness.Supervisor.Accounts;
+using Rharness.Supervisor.Env;
+using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
+using Rharness.Supervisor.Sessions;
 
 // Хост child (АДР-002): канал — stdio; одна JSON-строка (UTF-8, \n) на сообщение (АДР-003).
 // Читаем и пишем сырые потоки, чтобы не зависеть от кодовой страницы консоли Windows; stderr — только лог.
-// Composition root без DI-контейнера: один писатель канала, исходящие вызовы, роутер с реестром методов, хост.
-// Конец stdin → код 0 (сессии убьёт Job Object — задача 8, здесь hook после RunAsync); -32001 → код 3.
+// Composition root без DI-контейнера: настоящие реализации блоков, один писатель канала, исходящие вызовы,
+// роутер с реестром методов, хост. Конец stdin → убить все сессии (SessionManager.DisposeAsync) → код 0; -32001 → код 3.
+var arguments = SupervisorArguments.Parse(args);
+
 using var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
 {
@@ -19,10 +27,41 @@ using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encodin
     NewLine = "\n",
 };
 
+// Harnesses: каталог, версии, приватный Node, установщик, локатор. Installer ждёт свою задачу (harnesses/install).
+var environment = new SystemEnvironmentProvider();
+IPathProvider paths = arguments.Root is { } root ? new FixedPathProvider(root) : new LocalAppDataPathProvider(environment);
+var fileSystem = new SystemFileSystem();
+var runner = new SystemProcessRunner();
+Func<HttpClient> http = () => new HttpClient();
+var versions = new HarnessVersions(paths, fileSystem);
+var runtime = new HarnessRuntime(paths, fileSystem, http);
+var locator = new HarnessLocator(versions, runtime);
+var installer = new HarnessInstaller(fileSystem, runner, versions, runtime);
+var catalog = new HarnessCatalog();
+
+// Accounts и Environment: следующие задачи подключат accounts/*, env/detect и harnesses/* через эти же экземпляры
+var accountProvider = new ClaudeAccountProvider(
+    fileSystem, environment, runner, http, new TerminalLoginWindow(), () => locator.Locate(HarnessCatalog.ClaudeCode));
+var detector = new EnvironmentDetector(environment, fileSystem, runner);
+
+// Sessions: адаптер Claude на настоящих процессах; без --harness-exe — изолированная установка (АДР-005),
+// с ним — запуск заданного exe напрямую (живая проба на машине, где claude стоит в PATH, а не у нас)
 var writer = new RpcWriter(stdout);
 var outbound = new OutboundCalls(writer);
-var router = SupervisorMethods.CreateRouter(client =>
+var harnessExe = arguments.HarnessExe;
+var sessions = new SessionManager(
+    catalog,
+    harness => harnessExe is { } exe ? new HarnessLaunch(exe, []) : HarnessLaunch.Installed(locator, harness),
+    accountProvider,
+    fileSystem,
+    new RunSpecBuilder(environment),
+    () => new ClaudeAdapter(new SystemProcessLauncher()),
+    outbound);
+
+var router = SupervisorMethods.CreateRouter(sessions, client =>
     stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"));
 
 var host = new RpcHost(stdin, writer, router, outbound, stderr);
-return await host.RunAsync();
+var code = await host.RunAsync();
+await sessions.DisposeAsync();
+return code;
