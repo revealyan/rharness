@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Rharness.Adapters;
@@ -12,11 +13,14 @@ public static class HarnessJson
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    /// <summary>Одна строка JSON (без BOM и без перевода строки) по телу writer-а.</summary>
+    /// <summary>
+    /// Одна строка JSON (без BOM и без перевода строки) по телу writer-а. Кириллица остаётся кириллицей:
+    /// relaxed-кодировщик, как в канале Protocol (stdio между своими процессами, не HTML).
+    /// </summary>
     public static string Build(Action<Utf8JsonWriter> write)
     {
         var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
             write(writer);
         }
