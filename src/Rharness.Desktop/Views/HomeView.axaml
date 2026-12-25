@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             x:Class="Rharness.Desktop.Views.HomeView">
+
+  <!-- Заглушка главного окна (кадр H — следующая задача): сайдбар «проект › сессии», чат, колонка карточек.
+       Пока — пустое состояние и кнопка в настройки. DataContext — AppViewModel. -->
+  <Border Background="{DynamicResource StekloWindowBrush}">
+    <ctl:EmptyState Title="Главная — в работе"
+                    Message="Сайдбар «проект › сессии», чат на всю высоту и колонка карточек появятся следующим шагом. Пока настройки — отсюда."
+                    ActionText="Настройки"
+                    ActionCommand="{Binding OpenSettingsCommand}" />
+  </Border>
+</UserControl>
