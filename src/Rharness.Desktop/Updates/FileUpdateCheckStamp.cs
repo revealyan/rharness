@@ -8,14 +8,18 @@ namespace Rharness.Desktop.Updates;
 /// Каталог данных оболочки: <c>%LOCALAPPDATA%\rharness-data</c> — тот же корень, что у супервизора
 /// (<c>LocalAppDataPathProvider.RootDirectoryName</c>; ссылаться на супервизор оболочка не может — АДР-002).
 /// Отдельно от каталога программы <c>%LOCALAPPDATA%\rharness</c>, который ставит и сносит Velopack.
+/// <c>RHARNESS_DATA_DIR</c> — переопределение корня (изолированный запуск оболочки живыми проверками, чтобы не трогать
+/// данные владельца; супервизор читает ту же переменную).
 /// </summary>
 internal static class RharnessData
 {
     public const string RootDirectoryName = "rharness-data";
 
-    public static string Root => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        RootDirectoryName);
+    public const string DataDirVariable = "RHARNESS_DATA_DIR";
+
+    public static string Root => Environment.GetEnvironmentVariable(DataDirVariable) is { Length: > 0 } overrideDir
+        ? overrideDir
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), RootDirectoryName);
 
     /// <summary>Метка «когда последний раз проверяли обновления» — файлом в каталоге данных.</summary>
     public static string UpdateCheckStampPath => Path.Combine(Root, "update-check.stamp");
