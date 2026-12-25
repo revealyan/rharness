@@ -121,8 +121,9 @@ public class SupervisorClientResourceTests
         Assert.Equal(("s_1", "ещё"), (sent.SessionId, sent.Text));
         await client.Sessions.InterruptAsync("s_1", ClientTest.Ct);
         Assert.Equal("s_1", Params(supervisor.Request(Methods.SessionInterrupt), ProtocolJson.Wire.SessionInterruptParams).SessionId);
-        var sessions = await client.Sessions.ListAsync(ClientTest.Ct);
+        var sessions = await client.Sessions.ListAsync(ct: ClientTest.Ct);
         Assert.Equal(SessionState.Waiting, Assert.Single(sessions.Sessions).State);
+        Assert.True(ClientTest.SameJson(ClientTest.Element("""{"includeArchived":false}"""), ClientTest.Params(supervisor.Request(Methods.SessionList))));
         Assert.True(Assert.Single(sessions.Sessions).WaitingForApproval);
         await client.Sessions.CloseAsync("s_1", ClientTest.Ct);
         Assert.Equal("s_1", Params(supervisor.Request(Methods.SessionClose), ProtocolJson.Wire.SessionCloseParams).SessionId);
