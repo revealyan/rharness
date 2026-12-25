@@ -54,6 +54,9 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(SessionCloseParams))]
 [JsonSerializable(typeof(SessionListResult))]
 [JsonSerializable(typeof(SessionInfo))]
+[JsonSerializable(typeof(SessionHistoryParams))]
+[JsonSerializable(typeof(SessionHistoryResult))]
+[JsonSerializable(typeof(SessionRenameParams))]
 [JsonSerializable(typeof(EmptyResult))]
 
 // approval

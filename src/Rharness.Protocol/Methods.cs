@@ -30,6 +30,8 @@ public static class Methods
     public const string SessionInterrupt = "session/interrupt";
     public const string SessionList = "session/list";
     public const string SessionClose = "session/close";
+    public const string SessionHistory = "session/history";
+    public const string SessionRename = "session/rename";
     public const string SessionEvent = "session/event";
 
     // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
