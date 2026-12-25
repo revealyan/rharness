@@ -50,16 +50,20 @@ internal sealed class SessionsTestSetup
     /// <summary>null — запуск изолированной установки; иначе — заданный exe.</summary>
     public HarnessLaunch? LaunchOverride { get; }
 
+    /// <summary>Именованные аккаунты по ключу и база харнеса (R0.8a); null — блок не подключён.</summary>
+    public KeyAccountsTestSetup? Keys { get; }
+
     /// <summary>Каждый созданный адаптер попадает сюда — тест ждёт его, чтобы подать init.</summary>
     public System.Threading.Channels.Channel<FakeHarnessAdapter> Created { get; } =
         System.Threading.Channels.Channel.CreateUnbounded<FakeHarnessAdapter>();
 
     public SessionManager Manager { get; }
 
-    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null)
+    public SessionsTestSetup(SessionManagerOptions? options = null, Func<FakeHarnessAdapter>? adapterFactory = null, HarnessLaunch? launchOverride = null, KeyAccountsTestSetup? keys = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
+        Keys = keys;
         var versions = new HarnessVersions(Paths, FileSystem);
         var runtime = new HarnessRuntime(Paths, FileSystem, () => throw new InvalidOperationException("сеть в тестах не нужна"));
         versions.MarkInstalled(HarnessCatalog.ClaudeCodeName, HarnessCatalog.ClaudeCodeVersion);
@@ -83,7 +87,8 @@ internal sealed class SessionsTestSetup
                 return adapter;
             },
             Outbound,
-            Options);
+            Options,
+            keys?.Block);
     }
 
     /// <summary>«Не установлен»: указатель current убран.</summary>
@@ -133,17 +138,18 @@ internal sealed class SessionsTestSetup
         new(sessionId, 0, default, id, tool, HostTest.Element("""{"command":"dotnet test"}"""), "Запустить команду: dotnet test", status, decision, reason);
 
     /// <summary>Старт с ожиданием адаптера и init: то, что делает настоящий харнес сразу после запуска.</summary>
-    public async Task<(FakeHarnessAdapter Adapter, SessionStartResult Result)> StartAsync(string? prompt = null, CancellationToken ct = default)
+    public async Task<(FakeHarnessAdapter Adapter, SessionStartResult Result)> StartAsync(string? prompt = null, CancellationToken ct = default, string? accountId = null)
     {
-        var (adapter, start) = await StartPending(prompt, ct);
+        var (adapter, start) = await StartPending(prompt, ct, accountId);
         adapter.Initialize();
         return (adapter, await start);
     }
 
     /// <summary>Старт запущен, адаптер создан, init ещё не подан.</summary>
-    public async Task<(FakeHarnessAdapter Adapter, Task<SessionStartResult> Start)> StartPending(string? prompt = null, CancellationToken ct = default)
+    public async Task<(FakeHarnessAdapter Adapter, Task<SessionStartResult> Start)> StartPending(string? prompt = null, CancellationToken ct = default, string? accountId = null)
     {
-        var start = Manager.StartAsync(StartParams(prompt), ct);
+        var parms = StartParams(prompt);
+        var start = Manager.StartAsync(accountId is null ? parms : parms with { AccountId = accountId }, ct);
         return (await Created.Reader.ReadAsync(ct), start);
     }
 }

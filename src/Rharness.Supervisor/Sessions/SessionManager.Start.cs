@@ -2,7 +2,6 @@ using Rharness.Adapters;
 using Rharness.Protocol;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
-using HarnessAccount = Rharness.Supervisor.Accounts.AccountInfo;
 
 namespace Rharness.Supervisor.Sessions;
 
@@ -29,8 +28,8 @@ public sealed partial class SessionManager
 
         // порядок проверок — как в таблице ошибок раздела 3: харнес, аккаунт, проект, установка
         var harness = catalog.Find(parms.Harness) ?? throw SessionErrors.HarnessUnknown(parms.Harness);
-        parms = WithDefaults(parms, out var accountId);
-        var account = await FindAccountAsync(harness, accountId, ct);
+        parms = WithDefaults(parms, harness, out var accountId);
+        var binding = await ResolveAccountAsync(harness, accountId, ct);
         if (!fileSystem.DirectoryExists(parms.ProjectPath))
         {
             throw SessionErrors.ProjectNotFound(parms.ProjectPath);
@@ -40,7 +39,7 @@ public sealed partial class SessionManager
         Reserve();
         try
         {
-            return await LaunchAsync(harness, launch, account, parms, ct);
+            return await LaunchAsync(harness, launch, binding, parms, ct);
         }
         finally
         {
@@ -51,7 +50,7 @@ public sealed partial class SessionManager
     private async Task<SessionStartResult> LaunchAsync(
         HarnessDefinition harness,
         HarnessLaunch launch,
-        HarnessAccount account,
+        AccountBinding binding,
         SessionStartParams parms,
         CancellationToken ct)
     {
@@ -59,12 +58,12 @@ public sealed partial class SessionManager
         IReadOnlyDictionary<string, string?> accountEnvironment;
         try
         {
-            accountEnvironment = accounts.Materialize(account);
+            accountEnvironment = binding.Materialize();
         }
         catch (AccountMaterializationException)
         {
             // источник секрета исчез между detect и запуском — аккаунта больше нет
-            throw SessionErrors.AccountNotFound(account.Id);
+            throw SessionErrors.AccountNotFound(binding.Id);
         }
 
         var spec = specBuilder.Build(sessionId, parms, launch, accountEnvironment);

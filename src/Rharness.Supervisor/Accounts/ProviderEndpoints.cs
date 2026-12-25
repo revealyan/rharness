@@ -4,7 +4,7 @@ namespace Rharness.Supervisor.Accounts;
 public sealed record ProviderModel(string Id, string? DisplayName);
 
 /// <summary>Куда и как ходить к провайдеру: base URL, путь списка моделей, семейство Anthropic (нужен <c>anthropic-version</c>), схема авторизации.</summary>
-public sealed record ProviderEndpoint(string BaseUrl, string ModelsPath, bool AnthropicFamily, bool Bearer);
+public sealed record ProviderEndpoint(AccountProvider Provider, string BaseUrl, string ModelsPath, bool AnthropicFamily, bool Bearer);
 
 /// <summary>
 /// Стандартные адреса провайдеров (ответ владельца 9) и то, чем они различаются на проводе. Авторизация — та же,
@@ -38,9 +38,9 @@ public static class ProviderEndpoints
 
     public static ProviderEndpoint For(AccountProvider provider, string baseUrl) => provider switch
     {
-        AccountProvider.Anthropic => new(baseUrl, AnthropicModelsPath, AnthropicFamily: true, Bearer: false),
-        AccountProvider.Zai => new(baseUrl, AnthropicModelsPath, AnthropicFamily: true, Bearer: true),
-        AccountProvider.Openai => new(baseUrl, OpenAiModelsPath, AnthropicFamily: false, Bearer: true),
+        AccountProvider.Anthropic => new(provider, baseUrl, AnthropicModelsPath, AnthropicFamily: true, Bearer: false),
+        AccountProvider.Zai => new(provider, baseUrl, AnthropicModelsPath, AnthropicFamily: true, Bearer: true),
+        AccountProvider.Openai => new(provider, baseUrl, OpenAiModelsPath, AnthropicFamily: false, Bearer: true),
         _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Неизвестный провайдер."),
     };
 

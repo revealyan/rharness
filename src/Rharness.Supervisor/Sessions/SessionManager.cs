@@ -22,7 +22,8 @@ public sealed partial class SessionManager(
     RunSpecBuilder specBuilder,
     Func<IHarnessAdapter> adapterFactory,
     OutboundCalls outbound,
-    SessionManagerOptions? options = null) : IAsyncDisposable
+    SessionManagerOptions? options = null,
+    KeyAccounts? keyAccounts = null) : IAsyncDisposable
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, ManagedSession> _sessions = new(StringComparer.Ordinal);

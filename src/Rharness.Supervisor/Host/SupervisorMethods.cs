@@ -23,11 +23,19 @@ public static class SupervisorMethods
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
 
-        // accounts/* — блок Accounts + кэш статусов
+        // accounts/* — блок Accounts + кэш статусов; именованные аккаунты по ключу и база харнеса — R0.8a
         router.Register<AccountsDetectParams, AccountsResult>(Methods.AccountsDetect, accounts.DetectAsync);
         router.Register<AccountsListParams, AccountsResult>(Methods.AccountsList, accounts.ListAsync);
         router.Register<AccountsValidateParams, AccountsValidateResult>(Methods.AccountsValidate, accounts.ValidateAsync);
         router.Register<AccountsLoginParams, AccountsLoginResult>(Methods.AccountsLogin, accounts.LoginAsync);
+        router.Register<AccountsCreateParams, AccountResult>(Methods.AccountsCreate, accounts.CreateAsync);
+        router.Register<AccountsUpdateParams, AccountResult>(Methods.AccountsUpdate, accounts.UpdateAsync);
+        router.Register<AccountsDeleteParams, EmptyResult>(Methods.AccountsDelete, accounts.DeleteAsync);
+        router.Register<AccountsModelsParams, AccountsModelsResult>(Methods.AccountsModels, accounts.ModelsAsync);
+
+        // defaults/* — база харнеса (аккаунт и модель для session/start без явных полей)
+        router.Register<DefaultsGetParams, HarnessDefault>(Methods.DefaultsGet, accounts.GetDefaultsAsync);
+        router.Register<DefaultsSetParams, HarnessDefault>(Methods.DefaultsSet, accounts.SetDefaultsAsync);
 
         // harnesses/* — блок Harnesses; прогресс установки — уведомления из ChannelProgress
         router.Register<EmptyResult, HarnessesCatalogResult>(Methods.HarnessesCatalog, harnesses.CatalogAsync);

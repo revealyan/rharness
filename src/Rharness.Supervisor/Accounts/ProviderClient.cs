@@ -28,11 +28,14 @@ public sealed partial class ProviderClient(Func<HttpClient> httpClientFactory)
 
     private const int DetailLength = 300;
 
-    public async Task<AccountValidation> ValidateAsync(AccountProvider provider, string? baseUrl, string secret, CancellationToken cancellationToken)
+    public async Task<AccountValidation> ValidateAsync(AccountProvider provider, string? baseUrl, string secret, CancellationToken cancellationToken) =>
+        await ValidateAsync(ProviderEndpoints.For(provider, ProviderEndpoints.EffectiveBaseUrl(provider, baseUrl)), secret, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Тот же запрос по готовому эндпоинту (native-ключ из env: адрес и схема — из переменных окружения).</summary>
+    public async Task<AccountValidation> ValidateAsync(ProviderEndpoint endpoint, string secret, CancellationToken cancellationToken)
     {
         try
         {
-            var endpoint = ProviderEndpoints.For(provider, ProviderEndpoints.EffectiveBaseUrl(provider, baseUrl));
             using var response = await SendAsync(endpoint, secret, endpoint.ModelsPath + "?limit=1", HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             return FromHttpStatus((int)response.StatusCode);
         }
@@ -47,14 +50,16 @@ public sealed partial class ProviderClient(Func<HttpClient> httpClientFactory)
     }
 
     /// <summary>Список моделей сейчас, без кэша; не 2xx — <see cref="ProviderHttpException"/> с кодом и хвостом тела.</summary>
-    public async Task<IReadOnlyList<ProviderModel>> ListModelsAsync(AccountProvider provider, string? baseUrl, string secret, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ProviderModel>> ListModelsAsync(AccountProvider provider, string? baseUrl, string secret, CancellationToken cancellationToken) =>
+        ListModelsAsync(ProviderEndpoints.For(provider, ProviderEndpoints.EffectiveBaseUrl(provider, baseUrl)), secret, cancellationToken);
+
+    public async Task<IReadOnlyList<ProviderModel>> ListModelsAsync(ProviderEndpoint endpoint, string secret, CancellationToken cancellationToken)
     {
-        var endpoint = ProviderEndpoints.For(provider, ProviderEndpoints.EffectiveBaseUrl(provider, baseUrl));
         using var response = await SendAsync(endpoint, secret, endpoint.ModelsPath + "?limit=" + ListLimit, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw new ProviderHttpException(provider, (int)response.StatusCode, Tail(body));
+            throw new ProviderHttpException(endpoint.Provider, (int)response.StatusCode, Tail(body));
         }
 
         return ParseModels(body);

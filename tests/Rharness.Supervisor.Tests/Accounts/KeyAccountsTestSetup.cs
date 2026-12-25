@@ -49,8 +49,8 @@ public sealed class CapturingHttpHandler(Func<HttpRequestMessage, Task<HttpRespo
 }
 
 /// <summary>
-/// Блок Accounts для именованных аккаунтов на фейках: каталог данных в памяти (<see cref="TestFileSystem"/>), секреты —
-/// память, http — заглушка. Реальная сеть и DPAPI не используются.
+/// Блок именованных аккаунтов (<see cref="KeyAccounts"/>) на фейках: каталог данных в памяти (<see cref="TestFileSystem"/>),
+/// секреты — память, http — заглушка. Реальная сеть и DPAPI не используются.
 /// </summary>
 public sealed class KeyAccountsTestSetup
 {
@@ -60,27 +60,30 @@ public sealed class KeyAccountsTestSetup
 
     public TestFileSystem FileSystem { get; } = new();
 
-    public AccountPaths Paths { get; } = new(new FakePathProvider(Root));
-
     public FakeSecretStore Secrets { get; } = new();
 
     public CapturingHttpHandler Http { get; }
 
-    public AccountStore Store { get; }
+    /// <summary>Окружение процесса — словарь (для native-ключа из env в accounts/models).</summary>
+    public FakeEnvironmentProvider Environment { get; } = new();
 
-    public HarnessDefaults Defaults { get; }
+    /// <summary>Блок целиком — как его собирает composition root.</summary>
+    public KeyAccounts Block { get; }
 
-    public AccountMaterializer Materializer { get; }
+    public AccountPaths Paths => Block.Paths;
 
-    public ProviderClient Providers { get; }
+    public AccountStore Store => Block.Store;
+
+    public HarnessDefaults Defaults => Block.Defaults;
+
+    public AccountMaterializer Materializer => Block.Materializer;
+
+    public ProviderClient Providers => Block.Providers;
 
     public KeyAccountsTestSetup(CapturingHttpHandler? http = null)
     {
         Http = http ?? CapturingHttpHandler.Json(HttpStatusCode.OK, """{"data":[]}""");
-        Store = new AccountStore(FileSystem, Paths);
-        Defaults = new HarnessDefaults(FileSystem, Paths);
-        Materializer = new AccountMaterializer(Store, Secrets, Paths, FileSystem);
-        Providers = new ProviderClient(Http.CreateClient);
+        Block = new KeyAccounts(FileSystem, new FakePathProvider(Root), Secrets, Http.CreateClient);
     }
 
     public string AccountsJson => FileSystem.Files.ContainsKey(Paths.AccountsFile) ? FileSystem.ReadAllText(Paths.AccountsFile) : string.Empty;

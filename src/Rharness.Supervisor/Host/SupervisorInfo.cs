@@ -15,7 +15,12 @@ public static class SupervisorInfo
     /// Возможности супервизора уровня протокола — ровно список раздела 2. Возможности харнеса — не здесь:
     /// в <c>harnesses/status</c> и результате <c>session/start</c>.
     /// </summary>
-    public static readonly string[] Capabilities = ["harnesses.install", "accounts.login", "env.detect", "approval.interactive"];
+    public static readonly string[] Capabilities =
+    [
+        "harnesses.install", "accounts.login", "env.detect", "approval.interactive",
+        "accounts.apiKey", // R0.8a: accounts/create|update|delete|models по ключу провайдера
+        "defaults", // R0.8a: defaults/get|set — база харнеса
+    ];
 
     /// <summary>Результат <c>initialize</c> — один и тот же на все повторные вызовы (идемпотентность).</summary>
     public static InitializeResult Handshake() => new(ProtocolInfo.Version, Version, WireEncoding, Capabilities);
