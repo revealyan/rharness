@@ -2,16 +2,17 @@ using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Tests.Harnesses;
 
-/// <summary>Корень rharness — <c>%LOCALAPPDATA%\rharness</c>.</summary>
+/// <summary>Корень данных — <c>%LOCALAPPDATA%\rharness-data</c>: отдельно от каталога программы <c>rharness</c> (Velopack).</summary>
 public class LocalAppDataPathProviderTests
 {
     [Fact]
-    public void Root_ВLocalAppData()
+    public void Root_ВLocalAppData_ОтдельноОтКаталогаПрограммы()
     {
         var root = new LocalAppDataPathProvider(new SystemEnvironmentProvider()).Root;
 
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        Assert.Equal(Path.Combine(localAppData, "rharness"), root);
+        Assert.Equal(Path.Combine(localAppData, "rharness-data"), root);
+        Assert.NotEqual(Path.Combine(localAppData, "rharness"), root);
     }
 }
 
