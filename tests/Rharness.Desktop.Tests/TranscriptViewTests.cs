@@ -24,9 +24,14 @@ public sealed partial class TranscriptViewTests : HeadlessTest
             Assert.Equal([typeof(UserMessageItem), typeof(AssistantTextItem), typeof(ThinkingItem), typeof(ToolGroupItem), typeof(ApprovalItem)],
                 session.Transcript.Select(item => item.GetType()).ToArray());
             Assert.NotNull(window.VisibleText("Привет")); // сообщение человека
-            Assert.NotNull(window.VisibleText("Привет, мир")); // две дельты — один текст
+            Assert.NotNull(window.VisibleRunText("Привет, мир")); // две дельты — один текст (Run внутри Inlines)
             Assert.Empty(window.All<TextBlock>(text => text.Text == "печатает…" && text.IsEffectivelyVisible)); // стриминг закрыт следующим элементом
-            Assert.NotNull(window.VisibleText("Размышление · 8 с")); // свёрнуто: только заголовок
+            Assert.Empty(window.All<TextBlock>(text => text.Text == "Размышление · 8 с" && text.IsEffectivelyVisible)); // Normal — размышления скрыты
+            Assert.NotNull(window.VisibleText("Normal")); // чип «Normal ▾» в шапке
+            session.Mode.SelectedValue = "Thinking"; // выбрали режим в чипе
+            window.UpdateLayout();
+            var thinking = window.VisibleText("Размышление · 8 с"); // показано свёрнутым: только заголовок
+            Assert.NotNull(thinking);
             Assert.Empty(window.All<TextBlock>(text => text.Text == "Сначала посмотрю тесты" && text.IsEffectivelyVisible));
             Assert.NotNull(window.VisibleText("2 шага · 300 мс · 1 файл +2 −1")); // группа шагов: сводка
             var group = window.Find<ToolGroupView>()!;

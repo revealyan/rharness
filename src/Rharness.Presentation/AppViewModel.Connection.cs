@@ -6,7 +6,8 @@ namespace Rharness.Presentation;
 
 /// <summary>
 /// Соединение с супервизором: фабрика → <see cref="Shell"/>/<see cref="Settings"/> (наполняются до того, как UI их
-/// увидит) → «готово» (AppViewModel.Readiness) → Connected. События канала приходят в потоке чтения — всё
+/// увидит; аккаунты обнаруживаются сами — первый запуск из коробки) → «готово» (AppViewModel.Readiness) → Connected.
+/// События канала приходят в потоке чтения — всё
 /// перебрасывается в UI через <see cref="IUiDispatcher"/>: событие сессии — в её строку сайдбара и активную сессию;
 /// <c>loginFinished</c> — во вкладку Аккаунты; <c>approval/request</c> — в открытую сессию.
 /// </summary>
@@ -35,6 +36,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
             var settings = new SettingsViewModel(client, _dispatcher);
             await shell.RefreshAsync().ConfigureAwait(false);
             await settings.RefreshAsync().ConfigureAwait(false);
+            await settings.Accounts.DetectAsync().ConfigureAwait(false); // из коробки: аккаунты ищем сами, не ждём кнопки «Обнаружить»
             var readiness = await ReadinessAsync(client).ConfigureAwait(false);
             _client = client;
             _dispatcher.Post(() => Attach(shell, settings, readiness));

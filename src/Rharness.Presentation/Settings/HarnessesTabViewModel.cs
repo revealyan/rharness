@@ -14,7 +14,7 @@ public sealed class HarnessesTabViewModel : SettingsTabViewModel
     private readonly SupervisorClient _client;
     private readonly IUiDispatcher _dispatcher;
 
-    public HarnessesTabViewModel(SupervisorClient client, IUiDispatcher dispatcher) : base("Харнесы")
+    public HarnessesTabViewModel(SupervisorClient client, IUiDispatcher dispatcher) : base("Харнесы", dispatcher)
     {
         _client = client;
         _dispatcher = dispatcher;
@@ -24,8 +24,7 @@ public sealed class HarnessesTabViewModel : SettingsTabViewModel
 
     public override async Task RefreshAsync()
     {
-        Busy(true);
-        Error = null;
+        Begin();
         try
         {
             var catalog = await _client.Harnesses.CatalogAsync().ConfigureAwait(false);

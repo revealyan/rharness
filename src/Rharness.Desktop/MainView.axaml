@@ -1,16 +1,25 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
              xmlns:views="using:Rharness.Desktop.Views"
              x:Class="Rharness.Desktop.MainView">
   <UserControl.Resources>
     <views:FirstRunBannerVisible x:Key="FirstRunBannerVisible" />
+    <views:PageOpacity x:Key="PageOpacity" />
   </UserControl.Resources>
 
-  <!-- Хост экранов (задача 11): главная ⇄ настройки по AppViewModel.Page; баннер первого запуска — поверх главной,
-       пока ShowFirstRunBanner (видимость — по IsOnHome/IsConnected/IsConfigured/BannerDismissed, см. FirstRunBannerVisible);
-       не подключены — экран соединения с причиной и «Повторить». DataContext — AppViewModel. -->
+  <!-- Хост экранов (задача 11): главная ⇄ настройки по AppViewModel.Page с fade 180 мс (Opacity привязан к IsOnHome/IsOnSettings,
+       переход — DoubleTransition); баннер первого запуска — поверх главной, пока ShowFirstRunBanner (видимость — по
+       IsOnHome/IsConnected/IsConfigured/BannerDismissed, см. FirstRunBannerVisible); не подключены — экран соединения:
+       «Подключение…» с бегущей полосой, ошибка — карточка с «Повторить». DataContext — AppViewModel. -->
   <Panel>
-    <views:HomeView IsVisible="{Binding IsOnHome}" />
+    <views:HomeView IsVisible="{Binding IsOnHome}" Opacity="{Binding IsOnHome, Converter={StaticResource PageOpacity}}">
+      <views:HomeView.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        </Transitions>
+      </views:HomeView.Transitions>
+    </views:HomeView>
     <views:FirstRunView>
       <views:FirstRunView.IsVisible>
         <MultiBinding Converter="{StaticResource FirstRunBannerVisible}">
@@ -21,18 +30,32 @@
         </MultiBinding>
       </views:FirstRunView.IsVisible>
     </views:FirstRunView>
-    <views:SettingsView IsVisible="{Binding IsOnSettings}" />
+    <views:SettingsView IsVisible="{Binding IsOnSettings}" Opacity="{Binding IsOnSettings, Converter={StaticResource PageOpacity}}">
+      <views:SettingsView.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        </Transitions>
+      </views:SettingsView.Transitions>
+    </views:SettingsView>
 
-    <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding !IsConnected}">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="560">
-        <TextBlock Classes="title" TextAlignment="Center" TextWrapping="Wrap" Text="Подключение к супервизору…"
-                   IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-        <TextBlock Classes="body danger" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ConnectionError}" />
-        <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
-                   Text="rharness-supervisor.exe ищется рядом с оболочкой (настройка, переменные окружения, папка оболочки); канал — stdio, JSON-RPC." />
-        <Button Classes="accent" HorizontalAlignment="Center" Margin="0,8,0,0" Content="Повторить"
-                Command="{Binding ReconnectCommand}"
-                IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <!-- Экран соединения -->
+    <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding !IsConnected}" Padding="48">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="560">
+        <StackPanel Spacing="12" IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+          <TextBlock Classes="title" TextAlignment="Center" Text="Подключение к супервизору…" />
+          <ctl:ProgressLine IsIndeterminate="True" MaxWidth="320" />
+          <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
+                     Text="rharness-supervisor.exe ищется рядом с оболочкой (настройка, переменные окружения, папка оболочки); канал — stdio, JSON-RPC." />
+        </StackPanel>
+        <Border Classes="card" IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="subtitle" FontWeight="SemiBold" Foreground="{DynamicResource StekloRedSoftBrush}" Text="Не получилось подключиться" />
+            <TextBlock Classes="body" Text="{Binding ConnectionError}" TextWrapping="Wrap" />
+            <TextBlock Classes="caption dim" TextWrapping="Wrap"
+                       Text="rharness-supervisor.exe ищется рядом с оболочкой (настройка, переменные окружения, папка оболочки); канал — stdio, JSON-RPC." />
+            <Button Classes="accent" Content="Повторить" Command="{Binding ReconnectCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
       </StackPanel>
     </Border>
   </Panel>

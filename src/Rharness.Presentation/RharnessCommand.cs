@@ -9,19 +9,25 @@ namespace Rharness.Presentation;
 /// без ожидания; пока команда выполняется, <see cref="CanExecute"/> false (защита от двойного клика).
 /// Исключение не рвёт приложение: попадает в <see cref="LastError"/> и <see cref="Failed"/>,
 /// <see cref="ExecuteAsync"/> его не пробрасывает — ожидаемые ошибки view-model показывает текстом сам.
+/// Потоки: старт команды — в потоке вызывающего (UI, кнопка гаснет сразу); работа чаще всего ждёт канал и
+/// заканчивается в пуле, поэтому завершение (сброс <see cref="IsRunning"/> и <see cref="CanExecuteChanged"/>)
+/// уходит через <see cref="IUiDispatcher.Post"/> — UI принимает изменения только в своём потоке.
 /// </summary>
 public sealed class RharnessCommand : ICommand
 {
     private readonly Func<Task> _execute;
     private readonly Func<bool>? _canExecute;
+    private readonly IUiDispatcher _dispatcher;
     private bool _isRunning;
 
     /// <param name="execute">Асинхронная работа команды.</param>
     /// <param name="canExecute">Условие доступности; null — всегда true (кроме времени выполнения).</param>
-    public RharnessCommand(Func<Task> execute, Func<bool>? canExecute = null)
+    /// <param name="dispatcher">Куда постить завершение; null — синхронно, в потоке завершения (тесты без окна).</param>
+    public RharnessCommand(Func<Task> execute, Func<bool>? canExecute = null, IUiDispatcher? dispatcher = null)
     {
         _execute = execute;
         _canExecute = canExecute;
+        _dispatcher = dispatcher ?? SynchronousDispatcher.Instance;
     }
 
     public event EventHandler? CanExecuteChanged;
@@ -32,7 +38,7 @@ public sealed class RharnessCommand : ICommand
     /// <summary>Последнее исключение (null — прошлый запуск прошёл чисто).</summary>
     public Exception? LastError { get; private set; }
 
-    /// <summary>Команда выполняется сейчас.</summary>
+    /// <summary>Команда выполняется сейчас (до тех пор, пока UI-поток не обработает завершение).</summary>
     public bool IsRunning => _isRunning;
 
     /// <summary>Можно ли выполнить: не занято и условие (если есть) истинно.</summary>
@@ -66,8 +72,11 @@ public sealed class RharnessCommand : ICommand
         }
         finally
         {
-            _isRunning = false;
-            RaiseCanExecuteChanged();
+            _dispatcher.Post(() =>
+            {
+                _isRunning = false;
+                RaiseCanExecuteChanged();
+            });
         }
     }
 

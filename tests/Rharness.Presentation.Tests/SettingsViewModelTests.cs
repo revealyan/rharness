@@ -68,7 +68,8 @@ public partial class SettingsViewModelTests
         });
         await using var app = await PresentationTest.ConnectAsync(supervisor);
         var tab = app.Settings!.Accounts;
-        Assert.Equal(0, supervisor.Count(Methods.AccountsDetect));
+        var detected = supervisor.Count(Methods.AccountsDetect); // один — при подключении, из коробки
+        Assert.Equal(1, detected);
 
         var loggingIn = tab.LoginCommand.ExecuteAsync();
         await PresentationTest.BarrierAsync(app.Client!);
@@ -81,14 +82,14 @@ public partial class SettingsViewModelTests
         await loggingIn.WaitAsync(PresentationTest.Timeout, PresentationTest.Ct);
         Assert.Equal("Окно входа закрыто без входа", tab.LoginStatusText);
         Assert.False(tab.IsLoggingIn);
-        Assert.Equal(0, supervisor.Count(Methods.AccountsDetect)); // без входа ничего не ищем
+        Assert.Equal(detected, supervisor.Count(Methods.AccountsDetect)); // без входа ничего не ищем
 
         loggingIn = tab.LoginCommand.ExecuteAsync();
         await PresentationTest.BarrierAsync(app.Client!);
         supervisor.Notify(Methods.AccountsLoginFinished, """{"loginId":"l_2","harness":"claude","outcome":"loggedIn","accountId":"claude:oauth"}""");
         await loggingIn.WaitAsync(PresentationTest.Timeout, PresentationTest.Ct);
         Assert.Equal("Вход выполнен", tab.LoginStatusText);
-        Assert.Equal(1, supervisor.Count(Methods.AccountsDetect)); // feature 1.4: ловим «готово», detect снова
+        Assert.Equal(detected + 1, supervisor.Count(Methods.AccountsDetect)); // feature 1.4: ловим «готово», detect снова
         Assert.Equal(2, tab.Accounts.Count);
     }
 

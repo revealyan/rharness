@@ -14,13 +14,13 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
     private readonly IUiDispatcher _dispatcher;
     private string _statusText = string.Empty;
 
-    public AccountsTabViewModel(SupervisorClient client, IUiDispatcher dispatcher) : base("Аккаунты")
+    public AccountsTabViewModel(SupervisorClient client, IUiDispatcher dispatcher) : base("Аккаунты", dispatcher)
     {
         _client = client;
         _dispatcher = dispatcher;
-        DetectCommand = new RharnessCommand(DetectAsync);
-        ValidateAllCommand = new RharnessCommand(ValidateAllAsync);
-        LoginCommand = new RharnessCommand(LoginAsync, () => !IsLoggingIn);
+        DetectCommand = new RharnessCommand(DetectAsync, dispatcher: dispatcher);
+        ValidateAllCommand = new RharnessCommand(ValidateAllAsync, dispatcher: dispatcher);
+        LoginCommand = new RharnessCommand(LoginAsync, () => !IsLoggingIn, dispatcher);
     }
 
     public ObservableCollection<AccountItemViewModel> Accounts { get; } = [];

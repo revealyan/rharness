@@ -97,6 +97,15 @@ public sealed partial class ShellViewModel
         _ = session;
     }
 
+    /// <summary>Первое сообщение сессии из списка — имя строки сайдбара (у черновика строку создаст IdentityChanged).</summary>
+    private void OnTitleChanged(SessionViewModel session)
+    {
+        if (session.SessionId is { } id && session.Title is { } title)
+        {
+            ItemFor(id).Title = title;
+        }
+    }
+
     private void OnSessionDiscarded(SessionViewModel session)
     {
         Sessions.Remove(session);

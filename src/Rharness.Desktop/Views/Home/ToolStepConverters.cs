@@ -40,28 +40,6 @@ public sealed class ToolStepKind : IMultiValueConverter
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Текст шага без повтора имени инструмента: Summary = «Bash: dotnet test» / «Read C:\x» → «dotnet test» / «C:\x». Порядок: Summary, Name.</summary>
-public sealed class ToolStepText : IMultiValueConverter
-{
-    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
-    {
-        var summary = values.Count > 0 && values[0] is string text ? text : string.Empty;
-        var name = values.Count > 1 && values[1] is string tool ? tool : string.Empty;
-        if (name.Length > 0 && summary.StartsWith(name, StringComparison.Ordinal))
-        {
-            var rest = summary[name.Length..].TrimStart(':', ' ');
-            if (rest.Length > 0)
-            {
-                return rest;
-            }
-        }
-
-        return summary;
-    }
-
-    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
 /// <summary>Строка состояния шага: ошибка — мягкий красный, иначе — тусклый (время и «готово»).</summary>
 public sealed class StepStatusBrush : IValueConverter
 {

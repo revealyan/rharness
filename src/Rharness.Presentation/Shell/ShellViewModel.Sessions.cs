@@ -78,8 +78,7 @@ public sealed partial class ShellViewModel
         if (!_opened.TryGetValue(item.SessionId, out var session))
         {
             session = new SessionViewModel(_client, _dispatcher);
-            session.Attach(item.SessionId, item.Harness, item.AccountId, item.ProjectPath, item.Model);
-            session.Title = item.Title;
+            session.Attach(item.SessionId, item.Harness, item.AccountId, item.ProjectPath, item.Model, item.CreatedAt);
             Wire(session);
             _opened[item.SessionId] = session;
             Sessions.Add(session);

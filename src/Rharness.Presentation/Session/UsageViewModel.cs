@@ -57,6 +57,11 @@ public sealed class UsageViewModel : ViewModelBase
     /// <summary>«62%» — для контекст-метра в композере.</summary>
     public string ContextText => Formatting.Percent(ContextFraction);
 
+    /// <summary>Поповер контекста (кадр H): «82 400 / 200 000 токенов»; нет окна или расхода — «—».</summary>
+    public string ContextTokensText => ContextUsedTokens is { } used && ContextWindowTokens is { } window
+        ? $"{Formatting.Tokens(used)} / {Formatting.Tokens(window)} токенов"
+        : "—";
+
     public string InputText => InputTokens is { } input ? Formatting.Tokens(input) : "—";
 
     public string OutputText => OutputTokens is { } output ? Formatting.Tokens(output) : "—";
@@ -72,12 +77,12 @@ public sealed class UsageViewModel : ViewModelBase
         CacheWriteTokens = usage.CacheWriteTokens;
         ContextUsedTokens = usage.ContextUsedTokens;
         ContextWindowTokens = usage.ContextWindowTokens;
-        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(InputText), nameof(OutputText), nameof(HasUsage));
+        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(HasUsage));
     }
 
     public void Reset()
     {
         InputTokens = OutputTokens = CacheReadTokens = CacheWriteTokens = ContextUsedTokens = ContextWindowTokens = null;
-        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(InputText), nameof(OutputText), nameof(HasUsage));
+        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(HasUsage));
     }
 }

@@ -32,7 +32,8 @@ public sealed class FakeSupervisor : IAsyncDisposable
     public const string Tools =
         """{"tools":[{"name":"git","found":true,"version":"2.53","path":"C:\\git\\git.exe","purpose":"для диффов и worktree"},{"name":"uv","found":false,"purpose":"python","installHint":"winget install uv"}]}""";
 
-    private const string Handshake =
+    /// <summary>Ответ initialize — как у настоящего супервизора; тест, удерживающий handshake, отвечает им сам.</summary>
+    public const string Handshake =
         """{"protocolVersion":"1","supervisorVersion":"0.1.0","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive"]}""";
 
     private readonly Dictionary<string, Func<RpcMessage, RpcMessage?>> _handlers = new(StringComparer.Ordinal);
@@ -45,6 +46,7 @@ public sealed class FakeSupervisor : IAsyncDisposable
         On(Methods.Initialize, request => RpcMessage.Success(request.Id!.Value, Element(Handshake)));
         On("ping", request => RpcMessage.Success(request.Id!.Value, RpcMessage.EmptyObject));
         On(Methods.AccountsList, """{"accounts":[]}""");
+        On(Methods.AccountsDetect, """{"accounts":[]}"""); // оболочка ищет аккаунты сама при подключении
         On(Methods.HarnessesStatus, """{"harnesses":[]}""");
         On(Methods.HarnessesCatalog, ClaudeCatalog);
         On(Methods.SessionList, """{"sessions":[]}""");

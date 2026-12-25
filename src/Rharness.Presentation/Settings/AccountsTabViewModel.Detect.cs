@@ -8,8 +8,7 @@ public sealed partial class AccountsTabViewModel
     /// <summary>При открытии — что супервизор знает сейчас (<c>accounts/list</c>, кэш); «Обнаружить» — отдельная кнопка.</summary>
     public override async Task RefreshAsync()
     {
-        Busy(true);
-        Error = null;
+        Begin();
         try
         {
             var status = await _client.Harnesses.StatusAsync().ConfigureAwait(false);
@@ -31,8 +30,7 @@ public sealed partial class AccountsTabViewModel
     /// <summary>Обнаружить на этом компьютере (feature 1.2): родные конфиги и env — сейчас.</summary>
     public async Task DetectAsync()
     {
-        Busy(true);
-        Error = null;
+        Begin();
         try
         {
             var catalog = await _client.Harnesses.CatalogAsync().ConfigureAwait(false);

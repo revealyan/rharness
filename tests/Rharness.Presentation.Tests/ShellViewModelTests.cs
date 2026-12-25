@@ -7,7 +7,7 @@ namespace Rharness.Presentation.Tests;
 /// Главная: сайдбар «проект › сессии» (features 4.1, 4.4, 4.8, 4.10) — группы по папке проекта, последние сверху,
 /// счётчики все/ждут, live-статусы из событий, закрытая уходит; новая сессия — черновик; открытие строки — одна сессия на id.
 /// </summary>
-public class ShellViewModelTests
+public partial class ShellViewModelTests
 {
     private const string List =
         """{"sessions":[{"sessionId":"s_1","harness":"claude","accountId":"claude:oauth","projectPath":"C:\\work\\app","model":"sonnet","state":"idle","waitingForApproval":false,"createdAt":"2026-12-21T13:00:00.000Z","lastEventAt":"2026-12-21T14:00:00.000Z"},{"sessionId":"s_2","harness":"claude","accountId":"claude:oauth","projectPath":"C:\\work\\app","state":"waiting","waitingForApproval":true,"createdAt":"2026-12-21T13:30:00.000Z","lastEventAt":"2026-12-21T14:05:00.000Z"},{"sessionId":"s_3","harness":"claude","accountId":"claude:oauth","projectPath":"C:\\work\\site","state":"running","waitingForApproval":false,"createdAt":"2026-12-21T12:00:00.000Z","lastEventAt":"2026-12-21T14:10:00.000Z"}]}""";

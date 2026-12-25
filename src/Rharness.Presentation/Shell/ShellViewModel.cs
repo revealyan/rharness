@@ -18,6 +18,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     private readonly Dictionary<string, SessionViewModel> _opened = new(StringComparer.Ordinal);
     private readonly Dictionary<SessionViewModel, SessionListItemViewModel> _owned = new();
     private SessionViewModel? _activeSession;
+    private SessionListItemViewModel? _selectedSession;
     private string? _error;
     private bool _isLoading;
     private IReadOnlyList<string> _installedHarnesses = [];
@@ -31,9 +32,10 @@ public sealed partial class ShellViewModel : ViewModelBase
         {
             NewSession();
             return Task.CompletedTask;
-        });
-        RefreshCommand = new RharnessCommand(RefreshAsync);
-        CloseActiveCommand = new RharnessCommand(() => ActiveSession?.CloseCommand.ExecuteAsync() ?? Task.CompletedTask, () => ActiveSession is not null);
+        }, dispatcher: dispatcher);
+        RefreshCommand = new RharnessCommand(RefreshAsync, dispatcher: dispatcher);
+        CloseActiveCommand = new RharnessCommand(() => ActiveSession?.CloseCommand.ExecuteAsync() ?? Task.CompletedTask, () => ActiveSession is not null, dispatcher);
+        OpenCommand = new ParameterCommand<SessionListItemViewModel>(item => Open(item));
     }
 
     public ObservableCollection<ProjectGroupViewModel> Projects { get; } = [];
@@ -41,6 +43,9 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// <summary>Открытые сессии и черновики — вкладки/переключатели над транскриптом.</summary>
     public ObservableCollection<SessionViewModel> Sessions { get; } = [];
 
+    /// <summary>
+    /// Активная сессия; строка сайдбара для неё — <see cref="SelectedSession"/> (у черновика строки нет).
+    /// </summary>
     public SessionViewModel? ActiveSession
     {
         get => _activeSession;
@@ -50,6 +55,30 @@ public sealed partial class ShellViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(HasActiveSession));
                 CloseActiveCommand.RaiseCanExecuteChanged();
+            }
+
+            // строка пересчитывается даже при той же ссылке: черновик получил id (IdentityChanged) — строка появилась
+            var row = value?.SessionId is { } id ? _items.GetValueOrDefault(id) : null;
+            if (!ReferenceEquals(row, _selectedSession))
+            {
+                _selectedSession = row;
+                OnPropertyChanged(nameof(SelectedSession));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Выбранная строка сайдбара — двусторонний выбор: программа открыла сессию — строка подсвечена; человек выбрал
+    /// строку (биндинг SelectedItem или <see cref="OpenCommand"/>) — сессия открывается. null (черновик, ничего) из UI не ставится.
+    /// </summary>
+    public SessionListItemViewModel? SelectedSession
+    {
+        get => _selectedSession;
+        set
+        {
+            if (value is not null && !ReferenceEquals(value, _selectedSession))
+            {
+                Open(value);
             }
         }
     }
@@ -76,6 +105,9 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     public RharnessCommand NewSessionCommand { get; }
 
+    /// <summary>Открыть строку сайдбара (параметр — строка) — для биндинга кнопки строки.</summary>
+    public ParameterCommand<SessionListItemViewModel> OpenCommand { get; }
+
     public RharnessCommand RefreshCommand { get; }
 
     /// <summary>Закрыть активную сессию (черновик — просто убрать).</summary>
@@ -93,5 +125,6 @@ public sealed partial class ShellViewModel : ViewModelBase
         session.IdentityChanged += OnIdentityChanged;
         session.Ended += OnSessionEnded;
         session.Discarded += OnSessionDiscarded;
+        session.TitleChanged += OnTitleChanged;
     }
 }

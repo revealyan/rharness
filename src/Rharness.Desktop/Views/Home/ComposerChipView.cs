@@ -4,8 +4,9 @@ using Rharness.Presentation.Session;
 namespace Rharness.Desktop.Views.Home;
 
 /// <summary>
-/// Чип ряда композера по типу view-model: текстовый (проект, модель) → <see cref="TextChipView"/>, с выбором (харнес, аккаунт,
-/// права…) → <see cref="ChoiceChipView"/>. В XAML нельзя написать DataType для дженерика ChoiceChipViewModel&lt;T&gt;, поэтому выбор — здесь.
+/// Чип ряда композера по типу view-model: текстовый (проект, модель) → <see cref="TextChipView"/>, с выбором
+/// (харнес, аккаунт, права…) → <see cref="ChoiceChipView"/>. Выбор только между текстом и списком: тип значения
+/// (string, PermissionMode) адаптеру не нужен, поэтому в XAML хватает не-дженерик классов.
 /// </summary>
 public sealed class ComposerChipView : ContentControl
 {
@@ -16,8 +17,7 @@ public sealed class ComposerChipView : ContentControl
         DataContextChanged += (_, _) => Content = DataContext switch
         {
             TextChipViewModel => new TextChipView(),
-            ChoiceChipViewModel<Protocol.PermissionMode> => new ChoiceChipView(),
-            ChoiceChipViewModel<string> => new ChoiceChipView(),
+            ChoiceChipViewModel => new ChoiceChipView(),
             _ => null,
         };
     }

@@ -61,9 +61,11 @@ public class SessionStartTests
 
         var session = Assert.Single(setup.Manager.List());
         Assert.Equal(SessionPhase.Running, session.Phase); // промпт ушёл — первый ход идёт
-        Assert.Equal(4242, session.Pid);
         Assert.Equal("glm-sonnet", session.Model);
+        // PID приходит с событием processState, которое насос подаёт асинхронно после ответа session/start, а List() отдаёт
+        // снимок на момент вызова: ждём событие (насос применяет его к сессии до отправки в канал) и перечитываем снимок
         Assert.Equal(new[] { Kinds.ProcessState }, (await setup.WaitForEventsAsync(1, Ct)).Select(e => e.Kind).ToArray());
+        Assert.Equal(4242, Assert.Single(setup.Manager.List()).Pid);
     }
 
     [Fact]

@@ -7,9 +7,9 @@
     <conv:ChipLabel x:Key="ChipLabel" />
   </UserControl.Resources>
 
-  <!-- Чип с выбором (харнес, аккаунт, права, ветка, усилие): адаптер дженерика ChoiceChipViewModel&lt;T&gt; → ctl:ChoiceChip —
-       варианты строками, выбор человека — обратно в view-model (код-бихайнд). В ряду — значение; подпись — пока значения нет
-       и в подсказке. DataContext — ChipViewModel. -->
+  <!-- Чип с выбором (харнес, аккаунт, права, ветка, усилие): адаптер ChoiceChipViewModel (не-дженерик поверхность: Options и
+       SelectedValue строками) → ctl:ChoiceChip; выбор человека — обратно в view-model, изменение в view-model — в контрол
+       (код-бихайнд). В ряду — значение; подпись — пока значения нет и в подсказке. DataContext — ChoiceChipViewModel. -->
   <ctl:ChoiceChip x:Name="Chip" IsEnabled="{Binding IsEnabled}" ToolTip.Tip="{Binding Label}">
     <ctl:ChoiceChip.Label>
       <MultiBinding Converter="{StaticResource ChipLabel}">

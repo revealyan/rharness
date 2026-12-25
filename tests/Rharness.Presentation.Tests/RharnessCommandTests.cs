@@ -60,6 +60,30 @@ public class RharnessCommandTests
         gate.SetResult();
         await PresentationTest.UntilAsync(() => command.CanExecute(null));
     }
+
+    /// <summary>Баг-лист 1: завершение команды приходит из пула — CanExecuteChanged и сброс IsRunning только через IUiDispatcher.</summary>
+    [Fact]
+    public async Task Завершение_CanExecuteChangedТолькоЧерезДиспетчер()
+    {
+        var dispatcher = new QueuedDispatcher();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var command = new RharnessCommand(() => gate.Task, dispatcher: dispatcher);
+        var changes = 0;
+        command.CanExecuteChanged += (_, _) => changes++;
+
+        var running = command.ExecuteAsync();
+        Assert.Equal(1, changes); // старт — сразу, в потоке вызывающего (кнопка гаснет без задержки)
+        gate.SetResult();
+        await running.WaitAsync(PresentationTest.Timeout, PresentationTest.Ct);
+        Assert.Equal(1, changes); // работа закончилась в пуле — UI-поток ещё ничего не знает
+        Assert.True(command.IsRunning);
+        Assert.False(command.CanExecute);
+
+        dispatcher.Drain();
+        Assert.Equal(2, changes);
+        Assert.False(command.IsRunning);
+        Assert.True(command.CanExecute);
+    }
 }
 
 /// <summary>Строки для UI: множественное число, длительности, размеры, проценты, токены.</summary>

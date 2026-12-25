@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using Rharness.Desktop.Controls;
+using Rharness.Presentation.Shell;
 using Rharness.Protocol;
 
 namespace Rharness.Desktop.Views.Home;
@@ -44,34 +45,11 @@ public sealed class ProcessRunningToDot : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>
-/// Текст карточки «Процесс» по живым значениям (тот же формат, что <c>ProcessCardViewModel.StatusText</c>, но тот
-/// пересчитывается только при смене IsRunning — Pid/ExitCode/Reason меняются молча, и привязка к StatusText застревает
-/// на «Работает» без PID). Порядок: IsRunning, Pid, ExitCode, Reason.
-/// </summary>
-public sealed class ProcessStatusText : IMultiValueConverter
-{
-    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
-    {
-        var running = values.Count > 0 && values[0] is bool isRunning ? isRunning : (bool?)null;
-        var reason = values.Count > 3 && values[3] is string text && text.Length > 0 ? text : null;
-        return running switch
-        {
-            true => values.Count > 1 && values[1] is int pid ? $"Работает · PID {pid}" : "Работает",
-            false => "Умер · код " + (values.Count > 2 && values[2] is int code ? code.ToString(CultureInfo.InvariantCulture) : "?")
-                     + (reason is { } why ? $" — {why}" : string.Empty),
-            _ => "—",
-        };
-    }
-
-    public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-/// <summary>Строка сайдбара активна: SessionId строки совпадает с SessionId активной сессии. Порядок: SessionId, активный SessionId.</summary>
+/// <summary>Строка сайдбара активна: это та же строка, что выбрана в главной (Shell.SelectedSession). Порядок: строка, выбранная строка.</summary>
 public sealed class SessionIsActive : IMultiValueConverter
 {
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
-        values.Count > 1 && values[0] is string id && values[1] is string active && string.Equals(id, active, StringComparison.Ordinal);
+        values.Count > 1 && values[0] is SessionListItemViewModel row && ReferenceEquals(row, values[1]);
 
     public object? ConvertBack(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

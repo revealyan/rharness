@@ -7,9 +7,17 @@ namespace Rharness.Presentation.Session;
 /// выбирает файл, view показывает его <c>Diff</c>. Новый ход (<see cref="BeginTurn"/>) начинает список заново;
 /// повторная правка того же файла за ход суммируется (<see cref="FileChangeViewModel.Merge"/>).
 /// </summary>
-public sealed class ChangesCardViewModel() : CardViewModelBase("Изменения")
+public sealed class ChangesCardViewModel : CardViewModelBase
 {
+    public ChangesCardViewModel() : base("Изменения")
+    {
+        OpenCommand = new ParameterCommand<FileChangeViewModel>(Open);
+    }
+
     public ObservableCollection<FileChangeViewModel> Files { get; } = [];
+
+    /// <summary>Клик по строке файла — открыть его дифф (команда для биндинга, параметр — файл).</summary>
+    public ParameterCommand<FileChangeViewModel> OpenCommand { get; }
 
     private FileChangeViewModel? _selectedFile;
 

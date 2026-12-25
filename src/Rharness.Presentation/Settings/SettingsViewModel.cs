@@ -7,12 +7,15 @@ namespace Rharness.Presentation.Settings;
 /// Вкладка настроек (features 1–3): заголовок, занятость, ошибка текстом, <see cref="RefreshAsync"/> при открытии.
 /// <see cref="Changed"/> — что-то изменилось (нашли аккаунт, проверили, установили) — App перепроверяет «готово» (feature 0.3).
 /// </summary>
-public abstract class SettingsTabViewModel(string title) : ViewModelBase
+public abstract class SettingsTabViewModel(string title, IUiDispatcher dispatcher) : ViewModelBase
 {
     private bool _isBusy;
     private string? _error;
 
     public string Title { get; } = title;
+
+    /// <summary>Для команд строк вкладки (аккаунт, харнес): их завершение тоже через UI-поток.</summary>
+    internal IUiDispatcher Dispatcher => dispatcher;
 
     public bool IsBusy
     {
@@ -31,6 +34,13 @@ public abstract class SettingsTabViewModel(string title) : ViewModelBase
     public abstract Task RefreshAsync();
 
     protected void Busy(bool busy) => IsBusy = busy;
+
+    /// <summary>Начало фоновой работы: занятость и сброс ошибки — через диспетчер (Refresh вкладок идёт из пула при подключении).</summary>
+    protected void Begin() => dispatcher.Post(() =>
+    {
+        IsBusy = true;
+        Error = null;
+    });
 
     protected void Fail(Exception error) => Error = ErrorText.Describe(error);
 

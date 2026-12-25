@@ -19,7 +19,7 @@ public sealed partial class HarnessItemViewModel : ViewModelBase
         Title = entry.Title;
         CatalogVersion = entry.Version;
         SizeBytes = entry.SizeBytes;
-        InstallCommand = new RharnessCommand(() => tab.InstallAsync(this), () => CanInstall);
+        InstallCommand = new RharnessCommand(() => tab.InstallAsync(this), () => CanInstall, tab.Dispatcher);
     }
 
     public string Name { get; }

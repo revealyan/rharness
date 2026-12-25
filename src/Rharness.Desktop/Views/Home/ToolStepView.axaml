@@ -5,15 +5,14 @@
              x:Class="Rharness.Desktop.Views.Home.ToolStepView">
   <UserControl.Resources>
     <conv:ToolStepKind x:Key="ToolStepKind" />
-    <conv:ToolStepText x:Key="ToolStepText" />
     <conv:StepStatusBrush x:Key="StepStatusBrush" />
     <conv:LineCountText x:Key="LineCountText" />
     <conv:IsNotZero x:Key="IsNotZero" />
   </UserControl.Resources>
 
   <!-- Строка шага группы (кадр H): «› Поиск …», «› Правка ~/src/…», «› Команда npm test»; справа — ± правки (зелёным/красным),
-       состояние и время; под правкой — блок диффа. Вид шага — по событиям (правка/команда), иначе по имени инструмента.
-       DataContext — ToolStepItem. -->
+       состояние и время; под правкой — блок диффа. Вид шага — по событиям (правка/команда), иначе по имени инструмента;
+       аргументы — ArgumentsText view-model (без имени инструмента). DataContext — ToolStepItem. -->
   <StackPanel Spacing="6" Margin="0,2">
     <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
       <TextBlock Classes="body dim" Text="›" Margin="0,0,6,0" />
@@ -27,14 +26,7 @@
         </TextBlock.Text>
       </TextBlock>
       <TextBlock Grid.Column="2" Classes="body mono" Margin="10,0" TextTrimming="CharacterEllipsis"
-                 ToolTip.Tip="{Binding Summary}">
-        <TextBlock.Text>
-          <MultiBinding Converter="{StaticResource ToolStepText}">
-            <Binding Path="Summary" />
-            <Binding Path="Name" />
-          </MultiBinding>
-        </TextBlock.Text>
-      </TextBlock>
+                 Text="{Binding ArgumentsText}" ToolTip.Tip="{Binding Summary}" />
       <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="8,0,10,0"
                   IsVisible="{Binding FileEdit, Converter={x:Static ObjectConverters.IsNotNull}}">
         <TextBlock Classes="caption success" IsVisible="{Binding FileEdit.AddLines, Converter={StaticResource IsNotZero}}"

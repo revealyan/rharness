@@ -22,6 +22,16 @@ public sealed class ComposerViewModel : ViewModelBase
         Model = new TextChipViewModel("Модель", hint: "Пусто — модель харнеса по умолчанию");
         Effort = new ChoiceChipViewModel<string>("Усилие", isEnabled: false, hint: "В сборке 1 в протоколе нет поля усилия");
         Permission.SetOptions(Modes, PermissionMode.Default);
+        foreach (var chip in Chips)
+        {
+            chip.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(ChipViewModel.ValueText))
+                {
+                    SpecChanged?.Invoke(this);
+                }
+            };
+        }
     }
 
     /// <summary>Режимы прав чипа: значение спеки и заголовок.</summary>
@@ -73,6 +83,9 @@ public sealed class ComposerViewModel : ViewModelBase
     /// <summary>Текст изменился — сессия пересчитывает CanExecute команд.</summary>
     public event Action<ComposerViewModel>? TextChanged;
 
+    /// <summary>Любой чип изменил значение (проект, харнес, аккаунт, права…) — условие черновика другое, команды пересчитываются.</summary>
+    public event Action<ComposerViewModel>? SpecChanged;
+
     /// <summary>Все чипы одним списком — для ряда чипов в view.</summary>
     public IReadOnlyList<ChipViewModel> Chips =>
     [Harness, Account, Project, Branch, Permission, Model, Effort];
@@ -90,7 +103,7 @@ public sealed class ComposerViewModel : ViewModelBase
     public void ApplyStart(SessionStartResult start)
     {
         Model.Value = start.Model;
-        Permission.Selected = Permission.Options.FirstOrDefault(option => option.Value == start.PermissionMode);
+        Permission.Selected = Permission.TypedOptions.FirstOrDefault(option => option.Value == start.PermissionMode);
         Project.Value = start.Cwd;
     }
 

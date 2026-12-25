@@ -1,3 +1,4 @@
+
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -23,7 +24,7 @@ internal sealed class FakeSupervisorFactory(FakeSupervisor supervisor) : ISuperv
 }
 
 /// <summary>Поиск по визуальному дереву, клик мышью, барьер и снимок окна.</summary>
-internal static class Ui
+internal static partial class Ui
 {
     /// <summary>Первый потомок типа (в глубину, включая части шаблонов).</summary>
     public static T? Find<T>(this Visual root, Func<T, bool>? predicate = null) where T : Control
@@ -115,18 +116,4 @@ internal static class Ui
         await Flush();
     }
 
-    /// <summary>Кадр окна в PNG — только когда задан RHARNESS_SNAPSHOT_DIR (разбор глазами, не проверка).</summary>
-    public static void Snapshot(this TopLevel window, string name)
-    {
-        var dir = Environment.GetEnvironmentVariable("RHARNESS_SNAPSHOT_DIR");
-        if (string.IsNullOrEmpty(dir))
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(dir);
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
-        using var frame = window.CaptureRenderedFrame();
-        frame?.Save(Path.Combine(dir, name + ".png"));
-    }
 }

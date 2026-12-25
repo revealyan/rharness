@@ -37,7 +37,7 @@ public sealed class ComposerViewTests : HeadlessTest
                 var chip = ChipOf(composer, label);
                 Assert.Equal(label, chip.Label);
                 Assert.False(chip.IsEnabled);
-                Assert.Equal(0.5, chip.Opacity);
+                Assert.Equal(0.45, chip.Opacity);
             }
 
             // выбор из списка → view-model; изменение в view-model → текст чипа
@@ -46,7 +46,7 @@ public sealed class ComposerViewTests : HeadlessTest
             Assert.Equal("codex", session.Composer.Harness.SelectedValue);
             var permission = Assert.IsType<ChoiceChip>(ChipOf(composer, "Права"));
             permission.SelectedValue = "Plan";
-            Assert.Equal(PermissionMode.Plan, session.Composer.Permission.SelectedValue);
+            Assert.Equal(PermissionMode.Plan, session.Composer.Permission.Selected!.Value); // контрол дал строку — view-model подобрал тип
             session.Composer.Permission.Selected = ComposerViewModel.Modes.First(mode => mode.Value == PermissionMode.BypassPermissions);
             Assert.Equal("без вопросов", permission.DisplayText);
             window.Snapshot("home-composer");
