@@ -10,9 +10,9 @@ namespace Rharness.Supervisor.Tests.Remote;
 /// <summary>
 /// «Телефон» в тестах: настоящий <see cref="ClientWebSocket"/> к серверу remote; кадр — строка. Ответы сопоставляются по id,
 /// уведомления и запросы супервизора (approval/request) — в очередь по порядку. <see cref="Closed"/> завершается, когда сервер
-/// закрыл соединение.
+/// закрыл соединение. Цикл чтения — PhoneClient.Receive.cs.
 /// </summary>
-internal sealed class PhoneClient : IAsyncDisposable
+internal sealed partial class PhoneClient : IAsyncDisposable
 {
     private readonly ClientWebSocket _socket = new();
     private readonly Channel<RpcMessage> _push = Channel.CreateUnbounded<RpcMessage>();
@@ -63,20 +63,6 @@ internal sealed class PhoneClient : IAsyncDisposable
         return result;
     }
 
-    private TaskCompletionSource<RpcMessage> Pending(long id)
-    {
-        lock (_gate)
-        {
-            if (!_calls.TryGetValue(id, out var pending))
-            {
-                pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                _calls[id] = pending;
-            }
-
-            return pending;
-        }
-    }
-
     /// <summary>Следующее, что прислал сервер без спроса: уведомление или запрос (approval/request).</summary>
     public async Task<RpcMessage> NextPushAsync(CancellationToken ct)
     {
@@ -119,55 +105,6 @@ internal sealed class PhoneClient : IAsyncDisposable
             {
                 return message;
             }
-        }
-    }
-
-    private async Task ReceiveLoopAsync(CancellationToken ct)
-    {
-        var buffer = new byte[64 * 1024];
-        using var message = new MemoryStream();
-        try
-        {
-            while (_socket.State == WebSocketState.Open)
-            {
-                message.SetLength(0);
-                WebSocketReceiveResult result;
-                do
-                {
-                    result = await _socket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
-                    message.Write(buffer, 0, result.Count);
-                }
-                while (!result.EndOfMessage);
-                if (result.MessageType == WebSocketMessageType.Close)
-                {
-                    CloseStatus = result.CloseStatus; // как браузер: на Close отвечаем Close — сервер завершает handshake
-                    _ = _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
-                    break;
-                }
-
-                var incoming = RpcFraming.Decode(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length));
-                if (incoming is null)
-                {
-                    continue;
-                }
-
-                if (incoming.Id is { } id && incoming.Method is null)
-                {
-                    Pending(id).TrySetResult(incoming);
-                }
-                else
-                {
-                    _push.Writer.TryWrite(incoming);
-                }
-            }
-        }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException)
-        {
-            // сервер закрыл или тест останавливается
-        }
-        finally
-        {
-            _closed.TrySetResult();
         }
     }
 
