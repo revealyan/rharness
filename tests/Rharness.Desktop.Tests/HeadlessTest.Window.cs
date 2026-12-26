@@ -8,11 +8,12 @@ public abstract partial class HeadlessTest
 {
     /// <summary>
     /// Показанное окно с подключённым к фиктивному супервизору приложением (после пересчёта «готово»); в конце — закрывается.
-    /// <paramref name="updater"/> — фиктивный обновлятор для карточки и вкладки «О программе» (иначе — «не установлено»).
+    /// <paramref name="updater"/> — фиктивный обновлятор для карточки и вкладки «О программе» (иначе — «не установлено»);
+    /// <paramref name="settings"/> — настройки клиента (в памяти), например флаг «обновлено до» для тоста после рестарта.
     /// </summary>
-    protected Task WindowAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body, IUpdater? updater = null) => OnUiAsync(async () =>
+    protected Task WindowAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body, IUpdater? updater = null, IClientSettingsStore? settings = null) => OnUiAsync(async () =>
     {
-        var (app, window) = await ConnectAsync(supervisor, updater);
+        var (app, window) = await ConnectAsync(supervisor, updater, settings);
         try
         {
             await body(app, window);
@@ -26,16 +27,16 @@ public abstract partial class HeadlessTest
     });
 
     /// <summary>То же, сразу на странице настроек (как по кнопке баннера).</summary>
-    protected Task SettingsAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body, IUpdater? updater = null) =>
+    protected Task SettingsAsync(FakeSupervisor supervisor, Func<AppViewModel, MainWindow, Task> body, IUpdater? updater = null, IClientSettingsStore? settings = null) =>
         WindowAsync(supervisor, async (app, window) =>
         {
             await app.OpenSettings();
             await body(app, window);
-        }, updater);
+        }, updater, settings);
 
-    private static async Task<(AppViewModel App, MainWindow Window)> ConnectAsync(FakeSupervisor supervisor, IUpdater? updater)
+    private static async Task<(AppViewModel App, MainWindow Window)> ConnectAsync(FakeSupervisor supervisor, IUpdater? updater, IClientSettingsStore? settings)
     {
-        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher(), updater);
+        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher(), updater, settings: settings);
         var window = new MainWindow(app);
         window.Show();
         await app.ConnectAsync();

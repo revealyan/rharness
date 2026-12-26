@@ -1,29 +1,30 @@
-using System.ComponentModel;
 using Rharness.Presentation.Updates;
-using Rharness.Protocol;
 
 namespace Rharness.Presentation.Tests;
 
 /// <summary>
-/// Обновление (features 11.2, 11.3): «Обновить» качает с прогрессом и перезапускает; при живых сессиях — предупреждение
-/// «живые сессии умрут», «Продолжить»/«Позже»; ошибка загрузки текстом, можно повторить.
+/// «Обновить» (features 5.5): проверка нашла версию и сразу скачала (прогресс в view-model) → карточка «Пришла обнова X»;
+/// «Обновить» без живых сессий освобождает супервизора и перезапускает, с живыми — сначала вопрос с числом («Обновить»/«Отмена»);
+/// порядок: сначала супервизор вниз, потом Velopack. Сбой загрузки — .Download.
 /// </summary>
 public partial class UpdateViewModelTests
 {
-    /// <summary>Приложение с доступной версией 0.1.1 после проверки; загрузка сообщает 10/50/100 %.</summary>
-    private static async Task<(FakeUpdater Updater, UpdateViewModel Vm)> AvailableAsync(bool liveSessions = false)
+    /// <summary>Приложение после проверки: 0.1.1 найдена и скачана (10/50/100 %), карточка на месте.</summary>
+    private static async Task<(FakeUpdater Updater, UpdateViewModel Vm, MemoryClientSettingsStore Settings)> ReadyAsync(int liveSessions = 0)
     {
-        var updater = new FakeUpdater { Next = new AvailableUpdate("0.1.1"), ProgressReports = [10, 50, 100] };
-        var vm = Vm(updater, liveSessions: liveSessions);
+        var updater = new FakeUpdater { Next = new AvailableUpdate("0.1.1", "- фикс"), ProgressReports = [10, 50, 100] };
+        var settings = new MemoryClientSettingsStore();
+        var vm = Vm(updater, liveSessions: liveSessions, settings: settings);
         await vm.CheckCommand.ExecuteAsync();
-        Assert.Equal(UpdateState.Available, vm.State);
-        return (updater, vm);
+        Assert.Equal(UpdateState.ReadyToRestart, vm.State);
+        return (updater, vm, settings);
     }
 
     [Fact]
-    public async Task Обновить_СкачиваетСПрогрессом_ИПерезапускаетБезЖивыхСессий()
+    public async Task Фон_Найдено_СразаСкачиваетСПрогрессом_Готово_КарточкаОбнова()
     {
-        var (updater, vm) = await AvailableAsync();
+        var updater = new FakeUpdater { Next = new AvailableUpdate("0.1.1"), ProgressReports = [10, 50, 100] };
+        var vm = Vm(updater);
         var progress = new List<int>();
         var states = new List<UpdateState>();
         vm.PropertyChanged += (_, e) =>
@@ -38,31 +39,58 @@ public partial class UpdateViewModelTests
                 states.Add(vm.State);
             }
         };
-        var restarting = 0;
-        vm.Restarting += () => restarting++;
 
-        await vm.UpdateCommand.ExecuteAsync();
+        await vm.CheckCommand.ExecuteAsync();
 
         Assert.Equal([10, 50, 100], progress);
-        Assert.Equal([UpdateState.Downloading, UpdateState.ReadyToRestart], states);
-        Assert.Equal((1, 1, 1), (updater.Downloads, updater.Restarts, restarting));
+        Assert.Equal([UpdateState.Checking, UpdateState.Available, UpdateState.Downloading, UpdateState.ReadyToRestart], states);
+        Assert.Equal((1, 1), (updater.Checks, updater.Downloads));
         Assert.Equal("0.1.1", updater.Downloaded!.Version);
-        Assert.Equal(UpdateState.ReadyToRestart, vm.State); // в реальном запуске процесс уже завершён (Velopack)
+        Assert.True(vm.IsAvailable);
+        Assert.Equal("Пришла обнова 0.1.1", vm.CardText);
+        Assert.Equal("Версия 0.1.1 скачана — готово к перезапуску.", vm.StatusText);
+        Assert.Equal("Обновить", vm.ActionText);
+        Assert.True(vm.UpdateCommand.CanExecute);
+        Assert.True(vm.RemindLaterCommand.CanExecute);
+        Assert.True(vm.SkipVersionCommand.CanExecute);
+        Assert.Equal("Пришла обнова 0.1.1", vm.ToastText);
     }
 
     [Fact]
-    public async Task Обновить_ЖивыеСессии_Предупреждение_ПродолжитьПерезапускает()
+    public async Task Обновить_БезЖивыхСессий_СтавитФлаг_ОсвобождаетСупервизора_Перезапускает()
     {
-        var (updater, vm) = await AvailableAsync(liveSessions: true);
+        var (updater, vm, settings) = await ReadyAsync();
+        var order = new List<string>();
+        vm.Restarting += () => order.Add("supervisor");
+        updater.Exited += () => order.Add("apply");
+
+        await vm.UpdateCommand.ExecuteAsync();
+
+        Assert.Equal(["supervisor", "apply"], order); // сначала супервизор вниз, потом Velopack
+        Assert.Equal(1, updater.Restarts);
+        Assert.Equal("0.1.1", settings.Settings.UpdatedToVersion); // после рестарта — тост «Обновлено до 0.1.1»
+        Assert.False(vm.ConfirmBeforeRestart);
+        Assert.Null(vm.ToastText);
+    }
+
+    [Fact]
+    public async Task Обновить_ЖивыеСессии_ВопросСЧислом_ОбновитьПерезапускает()
+    {
+        var (updater, vm, _) = await ReadyAsync(liveSessions: 2);
+        Assert.Equal("Пришла обнова 0.1.1", vm.ToastText); // тост висит — вопрос его закрывает
 
         await vm.UpdateCommand.ExecuteAsync();
 
         Assert.Equal(UpdateState.ReadyToRestart, vm.State);
         Assert.True(vm.ConfirmBeforeRestart);
+        Assert.Equal(2, vm.LiveSessionsAtConfirm);
+        Assert.Equal("Живых сессий: 2 — при обновлении они будут закрыты. Обновить?", vm.ConfirmText);
+        Assert.Equal(vm.ConfirmText, vm.CardText);
         Assert.True(vm.ConfirmCommand.CanExecute);
         Assert.True(vm.CancelRestartCommand.CanExecute);
         Assert.False(vm.UpdateCommand.CanExecute); // пока не решили — «Обновить» не жмётся
-        Assert.True(vm.IsAvailable);
+        Assert.False(vm.RemindLaterCommand.CanExecute);
+        Assert.Null(vm.ToastText);
         Assert.Equal(0, updater.Restarts);
 
         await vm.ConfirmCommand.ExecuteAsync();
@@ -72,11 +100,11 @@ public partial class UpdateViewModelTests
     }
 
     [Fact]
-    public async Task Предупреждение_Позже_ГотовоКПерезапуску_ОбновитьСноваСпрашивает_БезСессийУжеНет()
+    public async Task Вопрос_Отмена_ГотовоКПерезапуску_СновоСпрашивает_БезСессийУжеНет()
     {
-        var live = true;
+        var live = 1;
         var updater = new FakeUpdater { Next = new AvailableUpdate("0.1.1") };
-        var vm = new UpdateViewModel(updater, SynchronousDispatcher.Instance, () => live, new MemoryUpdateCheckStamp());
+        var vm = new UpdateViewModel(updater, SynchronousDispatcher.Instance, () => live, new MemoryUpdateCheckStamp(), new MemoryClientSettingsStore());
         await vm.CheckCommand.ExecuteAsync();
 
         await vm.UpdateCommand.ExecuteAsync();
@@ -84,11 +112,11 @@ public partial class UpdateViewModelTests
         await vm.CancelRestartCommand.ExecuteAsync();
         Assert.False(vm.ConfirmBeforeRestart);
         Assert.Equal((UpdateState.ReadyToRestart, 0), (vm.State, updater.Restarts));
-        Assert.Equal("Обновить и перезапустить", vm.ActionText);
+        Assert.Equal("Обновить", vm.ActionText);
 
         await vm.UpdateCommand.ExecuteAsync(); // сессии всё ещё живы — снова спрашиваем
         Assert.True(vm.ConfirmBeforeRestart);
-        live = false;
+        live = 0;
         await vm.CancelRestartCommand.ExecuteAsync();
         await vm.UpdateCommand.ExecuteAsync(); // сессий нет — без вопроса
         Assert.False(vm.ConfirmBeforeRestart);
@@ -96,55 +124,4 @@ public partial class UpdateViewModelTests
         Assert.Equal(1, updater.Downloads); // повторно не качали
     }
 
-    [Fact]
-    public async Task ОшибкаЗагрузки_Текстом_МожноПовторить()
-    {
-        var (updater, vm) = await AvailableAsync();
-        updater.DownloadError = new IOException("диск переполнен");
-
-        await vm.UpdateCommand.ExecuteAsync();
-
-        Assert.Equal((UpdateState.Failed, "диск переполнен", 0), (vm.State, vm.Error, updater.Restarts));
-        Assert.False(vm.IsAvailable);
-        Assert.True(vm.UpdateCommand.CanExecute); // версия осталась доступной — повторить
-        updater.DownloadError = null;
-        await vm.UpdateCommand.ExecuteAsync();
-        Assert.Equal(1, updater.Restarts);
-        Assert.Equal(2, updater.Downloads);
-    }
-
-    [Fact]
-    public async Task Приложение_ЖивыеСессии_ИзСпискаСупервизора()
-    {
-        const string list =
-            """{"sessions":[{"sessionId":"s_1","harness":"claude","accountId":"a","projectPath":"C:\\work\\app","state":"idle","waitingForApproval":false,"createdAt":"2026-12-21T13:00:00.000Z","lastEventAt":"2026-12-21T14:00:00.000Z"}]}""";
-        var updater = new FakeUpdater { Next = new AvailableUpdate("0.1.1") };
-        await using var supervisor = new FakeSupervisor(s => s.On(Methods.SessionList, list));
-        await using var app = new AppViewModel(new FakeSupervisorFactory(supervisor), SynchronousDispatcher.Instance, updater);
-        await app.ConnectAsync(PresentationTest.Ct);
-
-        Assert.Equal(("0.1.0", true), (app.Update.CurrentVersion, app.Update.IsInstalled)); // updater из конструктора
-        Assert.True(app.Shell!.HasLiveSessions); // сессия из session/list
-
-        await app.Update.CheckCommand.ExecuteAsync();
-        await app.Update.UpdateCommand.ExecuteAsync();
-        Assert.True(app.Update.ConfirmBeforeRestart); // живая сессия — предупреждение
-        Assert.Equal(0, updater.Restarts);
-    }
-
-    [Fact]
-    public async Task PropertyChanged_НаВсеВычисляемыеСвойства()
-    {
-        var vm = Vm(new FakeUpdater { Next = new AvailableUpdate("0.1.1") });
-        var changed = new List<string?>();
-        ((INotifyPropertyChanged)vm).PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
-        await vm.CheckCommand.ExecuteAsync();
-
-        Assert.Contains(nameof(vm.State), changed);
-        Assert.Contains(nameof(vm.StatusText), changed);
-        Assert.Contains(nameof(vm.ActionText), changed);
-        Assert.Contains(nameof(vm.IsAvailable), changed);
-        Assert.Contains(nameof(vm.IsBusy), changed);
-    }
 }

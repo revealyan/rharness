@@ -1,6 +1,6 @@
 namespace Rharness.Presentation.Updates;
 
-/// <summary>Чем кончилась проверка/загрузка обновления (features 11.2, 11.3).</summary>
+/// <summary>Чем кончилась проверка/загрузка обновления (features 5.5).</summary>
 public enum UpdateState
 {
     /// <summary>Ещё не проверяли (или не установлено).</summary>
@@ -8,142 +8,113 @@ public enum UpdateState
 
     Checking,
 
-    /// <summary>Новой версии нет.</summary>
+    /// <summary>Новой версии нет (или она пропущена — <see cref="ClientSettings.SkippedVersion"/>).</summary>
     UpToDate,
 
-    /// <summary>Есть версия X — можно качать.</summary>
+    /// <summary>Есть версия X — качаем сразу, состояние транзитное.</summary>
     Available,
 
     Downloading,
 
-    /// <summary>Скачано — «Обновить и перезапустить».</summary>
+    /// <summary>Скачано — карточка «Пришла обнова X — Обновить?».</summary>
     ReadyToRestart,
 
-    /// <summary>Ошибка — текстом в <see cref="UpdateViewModel.Error"/>.</summary>
+    /// <summary>Загрузка сорвалась — карточка «не получилось — повторить», <see cref="UpdateViewModel.Error"/> текстом.</summary>
+    DownloadFailed,
+
+    /// <summary>Проверка сорвалась (сеть и т. п.) — только на вкладке «О программе», карточки нет.</summary>
     Failed,
 }
 
 /// <summary>
-/// Обновление приложения: состояния «не проверено / актуально / доступна версия X / скачивание N % / готово к перезапуску /
-/// ошибка текстом»; <see cref="CheckCommand"/> — проверить, <see cref="UpdateCommand"/> — «Обновить» (скачать) и
-/// «Обновить и перезапустить» (применить); перед применением при живых сессиях — предупреждение
-/// (<see cref="ConfirmBeforeRestart"/>, «Продолжить» — <see cref="ConfirmCommand"/>). Автопроверка при старте —
-/// <see cref="CheckAutoAsync"/>, не чаще раза в день (<see cref="IUpdateCheckStamp"/>). Presentation знает только
-/// <see cref="IUpdater"/>; Velopack — в Desktop. Файлы: состояние (это) · .Flow (проверка, загрузка, перезапуск) · .Text (тексты UI).
+/// Обновление приложения «в один клик» (features 5.5): проверка (руками и в фоне — <see cref="CheckAutoAsync"/>, при старте
+/// и каждые 4 часа) → найдено → сразу фоновая загрузка с прогрессом → карточка в сайдбаре и тост «Пришла обнова X» с кнопками
+/// «Обновить» (<see cref="UpdateCommand"/>) / «Напомнить позже» (<see cref="RemindLaterCommand"/>) / «Пропустить эту версию»
+/// (<see cref="SkipVersionCommand"/>); «Обновить» при живых сессиях сначала спрашивает (<see cref="ConfirmBeforeRestart"/>),
+/// затем освобождает супервизора (<see cref="Restarting"/>) и перезапускает через <see cref="IUpdater.ApplyAndRestart"/>.
+/// Ничего не блокирует. Presentation знает только <see cref="IUpdater"/>; Velopack — в Desktop.
+/// Файлы: команды (это) · .State (свойства) · .Flow (проверка, загрузка, перезапуск) · .Decisions (позже, пропустить,
+/// автопроверка, тост после рестарта) · .Toast (всплывающее сообщение) · .Text (тексты UI).
 /// </summary>
 public sealed partial class UpdateViewModel : ViewModelBase
 {
     private readonly IUpdater _updater;
     private readonly IUiDispatcher _dispatcher;
-    private readonly Func<bool> _hasLiveSessions;
+    private readonly Func<int> _liveSessionCount;
     private readonly IUpdateCheckStamp _stamp;
-    private UpdateState _state;
-    private AvailableUpdate? _update;
-    private string? _error;
-    private int _progress;
-    private bool _confirmBeforeRestart;
+    private readonly IClientSettingsStore _settings;
+    private readonly Func<DateTime> _utcNow;
+    private readonly Func<TimeSpan, Task> _delay;
 
-    public UpdateViewModel(IUpdater updater, IUiDispatcher dispatcher, Func<bool> hasLiveSessions, IUpdateCheckStamp stamp)
+    /// <param name="liveSessionCount">Сколько живых сессий (закрываются при обновлении) — для вопроса «Обновить?».</param>
+    /// <param name="utcNow">Часы (тесты двигают время: «напомнить через день»); по умолчанию UTC.</param>
+    /// <param name="delay">Ожидание для автоскрытия тоста (тесты подменяют); по умолчанию <see cref="Task.Delay"/>.</param>
+    public UpdateViewModel(IUpdater updater, IUiDispatcher dispatcher, Func<int> liveSessionCount, IUpdateCheckStamp stamp, IClientSettingsStore settings,
+        Func<DateTime>? utcNow = null, Func<TimeSpan, Task>? delay = null)
     {
         _updater = updater;
         _dispatcher = dispatcher;
-        _hasLiveSessions = hasLiveSessions;
+        _liveSessionCount = liveSessionCount;
         _stamp = stamp;
-        if (updater.IsInstalled && updater.PendingUpdate is { } pending)
-        {
-            _update = pending;
-            _state = UpdateState.ReadyToRestart; // скачали в прошлый раз и не перезапустились
-        }
+        _settings = settings;
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
+        _delay = delay ?? Task.Delay;
 
         CheckCommand = new RharnessCommand(CheckAsync, () => IsInstalled && !IsBusy, dispatcher);
-        UpdateCommand = new RharnessCommand(UpdateAsync, () => IsInstalled && Update is not null && !IsBusy && !ConfirmBeforeRestart, dispatcher);
+        UpdateCommand = new RharnessCommand(UpdateAsync, () => IsInstalled && Update is not null && !IsBusy && !ConfirmBeforeRestart
+            && State is UpdateState.Available or UpdateState.ReadyToRestart or UpdateState.DownloadFailed, dispatcher);
         ConfirmCommand = new RharnessCommand(Restart, () => ConfirmBeforeRestart, dispatcher);
         CancelRestartCommand = new RharnessCommand(() =>
         {
             ConfirmBeforeRestart = false;
             return Task.CompletedTask;
         }, () => ConfirmBeforeRestart, dispatcher);
+        RemindLaterCommand = new RharnessCommand(() =>
+        {
+            RemindLater();
+            return Task.CompletedTask;
+        }, () => IsAvailable && State == UpdateState.ReadyToRestart && !_remindLater && !ConfirmBeforeRestart, dispatcher);
+        SkipVersionCommand = new RharnessCommand(() =>
+        {
+            SkipVersion();
+            return Task.CompletedTask;
+        }, () => IsAvailable && !IsBusy && !ConfirmBeforeRestart, dispatcher);
+        DismissToastCommand = new RharnessCommand(() =>
+        {
+            DismissToast();
+            return Task.CompletedTask;
+        }, () => IsToastVisible, dispatcher);
+
+        RestorePending(); // поля напрямую — команды уже созданы, свойства дёргают RaiseCanExecuteChanged
+        ShowUpdatedToastOnce();
     }
 
     public RharnessCommand CheckCommand { get; }
 
-    /// <summary>«Обновить» (скачать) → «Обновить и перезапустить» (применить); после загрузки перезапускает сам, спросив при живых сессиях.</summary>
+    /// <summary>«Обновить»: применить скачанное и перезапустить (докачает, если не успело); при живых сессиях — сначала вопрос.</summary>
     public RharnessCommand UpdateCommand { get; }
 
-    /// <summary>«Продолжить» в предупреждении «живые сессии умрут».</summary>
+    /// <summary>«Обновить» в вопросе «Живых сессий: N — при обновлении они будут закрыты. Обновить?».</summary>
     public RharnessCommand ConfirmCommand { get; }
 
-    /// <summary>«Позже» в предупреждении: остаёмся в «готово к перезапуску».</summary>
+    /// <summary>«Отмена» в том же вопросе: остаёмся в «готово к перезапуску».</summary>
     public RharnessCommand CancelRestartCommand { get; }
 
-    /// <summary>Перед <see cref="IUpdater.ApplyAndRestart"/> (в потоке UI): оболочка освобождает супервизора — сессии умрут.</summary>
+    /// <summary>«Напомнить позже»: карточка уходит на сутки, пакет остаётся скачанным.</summary>
+    public RharnessCommand RemindLaterCommand { get; }
+
+    /// <summary>«Пропустить эту версию»: эта версия не показывается, пока не выйдет другая.</summary>
+    public RharnessCommand SkipVersionCommand { get; }
+
+    /// <summary>Закрыть тост.</summary>
+    public RharnessCommand DismissToastCommand { get; }
+
+    /// <summary>Перед <see cref="IUpdater.ApplyAndRestart"/> (в потоке UI): оболочка освобождает супервизора — сессии закрываются.</summary>
     public event Action? Restarting;
 
     public bool IsInstalled => _updater.IsInstalled;
 
     public string CurrentVersion => _updater.CurrentVersion;
 
-    public UpdateState State
-    {
-        get => _state;
-        private set
-        {
-            if (Set(ref _state, value))
-            {
-                RaiseChanged(nameof(IsBusy), nameof(IsChecking), nameof(IsDownloading), nameof(IsAvailable), nameof(StatusText), nameof(ActionText), nameof(CardText));
-                CheckCommand.RaiseCanExecuteChanged();
-                UpdateCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
-
-    /// <summary>Доступная или скачанная версия.</summary>
-    public AvailableUpdate? Update
-    {
-        get => _update;
-        private set
-        {
-            if (Set(ref _update, value))
-            {
-                RaiseChanged(nameof(StatusText), nameof(ActionText), nameof(CardText));
-                UpdateCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
-
-    public string? Error
-    {
-        get => _error;
-        private set => Set(ref _error, value);
-    }
-
-    /// <summary>0…100 во время загрузки.</summary>
-    public int Progress
-    {
-        get => _progress;
-        private set
-        {
-            if (Set(ref _progress, value))
-            {
-                RaiseChanged(nameof(StatusText), nameof(ActionText), nameof(CardText));
-            }
-        }
-    }
-
-    /// <summary>Живые сессии умрут после перезапуска — ждём «Продолжить»/«Позже».</summary>
-    public bool ConfirmBeforeRestart
-    {
-        get => _confirmBeforeRestart;
-        private set
-        {
-            if (Set(ref _confirmBeforeRestart, value))
-            {
-                OnPropertyChanged(nameof(CardText));
-                CheckCommand.RaiseCanExecuteChanged();
-                UpdateCommand.RaiseCanExecuteChanged();
-                ConfirmCommand.RaiseCanExecuteChanged();
-                CancelRestartCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
+    public ClientSettings Settings => _settings.Settings;
 }

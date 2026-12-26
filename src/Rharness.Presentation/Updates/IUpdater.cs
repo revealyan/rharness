@@ -4,7 +4,7 @@ namespace Rharness.Presentation.Updates;
 public sealed record AvailableUpdate(string Version, string? Notes = null);
 
 /// <summary>
-/// Обновление приложения (features 11.2, 11.3) — граница к Velopack: Presentation знает только этот интерфейс,
+/// Обновление приложения (features 5.5) — граница к Velopack: Presentation знает только этот интерфейс,
 /// тесты — на фейке; реализация — <c>VelopackUpdater</c> в Desktop.
 /// </summary>
 public interface IUpdater
@@ -29,8 +29,8 @@ public interface IUpdater
 }
 
 /// <summary>
-/// Метка последней проверки обновлений («не чаще раза в день», feature 11.2): Desktop хранит её файлом в каталоге
-/// данных, тесты — в памяти (<see cref="MemoryUpdateCheckStamp"/>).
+/// Метка последней успешной проверки обновлений («не чаще раза в 4 часа», feature 5.5): Desktop хранит её файлом в каталоге
+/// данных, тесты — в памяти (<see cref="MemoryUpdateCheckStamp"/>). Неудачная проверка метку не ставит.
 /// </summary>
 public interface IUpdateCheckStamp
 {

@@ -51,6 +51,11 @@ public sealed class FakeSupervisor : IAsyncDisposable
         On(Methods.HarnessesCatalog, ClaudeCatalog);
         On(Methods.SessionList, """{"sessions":[]}""");
         On(Methods.EnvDetect, """{"tools":[]}""");
+        On(Methods.DefaultsGet, """{"harness":"claude"}"""); // база харнеса не задана (R0.8a)
+        On(Methods.SessionHistory, """{"events":[],"nextAfterSeq":null}"""); // прошлое — пусто (R0.5)
+        On(Methods.SessionRename, """{}""");
+        On(Methods.SessionArchive, """{}""");
+        On(Methods.ProjectList, """{"projects":[]}""");
         configure?.Invoke(this);
         _loop = RunAsync();
     }

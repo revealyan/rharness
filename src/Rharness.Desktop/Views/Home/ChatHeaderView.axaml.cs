@@ -34,29 +34,29 @@ public partial class ChatHeaderView : UserControl
 
     private void OnSessionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SessionViewModel.IsRenaming) && _session?.IsRenaming == true && this.IsAttachedToVisualTree())
+        if (e.PropertyName == nameof(SessionViewModel.IsRenaming) && _session?.IsRenaming == true && VisualRoot is not null)
         {
             TitleBox.Focus();
             TitleBox.SelectAll();
         }
     }
 
-    private void OnTitleKeyDown(object? sender, KeyEventArgs e)
+    private async void OnTitleKeyDown(object? sender, KeyEventArgs e)
     {
         if (_session is not { } session)
         {
             return;
         }
 
-        if (e.Key == Key.Return && session.RenameCommand.CanExecute(null))
+        if (e.Key == Key.Return && session.RenameCommand.CanExecute)
         {
             e.Handled = true;
-            session.RenameCommand.Execute(null);
+            await session.RenameCommand.ExecuteAsync();
         }
         else if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            session.CancelRenameCommand.Execute(null);
+            await session.CancelRenameCommand.ExecuteAsync();
         }
     }
 }

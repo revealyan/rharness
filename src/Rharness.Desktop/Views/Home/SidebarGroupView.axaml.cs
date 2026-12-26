@@ -41,7 +41,7 @@ public partial class SidebarGroupView : UserControl
         }
     }
 
-    private void OnRenameKeyDown(object? sender, KeyEventArgs e)
+    private async void OnRenameKeyDown(object? sender, KeyEventArgs e)
     {
         if (_group is not { Shell: { } shell } group)
         {

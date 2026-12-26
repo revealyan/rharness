@@ -81,8 +81,10 @@
         <Button Grid.Column="2" Classes="ghost icon" Width="20" Height="20" MinHeight="0" Padding="2" Margin="0,0,4,0"
                 VerticalAlignment="Center" IsVisible="{Binding HasChildren}"
                 Command="{Binding Shell.ToggleChildrenCommand}" CommandParameter="{Binding}">
-          <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding IsExpanded}" />
-          <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !IsExpanded}" />
+          <Panel>
+            <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding IsExpanded}" />
+            <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !IsExpanded}" />
+          </Panel>
         </Button>
         <!-- полоска акцента активной строки -->
         <Border Grid.Column="3" Width="3" Height="18" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"

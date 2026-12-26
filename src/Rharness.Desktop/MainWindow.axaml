@@ -12,9 +12,10 @@
         ExtendClientAreaTitleBarHeightHint="32">
   <!-- Каркас задачи 11: MainView переключает экраны по AppViewModel (DataContext окна). Рамка своя (дизайн-волна, п.5): системной
        полосы нет (ExtendClientArea + NoChrome), поверх колонок — полоса 32 (Views/TitleBarView: имя приложения, перетаскивание,
-       свернуть · развернуть · закрыть); чат и колонки идут до верха окна. -->
+       свернуть · развернуть · закрыть); чат и колонки идут до верха окна. Тост обновления (features 5.5) — поверх, справа под полосой. -->
   <Panel>
     <views:MainView />
     <shell:TitleBarView />
+    <shell:UpdateToastView />
   </Panel>
 </Window>

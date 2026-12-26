@@ -13,10 +13,13 @@
      --shortcuts StartMenuRoot --noPortable:
        • ставится в %LOCALAPPDATA%\rharness\ (id rharness), ярлык в «Пуске»; на рабочий стол — -Shortcuts Desktop,StartMenuRoot;
        • --icon: Assets/rharness.ico оболочки (дизайн-волна, п.9 — тёмный скруглённый квадрат с «r»), его же получает Setup.exe и ярлык;
+       • --splashImage (R0.2b): заставка установки — не «стоковый» прогресс-бар: pack/make-splash.ps1 рисует PNG 640×360 со значком,
+         именем «rharness» и версией (artifacts/velopack/splash.png; в репозиторий не кладём — версия в картинке);
        • дельта: если в -ReleaseDir уже лежит предыдущий полный пакет, vpk соберёт <id>-<версия>-delta.nupkg; -NoDelta — выключить;
          -FetchPrevious — сначала подтянуть предыдущий релиз с GitHub (vpk download github) — так в CI получаются дельты;
        • portable-zip не собираем (не способ распространения; zip для ручной установки делает pack/pack.ps1).
-  Артефакты выкладываются в релиз GitHub целиком (маска artifacts/velopack/*) — UpdateManager читает releases.win.json оттуда.
+  Артефакты выкладываются в релиз GitHub целиком (маска artifacts/velopack/*) — UpdateManager (GithubSource) читает releases.win.json
+  из активов релиза (канал win) и качает nupkg по browser_download_url. Splash в маску попадает, Velopack его не читает — безвредно.
   Нужен PowerShell 7 (pwsh): файл в UTF-8 без BOM, Windows PowerShell 5.1 читает его в ANSI и ломает кириллицу.
 
 .EXAMPLE
@@ -27,6 +30,8 @@
   pwsh pack/release.ps1 -Shortcuts Desktop,StartMenuRoot
 .EXAMPLE
   pwsh pack/release.ps1 -PackDir artifacts/rharness/win-x64 -FetchPrevious   # CI: дельта от предыдущего релиза GitHub
+.EXAMPLE
+  pwsh pack/release.ps1 -Version 0.2.1 -ReleaseDir artifacts/velopack-0.2.1   # фиктивная версия для локальной проверки обновления
 #>
 param(
   [string]$PackDir,
@@ -34,7 +39,10 @@ param(
   [string]$Shortcuts = 'StartMenuRoot',
   [switch]$NoReadyToRun,
   [switch]$NoDelta,
-  [switch]$FetchPrevious
+  [switch]$FetchPrevious,
+  # Переопределение версии пакета (semver2) — только для фиктивных сборок локальной проверки обновления (R0.2b): exe остаются
+  # со своей версией из Directory.Build.props, пакет и заставка — с этой. В CI не задавать.
+  [string]$Version
 )
 
 Set-StrictMode -Version Latest
@@ -83,8 +91,10 @@ else {
   $PackDir = Resolve-RepoPath $PackDir
   if (-not (Test-Path (Join-Path $PackDir 'rharness.exe'))) { throw "В -PackDir нет rharness.exe: $PackDir" }
 }
-$version = Get-SupervisorVersion (Join-Path $PackDir 'rharness-supervisor.exe')
+$assemblyVersion = Get-SupervisorVersion (Join-Path $PackDir 'rharness-supervisor.exe')
+$version = if ($Version) { $Version } else { $assemblyVersion }
 if ($version -notmatch '^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$') { throw "Версия «$version» не semver2 (нужно 0.1.0) — Velopack её отвергнет." }
+if ($Version -and $Version -ne $assemblyVersion) { Write-Warning "Версия пакета $version задана вручную (сборка говорит $assemblyVersion) — только для локальной проверки обновления." }
 $readme = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'README.txt')
 [IO.File]::WriteAllText((Join-Path $PackDir 'README.txt'), $readme.Replace('{{version}}', $version), [Text.UTF8Encoding]::new($false))
 Write-Host "► версия $version (handshake супервизора), каталог публикации: $PackDir"
@@ -102,9 +112,13 @@ if ($FetchPrevious -and -not $NoDelta) {
 # --- 3. vpk pack ---------------------------------------------------------------------------------------------
 $icon = Join-Path $repo 'src/Rharness.Desktop/Assets/rharness.ico'
 if (-not (Test-Path $icon)) { throw "Иконка не найдена: $icon" }
+# Заставка установки (R0.2b): значок + «rharness» + версия; лежит рядом с пакетами, в релиз попадает маской artifacts/velopack/*
+$splash = Join-Path $ReleaseDir 'splash.png'
+& (Join-Path $PSScriptRoot 'make-splash.ps1') -Version $version -Out $splash
+# --icon — Setup.exe, Update.exe и ярлык; --splashImage — окно заставки (в vpk 1.2 флаг называется --splashImage, не --splash)
 $vpkArgs = @('vpk', 'pack', '--packId', $packId, '--packVersion', $version, '--packDir', $PackDir, '--mainExe', 'rharness.exe',
   '--packTitle', 'rharness', '--packAuthors', 'rharness', '--outputDir', $ReleaseDir, '--shortcuts', $Shortcuts, '--icon', $icon,
-  '--noPortable', '--legacyConsole', '--yes', '--skip-updates')
+  '--splashImage', $splash, '--noPortable', '--legacyConsole', '--yes', '--skip-updates')
 if ($NoDelta) { $vpkArgs += @('--delta', 'None') }
 Write-Host "► dotnet $($vpkArgs -join ' ')"
 dotnet @vpkArgs
@@ -116,4 +130,4 @@ $totalMB = [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB, 1)
 Write-Host ''
 Write-Host "Готово: $ReleaseDir (файлов $($files.Count), $totalMB МБ)"
 $files | ForEach-Object { Write-Host ("  {0,10:N1} МБ  {1}" -f ($_.Length / 1MB), $_.Name) }
-Write-Host "  дельты: $(if ($NoDelta) { 'выключены' } else { 'если в каталоге был предыдущий полный пакет' }); ярлыки: $Shortcuts"
+Write-Host "  дельты: $(if ($NoDelta) { 'выключены' } else { 'если в каталоге был предыдущий полный пакет' }); ярлыки: $Shortcuts; заставка: $splash"

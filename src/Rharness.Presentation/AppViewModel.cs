@@ -20,16 +20,18 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     private IShellLayoutStore? _layoutStore;
 
     /// <param name="stamp">Метка ежедневной проверки обновлений; null — в памяти.</param>
-    /// <param name="folderPicker">Диалог выбора папки для «+ Проект» (сайдбар, R0.3); null — <see cref="UseDesktopServices"/>.</param>
+    /// <param name="settings">Настройки клиента (автопроверка обновлений, пропущенная версия); null — в памяти.</param>
+    /// <param name="folderPicker">Диалог выбора папки для «+ Проект» (сайдбар, R0.3); null — <see cref="UseDesktopServices"/>, иначе недоступен.</param>
     /// <param name="layoutStore">Хранилище раскладки (свёртка сайдбара); null — <see cref="UseDesktopServices"/>, иначе в памяти.</param>
     public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher, IUpdater? updater = null, IUpdateCheckStamp? stamp = null,
-        IFolderPicker? folderPicker = null, IShellLayoutStore? layoutStore = null)
+        IClientSettingsStore? settings = null, IFolderPicker? folderPicker = null, IShellLayoutStore? layoutStore = null)
     {
         _factory = factory;
         _dispatcher = dispatcher;
         _folderPicker = folderPicker;
         _layoutStore = layoutStore;
-        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.HasLiveSessions == true, stamp ?? new MemoryUpdateCheckStamp());
+        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.LiveSessionCount ?? 0, stamp ?? new MemoryUpdateCheckStamp(),
+            settings ?? new MemoryClientSettingsStore());
         ConnectCommand = new RharnessCommand(() => ConnectAsync(), dispatcher: dispatcher);
         ReconnectCommand = new RharnessCommand(ReconnectAsync, dispatcher: dispatcher);
         OpenSettingsCommand = new RharnessCommand(OpenSettings, dispatcher: dispatcher);

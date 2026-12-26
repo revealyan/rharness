@@ -5,10 +5,12 @@ using Velopack.Sources;
 namespace Rharness.Desktop.Updates;
 
 /// <summary>
-/// <see cref="IUpdater"/> поверх Velopack <see cref="UpdateManager"/> (задача 15): источник — GitHub Releases
-/// <c>revealyan/rharness</c> (стабильные), дельты подбирает сам Velopack. Локальная проверка без GitHub — переменная
-/// окружения <c>RHARNESS_UPDATE_SOURCE</c>: каталог релизов (<c>vpk pack --outputDir</c>, читается как <see cref="SimpleFileSource"/>)
-/// или http(s)-адрес ленты. Не установленная копия (zip, dotnet run) — <see cref="IsInstalled"/> false, версия из сборки.
+/// <see cref="IUpdater"/> поверх Velopack <see cref="UpdateManager"/> (задача 15, features 5.5): источник по умолчанию — GitHub Releases
+/// <c>revealyan/rharness</c> (<see cref="GithubSource"/>, только стабильные; читает <c>releases.win.json</c> из активов релиза —
+/// канал <c>win</c>, имя файла — то, что выпускает <c>vpk pack</c> и кладёт в релиз <c>release.yml</c>), дельты подбирает сам Velopack.
+/// Переопределение для локальных проверок — переменная окружения <c>RHARNESS_UPDATE_SOURCE</c>: каталог релизов
+/// (<c>vpk pack --outputDir</c>, читается как <see cref="SimpleFileSource"/>) или http(s)-адрес ленты. Не установленная копия
+/// (zip, dotnet run) — <see cref="IsInstalled"/> false, версия из сборки.
 /// </summary>
 public sealed class VelopackUpdater : IUpdater
 {
@@ -94,9 +96,12 @@ public sealed class VelopackUpdater : IUpdater
     }
 
     /// <summary>
-    /// Перезапуск через Velopack: <see cref="UpdateManager.ApplyUpdatesAndRestart(VelopackAsset?, string[]?)"/> запускает
-    /// Update.exe (дождётся выхода процесса, применит пакет, поднимет приложение) и завершает нас. Вызывать после того,
-    /// как оболочка освободила супервизора (<see cref="UpdateViewModel.Restarting"/>).
+    /// Перезапуск «в один клик» (features 5.5): <see cref="UpdateManager.ApplyUpdatesAndRestart(VelopackAsset?, string[]?)"/> —
+    /// рекомендованный Velopack 1.2 вызов для «перезапустить сейчас»: запускает Update.exe <c>apply --waitPid</c> (с окном прогресса,
+    /// не silent), тот ждёт нашего выхода, применяет пакет и поднимает приложение (<c>VELOPACK_RESTART=1</c>), а мы завершаемся.
+    /// Очистка — до вызова: по <see cref="UpdateViewModel.Restarting"/> оболочка закрывает супервизора (EOF на stdin = shutdown
+    /// по протоколу: сессии закрыты так же, как <c>session/close</c>, код 0; сирот нет — Job Object). <c>WaitExitThenApplyUpdates</c>
+    /// не используем: он нужен, когда приложение хочет завершиться само после очистки, а Update.exe уже ждёт (60 с).
     /// </summary>
     public void ApplyAndRestart() => _manager.ApplyUpdatesAndRestart(_manager.UpdatePendingRestart);
 }

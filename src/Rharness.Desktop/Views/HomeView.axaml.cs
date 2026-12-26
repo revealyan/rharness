@@ -9,7 +9,7 @@ namespace Rharness.Desktop.Views;
 /// ColumnDefinition.Width не биндится — ставим из кода; подписка — через DataContext (AppViewModel → Shell → Layout), Shell
 /// пересоздаётся при переподключении.
 /// </summary>
-public partial class MainView : UserControl
+public partial class HomeView : UserControl
 {
     public const double SidebarWidth = 252;
 
@@ -17,7 +17,7 @@ public partial class MainView : UserControl
 
     private ShellLayoutSettings? _layout;
 
-    public MainView()
+    public HomeView()
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Attach();
