@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Rharness.Presentation.Settings;
 
 namespace Rharness.Desktop.Views.Settings;
@@ -52,13 +53,13 @@ public partial class SupervisorTabView : UserControl
         }
     }
 
-    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         Resubscribe(); // вернулись в дерево с прежним DataContext — подписка снова
     }
 
-    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeDetachmentEventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeDetachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         if (_subscribed is not null)
