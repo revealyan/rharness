@@ -32,4 +32,11 @@ public enum RpcErrorCode
     NotSupported = -32014,
     SupervisorBusy = -32015,
     ProcessDied = -32016,
+
+    // Файлы и git (R0.7) — диапазон -32020…-32029
+    GitNotFound = -32020,
+    NotARepository = -32021,
+    FileNotFound = -32022,
+    FileTooLarge = -32023,
+    GitFailed = -32024,
 }
