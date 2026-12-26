@@ -69,7 +69,7 @@ public sealed partial class SupervisorTabViewModel
 
     public string EventsText => Stats is { } stats ? Formatting.Count((int)Math.Min(stats.Events, int.MaxValue), "событие", "события", "событий") : string.Empty;
 
-    public string OldestText => Stats?.OldestEventAt is { } at ? at.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "база пуста";
+    public string OldestText => Stats?.OldestEventAt is { } at ? "старейшее " + at.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "база пуста";
 
     public string DbPathText => Stats?.DbPath ?? string.Empty;
 
@@ -121,7 +121,7 @@ public sealed partial class SupervisorTabViewModel
         }
     }
 
-    public const string ClearPrompt = "Удалить всё, кроме живых сессий, вместе с историей? Экспортируйте нужное заранее — отменить будет нельзя.";
+    public string ClearPrompt => "Удалить всё, кроме живых сессий, вместе с историей? Экспортируйте нужное заранее — отменить будет нельзя.";
 
     /// <summary>Закрытые и умершие сессии (включая архив) — что можно экспортировать.</summary>
     public IReadOnlyList<ChipOption<string>> ClosedSessions

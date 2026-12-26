@@ -88,7 +88,7 @@ public sealed partial class McpTabViewModel : SettingsTabViewModel
 
     public bool HasServers => Servers.Count > 0;
 
-    public const string NoteText = "Включённые серверы попадают в --mcp-config новых сессий; значения env и headers — секреты (хранит супервизор, в ответах маски).";
+    public string NoteText => "Включённые серверы попадают в --mcp-config новых сессий; значения env и headers — секреты (хранит супервизор, в ответах маски).";
 
     public McpEditorViewModel? Editor
     {

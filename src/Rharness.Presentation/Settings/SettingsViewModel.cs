@@ -124,6 +124,10 @@ public sealed class SettingsViewModel : ViewModelBase
         {
             _ = Skills.EnsureRegistryAsync();
         }
+        else if (tab == Supervisor)
+        {
+            _ = Supervisor.RefreshAsync(); // аптайм, живые сессии и статистика — на момент захода
+        }
     }
 
     /// <summary>В любой вкладке что-то изменилось — App перепроверяет готовность.</summary>

@@ -85,6 +85,7 @@ public sealed class McpSecretFormViewModel : ViewModelBase
                 if (e.PropertyName == nameof(McpSecretField.Value))
                 {
                     OnPropertyChanged(nameof(CanConfirm));
+                    ConfirmCommand?.RaiseCanExecuteChanged();
                 }
             };
         }

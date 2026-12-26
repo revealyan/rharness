@@ -39,9 +39,17 @@ public sealed partial class SupervisorTabViewModel
             var result = await _client.Storage.PruneAsync(PruneDays, dryRun).ConfigureAwait(false);
             if (dryRun)
             {
-                _dispatcher.Post(() => PrunePreviewText = result.DeletedSessions == 0
-                    ? $"Старше {PruneDays} дней ничего нет."
-                    : $"Старше {PruneDays} дней будет удалено: {Formatting.Count(result.DeletedSessions, "сессия", "сессии", "сессий")}, {Formatting.Count((int)Math.Min(result.DeletedEvents, int.MaxValue), "событие", "события", "событий")}.");
+                _dispatcher.Post(() =>
+                {
+                    if (result.DeletedSessions == 0)
+                    {
+                        PrunePreviewText = null; // удалять нечего — кнопки «Удалить» не предлагаем
+                        StorageText = $"Старше {PruneDays} дней ничего нет.";
+                        return;
+                    }
+
+                    PrunePreviewText = $"Старше {PruneDays} дней будет удалено: {Formatting.Count(result.DeletedSessions, "сессия", "сессии", "сессий")}, {Formatting.Count((int)Math.Min(result.DeletedEvents, int.MaxValue), "событие", "события", "событий")}.";
+                });
                 return;
             }
 

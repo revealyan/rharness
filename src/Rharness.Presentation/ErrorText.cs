@@ -55,8 +55,8 @@ public static class ErrorText
             (int)RpcErrorCode.NotSupported => "Этот харнес такого не умеет: " + (String(error.Details, "feature") ?? "?"),
             (int)RpcErrorCode.SupervisorBusy => "Супервизор занят другой операцией: " + (String(error.Details, "operation") ?? "?"),
             (int)RpcErrorCode.ProcessDied => "Процесс харнеса умер." + Tail(error, "stderrTail"),
-            (int)RpcErrorCode.McpRegistryUnavailable => "Публичный реестр MCP не ответил." + Tail(error, "detail"),
-            (int)RpcErrorCode.SkillsRegistryUnavailable => "Индекс навыков не ответил." + Tail(error, "detail"),
+            (int)RpcErrorCode.McpRegistryUnavailable => Reason(error, "Публичный реестр MCP не ответил"),
+            (int)RpcErrorCode.SkillsRegistryUnavailable => Reason(error, "Индекс навыков не ответил"),
             (int)RpcErrorCode.RegistryItemNotFound => "Записи нет в реестре: " + (String(error.Details, "id") ?? "?"),
             (int)RpcErrorCode.McpInvalidSpec => Reason(error, "Негодная спецификация сервера"),
             (int)RpcErrorCode.SkillInstallFailed => Reason(error, "Навык не установился"),
@@ -90,7 +90,7 @@ public static class ErrorText
             "io" => "ошибка ввода-вывода",
             _ => reason,
         };
-        return prefix + (text is null ? "." : ": " + text) + (detail is null ? string.Empty : " — " + detail);
+        return prefix + (text is null ? string.Empty : ": " + text) + (detail is null ? string.Empty : " — " + detail) + ".";
     }
 
     private static string? String(JsonElement? data, string property)

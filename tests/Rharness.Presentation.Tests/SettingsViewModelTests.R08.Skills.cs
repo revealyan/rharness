@@ -66,13 +66,13 @@ public partial class SettingsViewModelTests
         await using var app = await PresentationTest.ConnectAsync(supervisor);
         var skills = app.Settings!.Skills;
         await skills.SearchRegistryAsync();
-        Assert.Equal("Индекс недоступен: Индекс навыков не ответил.", skills.RegistryStatusText);
+        Assert.Equal("Индекс недоступен: Индекс навыков не ответил: сеть или таймаут.", skills.RegistryStatusText);
         Assert.Null(skills.Error);
 
         var entry = new SkillRegistryItemViewModel(new SkillRegistryEntry("anthropics/skills/pdf", "pdf"), skills.InstallCommand);
         skills.Registry.Add(entry);
         await skills.InstallAsync(entry);
-        Assert.Equal("Навык не установился: в архиве нет SKILL.md или он выходит за каталог — no SKILL.md", entry.Error);
+        Assert.Equal("Навык не установился: в архиве нет SKILL.md или он выходит за каталог — no SKILL.md.", entry.Error);
         Assert.False(entry.IsInstalled);
         Assert.False(entry.IsInstalling);
         Assert.Empty(skills.Skills);

@@ -26,7 +26,7 @@ public partial class SettingsViewModelTests
         Assert.False(tab.RestartCommand.CanExecute); // child-режим: перезапускает оболочка
         Assert.True(tab.BeginShutdownCommand.CanExecute);
         Assert.Equal(("512 КБ", "живых 1 · закрытых 3 · умерших 2", "1200 событий"), (tab.DbSizeText, tab.SessionsText, tab.EventsText));
-        Assert.StartsWith("20.12.2026 ", tab.OldestText); // локальное время; «старейшее» — подпись в XAML
+        Assert.StartsWith("старейшее 20.12.2026 ", tab.OldestText); // локальное время
         Assert.False(tab.HasClosedSessions);
         Assert.Equal(30, tab.PruneDays);
     }
@@ -109,5 +109,17 @@ public partial class SettingsViewModelTests
         Assert.False(tab.IsClearConfirming);
         Assert.Equal("Удалено всё, кроме живых: 5 сессий, 1190 событий", tab.StorageText);
         Assert.Null(tab.Error);
+    }
+
+    [Fact]
+    public async Task Хранение_ЧисткаСухойПрогонПусто_БезКнопокУдаления()
+    {
+        await using var supervisor = R08Supervisor(s => s.On(Methods.StoragePrune, """{"deletedSessions":0,"deletedEvents":0,"dryRun":true}"""));
+        await using var app = await PresentationTest.ConnectAsync(supervisor);
+        var tab = app.Settings!.Supervisor;
+        await tab.PruneDryRunCommand.ExecuteAsync();
+        Assert.Null(tab.PrunePreviewText); // удалять нечего — «Удалить» не предлагаем
+        Assert.False(tab.PruneConfirmCommand.CanExecute);
+        Assert.Equal("Старше 30 дней ничего нет.", tab.StorageText);
     }
 }

@@ -23,7 +23,7 @@
         <TextBlock Grid.Row="2" Classes="caption" Text="СОБЫТИЯ" VerticalAlignment="Center" />
         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="12">
           <TextBlock Classes="body2" Text="{Binding EventsText}" />
-          <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding OldestText, StringFormat='старейшее {0}'}" />
+          <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding OldestText}" />
         </StackPanel>
         <TextBlock Grid.Row="3" Classes="caption" Text="ИТОГ" VerticalAlignment="Center" />
         <TextBlock Grid.Row="3" Grid.Column="1" Classes="body2 success" Text="{Binding StorageText}" TextWrapping="Wrap" />

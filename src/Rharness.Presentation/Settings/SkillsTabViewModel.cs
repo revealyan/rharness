@@ -71,7 +71,7 @@ public sealed partial class SkillsTabViewModel : SettingsTabViewModel
 
     public bool HasSkills => Skills.Count > 0;
 
-    public const string NoteText = "Включённые навыки подаются сессиям каталогом --add-dir (не трогаем ~/.claude); выключенный остаётся архивом.";
+    public string NoteText => "Включённые навыки подаются сессиям каталогом --add-dir (не трогаем ~/.claude); выключенный остаётся архивом.";
 
     public RharnessCommand SearchCommand { get; }
 

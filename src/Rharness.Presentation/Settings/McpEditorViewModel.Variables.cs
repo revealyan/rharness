@@ -66,6 +66,7 @@ public sealed partial class McpEditorViewModel
             if (e.PropertyName is nameof(McpVariableRow.Key) or nameof(McpVariableRow.Value))
             {
                 RaiseChanged(nameof(CanSave), nameof(SaveText));
+                SaveCommand?.RaiseCanExecuteChanged();
             }
         };
         Variables.Add(row);

@@ -54,9 +54,9 @@ public sealed partial class SupervisorTabViewModel
         }
     }
 
-    public const string ShutdownPrompt = "Завершить супервизор? Живые сессии закроются (kill-tree), канал упадёт — приложение предложит переподключиться.";
+    public string ShutdownPrompt => "Завершить супервизор? Живые сессии закроются (kill-tree), канал упадёт — приложение предложит переподключиться.";
 
-    public const string RestartHint = "В режиме «потомок» супервизор не перезапускает сам себя: закройте и откройте приложение (standalone — с remote control).";
+    public string RestartHint => "В режиме «потомок» супервизор не перезапускает сам себя: закройте и откройте приложение (standalone — с remote control).";
 
     public RharnessCommand BeginShutdownCommand { get; private set; } = null!;
 

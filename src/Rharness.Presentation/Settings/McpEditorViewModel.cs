@@ -57,6 +57,7 @@ public sealed partial class McpEditorViewModel : ViewModelBase
             if (Set(ref _name, value))
             {
                 RaiseChanged(nameof(CanSave), nameof(SaveText));
+                SaveCommand?.RaiseCanExecuteChanged();
                 if (!IsNew)
                 {
                     OnPropertyChanged(nameof(Title));
@@ -104,6 +105,7 @@ public sealed partial class McpEditorViewModel : ViewModelBase
             if (Set(ref _command, value))
             {
                 RaiseChanged(nameof(CanSave), nameof(SaveText));
+                SaveCommand?.RaiseCanExecuteChanged();
             }
         }
     }
@@ -117,6 +119,7 @@ public sealed partial class McpEditorViewModel : ViewModelBase
             if (Set(ref _args, value))
             {
                 RaiseChanged(nameof(CanSave), nameof(SaveText));
+                SaveCommand?.RaiseCanExecuteChanged();
             }
         }
     }
@@ -129,6 +132,7 @@ public sealed partial class McpEditorViewModel : ViewModelBase
             if (Set(ref _url, value))
             {
                 RaiseChanged(nameof(CanSave), nameof(SaveText));
+                SaveCommand?.RaiseCanExecuteChanged();
             }
         }
     }

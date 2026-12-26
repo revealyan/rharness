@@ -70,6 +70,7 @@ public sealed class AccountEditorViewModel : ViewModelBase
             if (Set(ref _name, value))
             {
                 OnPropertyChanged(nameof(CanSave));
+                SaveCommand?.RaiseCanExecuteChanged(); // кнопка «Сохранить» слушает CanExecuteChanged, не PropertyChanged
                 if (!IsNew)
                 {
                     OnPropertyChanged(nameof(Title));
@@ -134,6 +135,7 @@ public sealed class AccountEditorViewModel : ViewModelBase
             if (Set(ref _apiKey, value))
             {
                 OnPropertyChanged(nameof(CanSave));
+                SaveCommand?.RaiseCanExecuteChanged(); // кнопка «Сохранить» слушает CanExecuteChanged, не PropertyChanged
             }
         }
     }

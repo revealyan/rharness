@@ -48,7 +48,7 @@ public partial class SettingsViewModelTests
         await using var app = await PresentationTest.ConnectAsync(supervisor);
         var mcp = app.Settings!.Mcp;
         await mcp.SearchRegistryAsync();
-        Assert.Equal("Реестр недоступен: Публичный реестр MCP не ответил.", mcp.RegistryStatusText);
+        Assert.Equal("Реестр недоступен: Публичный реестр MCP не ответил: сеть или таймаут.", mcp.RegistryStatusText);
         Assert.Null(mcp.Error);
         Assert.True(mcp.IsRegistryLoaded);
         Assert.False(mcp.RegistryHintVisible);
@@ -108,7 +108,7 @@ public partial class SettingsViewModelTests
         await mcp.InstallAsync(ctx);
         await mcp.SecretForm!.ConfirmCommand.ExecuteAsync();
         Assert.True(mcp.IsSecretFormOpen);
-        Assert.Equal("Негодная спецификация сервера: имя уже занято", mcp.SecretForm!.Error);
+        Assert.Equal("Негодная спецификация сервера: имя уже занято.", mcp.SecretForm!.Error);
         Assert.False(ctx.IsInstalled);
         Assert.False(ctx.IsInstalling);
         await mcp.SecretForm!.CancelCommand.ExecuteAsync();
