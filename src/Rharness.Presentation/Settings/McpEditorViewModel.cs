@@ -72,7 +72,7 @@ public sealed partial class McpEditorViewModel : ViewModelBase
         {
             if (Set(ref _transport, value))
             {
-                RaiseChanged(nameof(IsStdio), nameof(IsRemote), nameof(CanSave), nameof(SaveText));
+                RaiseChanged(nameof(IsStdio), nameof(IsRemote), nameof(LaunchLabel), nameof(CanSave), nameof(SaveText));
             }
         }
     }
@@ -86,6 +86,9 @@ public sealed partial class McpEditorViewModel : ViewModelBase
     public bool IsStdio => Transport == McpTransport.Stdio;
 
     public bool IsRemote => !IsStdio;
+
+    /// <summary>Подпись поля запуска: «КОМАНДА» · «АДРЕС».</summary>
+    public string LaunchLabel => IsStdio ? "КОМАНДА" : "АДРЕС";
 
     public string Command
     {
