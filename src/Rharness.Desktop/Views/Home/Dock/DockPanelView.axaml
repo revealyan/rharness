@@ -44,7 +44,7 @@
       <Border x:Name="DropBottom" Height="2" CornerRadius="1" Background="{DynamicResource StekloAccentLightBrush}"
               VerticalAlignment="Bottom" Margin="0,0,0,-6" IsVisible="False" />
       <StackPanel Spacing="6">
-        <Grid x:Name="DragHandle" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8" MinHeight="32" Cursor="SizeAll">
+        <Grid x:Name="DragHandle" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8" MinHeight="32" Cursor="SizeAll" Background="Transparent">
           <ctl:StekloIcon Data="{Binding Icon, Converter={StaticResource PanelIcon}}" Size="14" VerticalAlignment="Center"
                           Foreground="{DynamicResource StekloDimBrush}" />
           <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Title}" />

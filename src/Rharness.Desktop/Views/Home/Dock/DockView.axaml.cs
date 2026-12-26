@@ -75,10 +75,11 @@ public partial class DockView : UserControl
         }
     }
 
-    private void OnPressed(PointerEventArgs e)
+    private void OnPressed(object? sender, PointerEventArgs e)
     {
         if (e.Source is not Visual source || source.FindAncestorOfType<DockPanelView>() is not { } view
-            || view.DataContext is not DockPanelViewModel { IsShown: true } panel || !view.Handle.IsVisualAncestorOf(source))
+            || view.DataContext is not DockPanelViewModel { IsShown: true } panel
+            || !(ReferenceEquals(source, view.Handle) || view.Handle.IsVisualAncestorOf(source)))
         {
             return;
         }
@@ -96,7 +97,7 @@ public partial class DockView : UserControl
         e.Pointer.Capture(this);
     }
 
-    private void OnMoved(PointerEventArgs e)
+    private void OnMoved(object? sender, PointerEventArgs e)
     {
         if (_drag is null || !ReferenceEquals(e.Pointer, _drag.Pointer) || Dock is not { } dock)
         {
@@ -118,7 +119,7 @@ public partial class DockView : UserControl
         dock.SetDropTarget(TargetKey(dock, position.Y));
     }
 
-    private void OnReleased(PointerEventArgs e)
+    private void OnReleased(object? sender, PointerEventArgs e)
     {
         if (_drag is null || !ReferenceEquals(e.Pointer, _drag.Pointer))
         {

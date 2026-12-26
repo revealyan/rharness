@@ -39,10 +39,17 @@ public sealed class DockMenuFlyout : MenuFlyout
     public DockMenuFlyout()
     {
         Opened += (_, _) => Rebuild();
+        // биндинг MenuSource может прийти позже presenter'а (DataContext наследуется через кнопку) — пересобираем и тогда
+        MenuSourceProperty.Changed.AddClassHandler<DockMenuFlyout>((_, _) => Rebuild());
     }
 
     private void Rebuild()
     {
+        if (Presenter is not { } presenter)
+        {
+            return; // ещё не открыт — соберём в CreatePresenter
+        }
+
         var items = new List<Control>();
         foreach (var entry in MenuSource ?? [])
         {
@@ -56,7 +63,7 @@ public sealed class DockMenuFlyout : MenuFlyout
             });
         }
 
-        ItemsSource = items; // элементы — сами контролы (MenuItem/Separator), обёрток нет
+        presenter.ItemsSource = items; // элементы — сами контролы (MenuItem/Separator), обёрток нет
     }
 
     private static MenuItem Toggle(MenuItemViewModel entry)
