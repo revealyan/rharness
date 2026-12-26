@@ -1,5 +1,9 @@
 # R0.8d — экран «Настройки супервизора»: план работы (WIP, пауза 2026-12-26)
 
+Статус: **сделано** 2026-12-26 (ветка `perimeter/w-adf661d7`; решения — `docs/decisions.md`, последняя строка; кадры — `docs/ui/review/README.md`, раздел R0.8d).
+Отступления от плана ниже: индекс навыков — только по запросу (skills.sh без `q` отвечает 400, живьём); полос лимитов в карточках нет (виджет — другая задача, ей `Status/LimitsViewModel`); кнопки строк реестра/серверов — отдельной строкой справа; `AccountModelsViewModel` без `RefreshCommand`/`SelectCommand` (кнопки блока моделей биндятся к командам карточки).
+
+
 Статус: код **не начат** — прочитаны CLAUDE.md, features §4/§5, decisions (дочки R0.8a/b/c), protocol §2/3/6/13/14,
 review/README, вкладки Settings (Desktop + Presentation), Client API (Accounts/Defaults/Mcp/Skills/Supervisor/Storage),
 DTO (Mcp/Skills/Usage/Storage/Supervisor), FakeSupervisor обоих тест-проектов. Этот файл — чтобы продолжить без перечитывания.
