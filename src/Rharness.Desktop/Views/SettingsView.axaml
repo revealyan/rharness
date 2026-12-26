@@ -9,6 +9,23 @@
     <conv:TabIcon x:Key="TabIcon" />
   </UserControl.Resources>
   <UserControl.DataTemplates>
+    <!-- Вкладка «Общие» (R0.5b): режим супервизора — чип; шаблон инлайном, дочерние виды Settings не трогаем (вид — за дочкой R0.8d) -->
+    <DataTemplate DataType="{x:Type vm:GeneralTabViewModel}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
+          <TextBlock Classes="title" Text="{Binding Title}" />
+          <TextBlock Classes="caption" TextWrapping="Wrap"
+                     Text="Настройки самой оболочки — хранятся вне супервизора (client-settings.json) и действуют со следующего подключения." />
+        </StackPanel>
+        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+          <StackPanel Spacing="6" Margin="4,2">
+            <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Супервизор" />
+            <CheckBox IsChecked="{Binding StandaloneSupervisor}" Content="Отдельный процесс — сессии переживают закрытие окна (снимите, чтобы супервизор был потомком оболочки и уходил вместе с окном)" />
+            <TextBlock Classes="body" Text="{Binding ModeText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </DockPanel>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:AccountsTabViewModel}">
       <tabs:AccountsTabView />
     </DataTemplate>

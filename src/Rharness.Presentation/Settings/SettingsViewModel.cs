@@ -49,20 +49,22 @@ public abstract class SettingsTabViewModel(string title, IUiDispatcher dispatche
 }
 
 /// <summary>
-/// Настройки: вкладки Аккаунты · Харнесы · Окружение · О программе. «Харнес не установлен → Установить» рядом с аккаунтом
+/// Настройки: вкладки Общие · Аккаунты · Харнесы · Окружение · О программе. «Харнес не установлен → Установить» рядом с аккаунтом
 /// переключает на вкладку харнесов и запускает установку — вкладки не знают друг о друге, связь здесь.
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
     private SettingsTabViewModel? _selectedTab;
 
-    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null)
+    /// <param name="settings">Настройки клиента для вкладки «Общие» (режим супервизора); null — в памяти.</param>
+    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null, IClientSettingsStore? settings = null)
     {
+        General = new GeneralTabViewModel(settings ?? new MemoryClientSettingsStore(), dispatcher);
         Accounts = new AccountsTabViewModel(client, dispatcher);
         Harnesses = new HarnessesTabViewModel(client, dispatcher);
         Environment = new EnvironmentTabViewModel(client, dispatcher);
         About = new AboutTabViewModel(update, dispatcher);
-        Tabs = [Accounts, Harnesses, Environment, About];
+        Tabs = [General, Accounts, Harnesses, Environment, About];
         _selectedTab = Accounts;
 
         Accounts.Changed += OnTabChanged;
@@ -75,6 +77,9 @@ public sealed class SettingsViewModel : ViewModelBase
     }
 
     public ObservableCollection<SettingsTabViewModel> Tabs { get; }
+
+    /// <summary>Вкладка «Общие» (R0.5b): режим супервизора — настройки клиента, не супервизора.</summary>
+    public GeneralTabViewModel General { get; }
 
     public AccountsTabViewModel Accounts { get; }
 

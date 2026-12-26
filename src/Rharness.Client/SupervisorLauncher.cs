@@ -32,6 +32,10 @@ public static class SupervisorLauncher
         return list;
     }
 
+    /// <summary>То же по локатору (оболочка): exe не найден — <see cref="SupervisorNotFoundException"/> с путями поиска.</summary>
+    public static Process StartStandalone(ISupervisorLocator locator, string? pipeName = null, string? dataRoot = null) =>
+        StartStandalone(locator.Locate() ?? throw new SupervisorNotFoundException(locator.Candidates()), pipeName, dataRoot);
+
     /// <summary>
     /// Запускает <paramref name="exePath"/> отдельным процессом. <see cref="Process.Start"/> может не удаться (нет файла,
     /// доступ) — исключение наружу: вызывающий решает, откатываться ли на потомка. Ничего не ждём: готовность пайпов

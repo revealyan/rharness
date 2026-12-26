@@ -19,20 +19,23 @@ public partial class App : Application
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     /// <summary>
-    /// Composition root: <see cref="AppViewModel"/> поверх <see cref="SpawnSupervisorFactory"/> (супервизор — потомок,
-    /// канал stdio), <see cref="UiDispatcher"/>, <see cref="VelopackUpdater"/> (обновления из GitHub Releases), метки
-    /// проверки и настроек клиента в каталоге данных; окно 1440×900 «rharness», тёмная тема «Стекло»; подключение — при старте,
-    /// автопроверка обновлений — через 10 с после окна и далее каждые 4 часа, в фоне (features 5.5). Headless-тесты создают
-    /// окно сами с другим <c>ISupervisorFactory</c> — здесь только реальный запуск.
+    /// Composition root: <see cref="AppViewModel"/> поверх <see cref="StandaloneOrChildSupervisorFactory"/> (по настройке
+    /// «Супервизор» в client-settings.json: отдельный процесс по паре пайпов — по умолчанию, R0.5b; или потомок по stdio),
+    /// <see cref="UiDispatcher"/>, <see cref="VelopackUpdater"/> (обновления из GitHub Releases), метки проверки и настроек
+    /// клиента в каталоге данных; окно 1440×900 «rharness», тёмная тема «Стекло»; подключение — при старте, автопроверка
+    /// обновлений — через 10 с после окна и далее каждые 4 часа, в фоне (features 5.5). Headless-тесты создают окно сами
+    /// с другим <c>ISupervisorFactory</c> — здесь только реальный запуск.
     /// </summary>
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var app = new AppViewModel(new SpawnSupervisorFactory(), new UiDispatcher(), new VelopackUpdater(),
-                new FileUpdateCheckStamp(RharnessData.UpdateCheckStampPath), new FileClientSettingsStore(RharnessData.ClientSettingsPath));
+            var settings = new FileClientSettingsStore(RharnessData.ClientSettingsPath);
+            var factory = new StandaloneOrChildSupervisorFactory(settings, dataRoot: RharnessData.Root, log: message => Trace.TraceError(message));
+            var app = new AppViewModel(factory, new UiDispatcher(), new VelopackUpdater(),
+                new FileUpdateCheckStamp(RharnessData.UpdateCheckStampPath), settings);
             app.Failed += error => Trace.TraceError("rharness: " + error);
-            app.Update.Restarting += () => app.DisposeAsync().AsTask().GetAwaiter().GetResult(); // EOF на stdin = shutdown супервизора: сессии закрыты, код 0; дальше Velopack перезапускает
+            app.Update.Restarting += () => app.DisposeForRestartAsync().AsTask().GetAwaiter().GetResult(); // standalone: supervisor/shutdown — иначе старый супервизор останется с сессиями и заблокирует файл; child: EOF = shutdown; дальше Velopack перезапускает
             RenderHealthWatch.Fallback = () => RestartInSoftware(desktop, app); // «пустой рендер-цикл» → один перезапуск в software
             ShowFallbackNoteIfAsked(desktop);
 
@@ -44,7 +47,7 @@ public partial class App : Application
             };
 
             desktop.MainWindow = window;
-            desktop.Exit += (_, _) => app.DisposeAsync().AsTask().GetAwaiter().GetResult(); // вышли — потомок-супервизор тоже (АДР-002)
+            desktop.Exit += (_, _) => app.DisposeAsync().AsTask().GetAwaiter().GetResult(); // вышли: потомок-супервизор уходит вместе с нами (АДР-002); отдельный — остаётся, сессии живут (R0.5b)
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -52,8 +55,8 @@ public partial class App : Application
 
     /// <summary>
     /// Страховка без GPU (docs/references-2/no-gpu.md): рендер-цикл падает — запускаем себя с <c>--rendering=software</c>
-    /// и выходим (супервизор — EOF, сессии закрываются, как при «Обновить и перезапустить»). Метка в каталоге данных
-    /// не даёт циклу повториться: следующий старт сам выберет software.
+    /// и выходим (супервизор-потомок — EOF, сессии закрываются; отдельный — остаётся, новая оболочка подключится к нему).
+    /// Метка в каталоге данных не даёт циклу повториться: следующий старт сам выберет software.
     /// </summary>
     private static void RestartInSoftware(IClassicDesktopStyleApplicationLifetime desktop, AppViewModel app)
     {
