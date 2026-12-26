@@ -17,6 +17,7 @@ public sealed class AccountEditorViewModel : ViewModelBase
     private string _baseUrl;
     private string _apiKey;
     private string? _error;
+    private bool _isBaseUrlVisible;
 
     public AccountEditorViewModel(AccountItemViewModel? existing, Func<AccountEditorViewModel, Task> save, Action cancel, IUiDispatcher dispatcher)
     {
@@ -28,7 +29,18 @@ public sealed class AccountEditorViewModel : ViewModelBase
         _selectedProvider = existing?.Provider ?? AccountProvider.Anthropic;
         _baseUrl = existing?.BaseUrl ?? string.Empty;
         _apiKey = string.Empty;
+        _isBaseUrlVisible = existing?.BaseUrl is not null; // свой адрес уже задан — поле открыто сразу
         SaveCommand = new RharnessCommand(() => save(this), () => CanSave, dispatcher);
+        ToggleBaseUrlCommand = new RharnessCommand(() =>
+        {
+            IsBaseUrlVisible = !IsBaseUrlVisible;
+            if (!IsBaseUrlVisible)
+            {
+                BaseUrl = string.Empty; // «стандартный адрес»: пустая строка — сброс для accounts/update
+            }
+
+            return Task.CompletedTask;
+        }, dispatcher: dispatcher);
         CancelCommand = new RharnessCommand(() =>
         {
             cancel();
@@ -69,8 +81,36 @@ public sealed class AccountEditorViewModel : ViewModelBase
     public AccountProvider SelectedProvider
     {
         get => _selectedProvider;
-        set => Set(ref _selectedProvider, value);
+        set
+        {
+            if (Set(ref _selectedProvider, value))
+            {
+                OnPropertyChanged(nameof(SelectedProviderOption));
+            }
+        }
     }
+
+    /// <summary>Та же выборка для ComboBox: пункт списка по значению.</summary>
+    public ChipOption<AccountProvider> SelectedProviderOption
+    {
+        get => Providers.First(option => option.Value == SelectedProvider);
+        set => SelectedProvider = value.Value;
+    }
+
+    /// <summary>Ключ — PasswordBox (секрет), в view-model попадает строкой; подсказка при правке: пусто — не менять.</summary>
+    public string ApiKeyHint => IsNew ? "ключ провайдера — хранится у супервизора, в канале только при сохранении" : "оставьте пустым, чтобы не менять ключ";
+
+    /// <summary>Свой base URL спрятан за «изменить адрес»: большинству нужен стандартный (features 4.2).</summary>
+    public bool IsBaseUrlVisible
+    {
+        get => _isBaseUrlVisible;
+        private set => Set(ref _isBaseUrlVisible, value);
+    }
+
+    public string ToggleBaseUrlText => IsBaseUrlVisible ? "стандартный адрес" : "изменить адрес";
+
+    /// <summary>Скрывает поле и сбрасывает адрес на стандартный (пустая строка) — «accounts/update» поймёт как сброс.</summary>
+    public RharnessCommand ToggleBaseUrlCommand { get; }
 
     /// <summary>Свой base URL; пусто — стандартный для провайдера (features 4.2).</summary>
     public string BaseUrl
