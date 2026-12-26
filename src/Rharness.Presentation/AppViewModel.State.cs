@@ -23,12 +23,12 @@ public sealed partial class AppViewModel
         {
             if (Set(ref _connectionState, value))
             {
-                OnPropertyChanged(nameof(IsConnected));
+                RaiseChanged(nameof(IsConnected), nameof(ConnectionLost), nameof(ConnectionTitle), nameof(ReconnectLabel));
             }
         }
     }
 
-    /// <summary>Почему не подключились или почему супервизор ушёл — текстом.</summary>
+    /// <summary>Почему не подключились, почему супервизор ушёл или что соединение потеряно — текстом.</summary>
     public string? ConnectionError
     {
         get => _connectionError;
@@ -36,6 +36,15 @@ public sealed partial class AppViewModel
     }
 
     public bool IsConnected => ConnectionState == ConnectionState.Connected;
+
+    /// <summary>Канал с отдельным супервизором оборвался (R0.5b): «Переподключиться» — к тому же пайпу; сессии, если процесс жив, на месте.</summary>
+    public bool ConnectionLost => ConnectionState == ConnectionState.Lost;
+
+    /// <summary>Заголовок карточки на экране соединения.</summary>
+    public string ConnectionTitle => ConnectionLost ? "Соединение потеряно" : "Не получилось подключиться";
+
+    /// <summary>Кнопка под текстом карточки.</summary>
+    public string ReconnectLabel => ConnectionLost ? "Переподключиться" : "Повторить";
 
     /// <summary>«Готово» = есть рабочий аккаунт и харнес для него установлен (feature 0.3).</summary>
     public bool IsConfigured

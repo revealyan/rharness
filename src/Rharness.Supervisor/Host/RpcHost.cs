@@ -70,7 +70,9 @@ public sealed class RpcHost
                 return ExitCodeEof;
             }
 
-            Track(DispatchLine(line, ct));
+            // заполнитель — до того, как обработчик начал работать: сигнал выхода (shutdown) ставится внутри обработчика,
+            // и FinishAsync не должен проскочить мимо ответа, который ещё пишется асинхронно
+            _ = RunTrackedAsync(Register(), () => DispatchLine(line, ct));
 
             // состояние handshake роутер меняет синхронно — до первого await в обработчике initialize
             if (_router.State == HandshakeState.VersionMismatch)
@@ -81,20 +83,32 @@ public sealed class RpcHost
         }
     }
 
-    private void Track(Task handling)
+    /// <summary>Задача-заполнитель в списке незавершённых обработчиков; завершается вместе с обработчиком.</summary>
+    private TaskCompletionSource Register()
     {
-        if (handling.IsCompleted)
-        {
-            return;
-        }
-
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_pendingGate)
         {
-            _pending.Add(handling);
+            _pending.Add(completion.Task);
             if (_pending.Count > PendingPruneThreshold)
             {
                 _pending.RemoveAll(t => t.IsCompleted);
             }
+        }
+
+        return completion;
+    }
+
+    private static async Task RunTrackedAsync(TaskCompletionSource completion, Func<Task> work)
+    {
+        try
+        {
+            await work().ConfigureAwait(false);
+            completion.TrySetResult();
+        }
+        catch (Exception e)
+        {
+            completion.TrySetException(e);
         }
     }
 

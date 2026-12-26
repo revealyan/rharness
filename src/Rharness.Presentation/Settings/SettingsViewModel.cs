@@ -49,17 +49,19 @@ public abstract class SettingsTabViewModel(string title, IUiDispatcher dispatche
 }
 
 /// <summary>
-/// Настройки: вкладки Аккаунты · Харнесы · Окружение · MCP · Навыки · Супервизор · О программе (features §4: настройки
-/// супервизора — зависят от машины; «О программе» — §5). «Харнес не установлен → Установить» рядом с аккаунтом переключает на
-/// вкладку харнесов и запускает установку; первый заход на MCP/Навыки спрашивает публичный реестр — вкладки не знают друг о
-/// друге, связь здесь. Вкладку «Общие» (settings клиента, R0.5 standalone) добавляет другая задача.
+/// Настройки: вкладки Общие · Аккаунты · Харнесы · Окружение · MCP · Навыки · Супервизор · О программе («Общие» и «О программе» —
+/// настройки клиента, §5; остальные — настройки супервизора, features §4: зависят от машины). «Харнес не установлен → Установить»
+/// рядом с аккаунтом переключает на вкладку харнесов и запускает установку; первый заход на MCP спрашивает публичный реестр —
+/// вкладки не знают друг о друге, связь здесь.
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
     private SettingsTabViewModel? _selectedTab;
 
-    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null)
+    /// <param name="settings">Настройки клиента для вкладки «Общие» (режим супервизора); null — в памяти.</param>
+    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null, IClientSettingsStore? settings = null)
     {
+        General = new GeneralTabViewModel(settings ?? new MemoryClientSettingsStore(), dispatcher);
         Accounts = new AccountsTabViewModel(client, dispatcher);
         Harnesses = new HarnessesTabViewModel(client, dispatcher);
         Environment = new EnvironmentTabViewModel(client, dispatcher);
@@ -67,7 +69,7 @@ public sealed class SettingsViewModel : ViewModelBase
         Skills = new SkillsTabViewModel(client, dispatcher);
         Supervisor = new SupervisorTabViewModel(client, dispatcher);
         About = new AboutTabViewModel(update, dispatcher);
-        Tabs = [Accounts, Harnesses, Environment, Mcp, Skills, Supervisor, About];
+        Tabs = [General, Accounts, Harnesses, Environment, Mcp, Skills, Supervisor, About];
         _selectedTab = Accounts;
 
         Accounts.Changed += OnTabChanged;
@@ -82,6 +84,9 @@ public sealed class SettingsViewModel : ViewModelBase
     }
 
     public ObservableCollection<SettingsTabViewModel> Tabs { get; }
+
+    /// <summary>Вкладка «Общие» (R0.5b): режим супервизора — настройки клиента, не супервизора.</summary>
+    public GeneralTabViewModel General { get; }
 
     public AccountsTabViewModel Accounts { get; }
 

@@ -15,6 +15,7 @@ public sealed class TabIcon : IValueConverter
     {
         var key = (value as string) switch
         {
+            "Общие" => "IconSet",
             "Аккаунты" => "IconUser",
             "Харнесы" => "IconTerm",
             "Окружение" => "IconEnv",
