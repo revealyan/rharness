@@ -97,6 +97,9 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(EmptyResult))]
 [JsonSerializable(typeof(SessionArchiveParams))]
 [JsonSerializable(typeof(SessionListParams))]
+// R0.5c: перенос сессии и уведомление об имени
+[JsonSerializable(typeof(SessionHandoffParams))]
+[JsonSerializable(typeof(SessionRenamedNotification))]
 
 // project/* (R0.3)
 [JsonSerializable(typeof(ProjectInfo))]
