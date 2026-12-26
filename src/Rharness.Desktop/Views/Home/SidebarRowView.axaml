@@ -77,8 +77,8 @@
         <!-- вертикальная линия дерева -->
         <Border Grid.Column="1" Width="1" Height="22" CornerRadius="0.5" Margin="7,0,9,0" VerticalAlignment="Center"
                 Background="{DynamicResource StekloLineStrongBrush}" IsVisible="{Binding IsChild}" />
-        <!-- шеврон родителя: свернуть/развернуть дочек -->
-        <Button Grid.Column="2" Classes="ghost icon" Width="20" Height="20" MinHeight="0" Padding="2" Margin="0,0,4,0"
+        <!-- шеврон родителя: свернуть/развернуть дочек; быстрый двойной клик по нему — не «переименовать» (код-бихайнд) -->
+        <Button Grid.Column="2" Name="Chevron" Classes="ghost icon" Width="20" Height="20" MinHeight="0" Padding="2" Margin="0,0,4,0"
                 VerticalAlignment="Center" IsVisible="{Binding HasChildren}"
                 Command="{Binding Shell.ToggleChildrenCommand}" CommandParameter="{Binding}">
           <Panel>

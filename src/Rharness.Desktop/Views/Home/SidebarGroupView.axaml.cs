@@ -1,12 +1,14 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Rharness.Presentation.Shell;
 
 namespace Rharness.Desktop.Views.Home;
 
 /// <summary>
 /// Группа сайдбара: правка имени (Enter — <c>CommitProjectRenameCommand</c>, Esc — <c>CancelProjectRenameCommand</c>,
-/// поле получает фокус, когда правка открывается).
+/// поле получает фокус, когда правка открывается). Правку открывают из меню «⋯» — попап закрывается после клика и
+/// возвращает фокус кнопке, поэтому фокус ставим отложенно.
 /// </summary>
 public partial class SidebarGroupView : UserControl
 {
@@ -36,12 +38,18 @@ public partial class SidebarGroupView : UserControl
     {
         if (e.PropertyName == nameof(ProjectGroupViewModel.IsRenaming) && _group?.IsRenaming == true)
         {
-            RenameBox.Focus();
-            RenameBox.SelectAll();
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_group?.IsRenaming == true)
+                {
+                    RenameBox.Focus();
+                    RenameBox.SelectAll();
+                }
+            }, DispatcherPriority.Background);
         }
     }
 
-    private async void OnRenameKeyDown(object? sender, KeyEventArgs e)
+    private void OnRenameKeyDown(object? sender, KeyEventArgs e)
     {
         if (_group is not { Shell: { } shell } group)
         {

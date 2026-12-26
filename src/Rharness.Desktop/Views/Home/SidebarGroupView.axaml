@@ -17,7 +17,7 @@
           <TextBlock Grid.Column="1" Classes="group" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
           <TextBlock Grid.Column="2" Classes="meta dim" Text="{Binding Sessions.Count}" VerticalAlignment="Center" Margin="8,0,6,0" />
         </Grid>
-        <TextBox x:Name="RenameBox" Grid.Column="0" IsVisible="{Binding IsRenaming}" Text="{Binding RenameText, Mode=TwoWay}"
+        <TextBox x:Name="RenameBox" Grid.Column="0" IsVisible="{Binding IsRenaming}" Text="{Binding RenameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  MinHeight="26" Padding="6,2" FontSize="13" ToolTip.Tip="Enter — сохранить, Esc — отмена"
                  KeyDown="OnRenameKeyDown" />
         <Button Grid.Column="1" Classes="ghost icon" Width="22" Height="22" MinHeight="0" Padding="0" VerticalAlignment="Center"

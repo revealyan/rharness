@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Rharness.Presentation;
 using Rharness.Presentation.Shell;
@@ -6,8 +7,8 @@ namespace Rharness.Desktop.Views;
 
 /// <summary>
 /// Раскладка главной: ширина первой колонки — 252 (сайдбар) или 56 (рейка) по <see cref="ShellLayoutSettings.IsSidebarCollapsed"/>.
-/// ColumnDefinition.Width не биндится — ставим из кода; подписка — через DataContext (AppViewModel → Shell → Layout), Shell
-/// пересоздаётся при переподключении.
+/// ColumnDefinition.Width не биндится — ставим из кода. Подписка — через DataContext (AppViewModel → Shell → Layout); Shell
+/// появляется после подключения (и пересоздаётся при переподключении), поэтому слушаем и <see cref="AppViewModel.Shell"/>.
 /// </summary>
 public partial class HomeView : UserControl
 {
@@ -15,6 +16,7 @@ public partial class HomeView : UserControl
 
     public const double RailWidth = 56;
 
+    private AppViewModel? _app;
     private ShellLayoutSettings? _layout;
 
     public HomeView()
@@ -25,21 +27,54 @@ public partial class HomeView : UserControl
 
     private void Attach()
     {
-        if (_layout is { } previous)
+        if (_app is { } previousApp)
         {
-            previous.PropertyChanged -= OnLayoutChanged;
+            previousApp.PropertyChanged -= OnAppChanged;
         }
 
-        _layout = (DataContext as AppViewModel)?.Shell?.Layout;
-        if (_layout is { } layout)
+        DetachLayout();
+        _app = DataContext as AppViewModel;
+        if (_app is { } app)
         {
-            layout.PropertyChanged += OnLayoutChanged;
+            app.PropertyChanged += OnAppChanged;
+            AttachLayout(app.Shell?.Layout);
         }
 
         Apply();
     }
 
-    private void OnLayoutChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnAppChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(AppViewModel.Shell))
+        {
+            return;
+        }
+
+        DetachLayout();
+        AttachLayout(_app?.Shell?.Layout);
+        Apply();
+    }
+
+    private void AttachLayout(ShellLayoutSettings? layout)
+    {
+        _layout = layout;
+        if (layout is not null)
+        {
+            layout.PropertyChanged += OnLayoutChanged;
+        }
+    }
+
+    private void DetachLayout()
+    {
+        if (_layout is { } previous)
+        {
+            previous.PropertyChanged -= OnLayoutChanged;
+        }
+
+        _layout = null;
+    }
+
+    private void OnLayoutChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ShellLayoutSettings.IsSidebarCollapsed))
         {
