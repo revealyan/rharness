@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using Rharness.Protocol;
@@ -45,6 +46,30 @@ internal sealed class PipeTestClient : IDisposable
     }
 
     public bool IsConnected => _inbound.IsConnected;
+
+    /// <summary>Как оболочка: реальный супервизор поднимается не мгновенно (пайпов ещё нет) — повторяем до <paramref name="timeout"/>.</summary>
+    public static async Task<PipeTestClient> ConnectAsync(string pipeName, TimeSpan timeout, CancellationToken ct = default)
+    {
+        var watch = Stopwatch.StartNew();
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            var left = timeout - watch.Elapsed;
+            try
+            {
+                return new PipeTestClient(pipeName, (int)Math.Max(1, left.TotalMilliseconds));
+            }
+            catch (Exception e) when (e is IOException or TimeoutException)
+            {
+                if (left <= TimeSpan.Zero)
+                {
+                    throw;
+                }
+
+                await Task.Delay(100, ct).ConfigureAwait(false);
+            }
+        }
+    }
 
     /// <summary>Кадр (JSON-строка) серверу; конечный <c>\n</c> добавляется при необходимости.</summary>
     public void Send(string json)
