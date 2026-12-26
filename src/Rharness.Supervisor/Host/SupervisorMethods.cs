@@ -12,7 +12,8 @@ namespace Rharness.Supervisor.Host;
 /// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED);
 /// R0.6 — задачи стикера, меню команд и процессы/порты (SupervisorMethods.Tasks.cs / .Processes.cs);
 /// <c>supervisor/*</c>, <c>storage/*</c>, <c>accounts/usage</c> — R0.8c (файлы .Supervisor / .Storage / .Usage).
-/// <c>mcp/*</c> и <c>skills/*</c> — блоки Mcp и Skills (R0.8b, раздел 12); без блоков — заглушки NOT_SUPPORTED.
+/// <c>mcp/*</c> и <c>skills/*</c> — блоки Mcp и Skills (R0.8b, раздел 12); <c>remote/*</c> — блок Remote (R0.10a, раздел 15);
+/// без блоков — заглушки NOT_SUPPORTED.
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static partial class SupervisorMethods
@@ -33,7 +34,8 @@ public static partial class SupervisorMethods
         SupervisorServices? services = null,
         Mcp.McpMethods? mcp = null,
         Skills.SkillsMethods? skills = null,
-        ProjectMethods? projects = null)
+        ProjectMethods? projects = null,
+        Remote.RemoteControl? remote = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
         services ??= SupervisorServices.Default(sessions);
@@ -127,6 +129,9 @@ public static partial class SupervisorMethods
         {
             router.RegisterSkills(skills);
         }
+
+        // remote/* (R0.10a): прямой доступ с телефона — блок подключён composition root'ом или нет
+        RegisterRemote(router, remote);
 
         return router;
     }

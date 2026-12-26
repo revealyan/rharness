@@ -116,4 +116,12 @@ public static class Methods
     public const string SkillsInstall = "skills/install";
     public const string SkillsRemove = "skills/remove";
     public const string SkillsToggle = "skills/toggle";
+
+    // remote/* — Remote control (R0.10a): прямой доступ по LAN / Tailscale — статус, включить, выключить, отозвать клиента
+    public const string RemoteStatus = "remote/status";
+    public const string RemoteEnable = "remote/enable";
+    public const string RemoteDisable = "remote/disable";
+    public const string RemoteRevoke = "remote/revoke";
+    // первое сообщение WebSocket-соединения удалённого клиента (телефон) — с токеном
+    public const string RemoteHandshake = "remote/handshake";
 }

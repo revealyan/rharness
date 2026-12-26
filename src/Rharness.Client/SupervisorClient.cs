@@ -7,7 +7,7 @@ namespace Rharness.Client;
 /// <summary>
 /// Фасад «всё, что нужно оболочке, чтобы говорить с супервизором» (задача 9): подключение (spawn + <c>initialize</c>),
 /// типизированные методы по ресурсам (<see cref="Accounts"/>, <see cref="Harnesses"/>, <see cref="Env"/>, <see cref="Sessions"/>,
-/// <see cref="Approval"/>, <see cref="Files"/>, <see cref="Git"/>, <see cref="Lifecycle"/>, <see cref="Storage"/>, <see cref="Tasks"/>, <see cref="Processes"/>, <see cref="Mcp"/>, <see cref="Skills"/>), события канала — типизированные API.
+/// <see cref="Approval"/>, <see cref="Files"/>, <see cref="Git"/>, <see cref="Lifecycle"/>, <see cref="Storage"/>, <see cref="Tasks"/>, <see cref="Processes"/>, <see cref="Mcp"/>, <see cref="Skills"/>, <see cref="Projects"/>, <see cref="Remote"/>), события канала — типизированные API.
 /// (файл SupervisorClient.Events.cs). Транспорт подменяется: конструктор с
 /// <see cref="IDuplexTransport"/> (в тестах — <see cref="InMemoryTransport"/>), реальный потомок — <see cref="Spawn"/>.
 /// Пока супервизор на часть методов отвечает NOT_SUPPORTED — клиент просто пробрасывает <see cref="RpcException"/>.
@@ -42,6 +42,7 @@ public sealed partial class SupervisorClient : IAsyncDisposable
         Mcp = new McpApi(_connection);
         Skills = new SkillsApi(_connection);
         Projects = new ProjectsApi(_connection);
+        Remote = new RemoteApi(_connection);
     }
 
     /// <summary>Имя и версия оболочки — ушли в <c>initialize</c>.</summary>
@@ -98,6 +99,9 @@ public sealed partial class SupervisorClient : IAsyncDisposable
     public SkillsApi Skills { get; }
     /// <summary><c>project/*</c> — проекты сайдбара (R0.3).</summary>
     public ProjectsApi Projects { get; }
+
+    /// <summary><c>remote/*</c> — Remote control: включить, статус (url и токен для QR), выключить, отозвать (R0.10a; capability <c>remote.control</c>).</summary>
+    public RemoteApi Remote { get; }
 
     /// <summary>Спавнит rharness-supervisor как потомка (режим child, АДР-002) там, где его нашёл локатор.</summary>
     /// <exception cref="SupervisorNotFoundException">Ни настройка, ни папка оболочки не дали exe.</exception>

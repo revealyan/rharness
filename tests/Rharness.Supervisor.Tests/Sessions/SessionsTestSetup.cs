@@ -69,13 +69,15 @@ internal sealed partial class SessionsTestSetup
     /// <param name="store">Настоящее хранилище для тестов R0.5; null — без истории.</param>
     /// <param name="keys">Именованные аккаунты по ключу и база харнеса (R0.8a); null — блок не подключён.</param>
     /// <param name="projects">Проекты (R0.3); null — без проектов.</param>
+    /// <param name="decorateChannel">Обернуть «stdout» канала (R0.10a: RemoteTap поверх <see cref="Output"/>); null — как есть.</param>
     public SessionsTestSetup(
         SessionManagerOptions? options = null,
         Func<FakeHarnessAdapter>? adapterFactory = null,
         HarnessLaunch? launchOverride = null,
         ISessionStore? store = null,
         KeyAccountsTestSetup? keys = null,
-        IProjectStore? projects = null)
+        IProjectStore? projects = null,
+        Func<TextWriter, TextWriter>? decorateChannel = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
@@ -91,7 +93,7 @@ internal sealed partial class SessionsTestSetup
         FileSystem.CreateDirectory(ProjectPath);
         Accounts.Accounts.Add(new HarnessAccount(OAuthAccountId, "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.Native, Rharness.Supervisor.Accounts.AccountSource.Config));
 
-        Outbound = new OutboundCalls(new RpcWriter(Output));
+        Outbound = new OutboundCalls(new RpcWriter(decorateChannel?.Invoke(Output) ?? Output));
         Manager = new SessionManager(
             new HarnessCatalog(),
             harness => LaunchOverride ?? HarnessLaunch.Installed(Locator, harness),
