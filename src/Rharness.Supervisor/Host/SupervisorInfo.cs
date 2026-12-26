@@ -6,7 +6,7 @@ namespace Rharness.Supervisor.Host;
 public static class SupervisorInfo
 {
     /// <summary>Семвер <c>rharness-supervisor</c>; константа, пока нет версий сборки.</summary>
-    public const string Version = "0.3.0";
+    public const string Version = "0.3.1";
 
     /// <summary>Кодирование канала — пока только json (АДР-003).</summary>
     public const string WireEncoding = "json";
