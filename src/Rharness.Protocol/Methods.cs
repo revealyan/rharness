@@ -19,6 +19,10 @@ public static class Methods
     public const string AccountsDelete = "accounts/delete";
     public const string AccountsModels = "accounts/models";
 
+    // accounts/usage — лимиты подписки/плана (5 часов · неделя), R0.8c; обновление — уведомление accounts/usageChanged
+    public const string AccountsUsage = "accounts/usage";
+    public const string AccountsUsageChanged = "accounts/usageChanged";
+
     // defaults/* — «база» харнеса: аккаунт и модель для session/start без явных полей
     public const string DefaultsGet = "defaults/get";
     public const string DefaultsSet = "defaults/set";
@@ -65,4 +69,17 @@ public static class Methods
     public const string GitLog = "git/log";
     public const string GitShow = "git/show";
     public const string GitBranches = "git/branches";
+
+    // supervisor/* — жизненный цикл супервизора (R0.8c): статус, корректный выход, перезапуск, хвост лога
+    public const string SupervisorStatus = "supervisor/status";
+    public const string SupervisorShutdown = "supervisor/shutdown";
+    public const string SupervisorRestart = "supervisor/restart";
+    public const string SupervisorLogsTail = "supervisor/logs/tail";
+
+    // storage/* — архив и хранение (R0.8c): наша база транскриптов
+    public const string StorageStats = "storage/stats";
+    public const string StoragePrune = "storage/prune";
+    public const string StorageExport = "storage/export";
+    public const string StorageVacuum = "storage/vacuum";
+    public const string StorageClear = "storage/clear";
 }

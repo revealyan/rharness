@@ -9,12 +9,17 @@ namespace Rharness.Supervisor.Host;
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
 /// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5),
-/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED).
+/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED);
+/// <c>supervisor/*</c>, <c>storage/*</c>, <c>accounts/usage</c> — R0.8c (файлы .Supervisor / .Storage / .Usage).
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static partial class SupervisorMethods
 {
-    /// <summary>Роутер со всеми методами; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
+    /// <summary>
+    /// Роутер со всеми методами; <paramref name="onInitialized"/> получает clientInfo оболочки для лога,
+    /// <paramref name="services"/> — блоки R0.8c (null → жизненный цикл на дефолтном <see cref="SupervisorLifecycle"/>:
+    /// child, этот процесс, без лога).
+    /// </summary>
     public static MethodRouter CreateRouter(
         SessionManager sessions,
         AccountsMethods accounts,
@@ -22,9 +27,11 @@ public static partial class SupervisorMethods
         EnvironmentDetector detector,
         Action<ClientInfo?>? onInitialized = null,
         Files.FilesMethods? files = null,
-        Git.GitMethods? git = null)
+        Git.GitMethods? git = null,
+        SupervisorServices? services = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
+        services ??= SupervisorServices.Default(sessions);
 
         // accounts/* — блок Accounts + кэш статусов; именованные аккаунты по ключу и база харнеса — R0.8a
         router.Register<AccountsDetectParams, AccountsResult>(Methods.AccountsDetect, accounts.DetectAsync);
@@ -79,6 +86,9 @@ public static partial class SupervisorMethods
         {
             router.RegisterGit(git);
         }
+
+        // R0.8c: жизненный цикл
+        RegisterSupervisor(router, sessions, services.Lifecycle);
 
         return router;
     }

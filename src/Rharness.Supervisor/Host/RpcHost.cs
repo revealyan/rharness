@@ -10,10 +10,12 @@ namespace Rharness.Supervisor.Host;
 /// Обработчик не блокирует чтение: долгий запрос не мешает следующему («порядок ответов не гарантирован», раздел 1).
 /// Конец stdin — корректный выход: дождаться незавершённых обработчиков. I/O — TextReader/TextWriter снаружи, чтобы гонять на строках.
 /// stderr — только лог.
+/// R0.8c: второй путь выхода — <see cref="ShutdownSignal"/> (<c>supervisor/shutdown</c>): stdin больше не читаем, дожидаемся
+/// обработчиков (ответ на shutdown уходит первым) и возвращаем код сигнала; чтение stdin, оставшееся висеть, умирает вместе с процессом.
 /// </summary>
 public sealed class RpcHost
 {
-    /// <summary>Код выхода после конца stdin (раздел 1).</summary>
+    /// <summary>Код выхода после конца stdin (раздел 1) и после <c>supervisor/shutdown</c>.</summary>
     public const int ExitCodeEof = 0;
 
     /// <summary>Код выхода после ответа -32001: канал закрывается (раздел 2).</summary>
@@ -22,49 +24,76 @@ public sealed class RpcHost
     // обработчики держим в списке до конца stdin, чтобы дождаться их; черновые задачи вычищаем, когда список разросся
     private const int PendingPruneThreshold = 64;
 
+    private readonly object _pendingGate = new();
+    private readonly List<Task> _pending = [];
     private readonly TextReader _input;
     private readonly RpcWriter _writer;
     private readonly MethodRouter _router;
     private readonly OutboundCalls _outbound;
     private readonly TextWriter? _log;
-    private readonly List<Task> _pending = [];
+    private readonly ShutdownSignal _shutdown;
 
-    public RpcHost(TextReader input, RpcWriter writer, MethodRouter router, OutboundCalls outbound, TextWriter? log = null)
+    /// <param name="shutdown">Сигнал выхода; null — свой (хост без <c>supervisor/shutdown</c> всё равно умеет выходить по сигналу).</param>
+    public RpcHost(TextReader input, RpcWriter writer, MethodRouter router, OutboundCalls outbound, TextWriter? log = null, ShutdownSignal? shutdown = null)
     {
         _input = input;
         _writer = writer;
         _router = router;
         _outbound = outbound;
         _log = log;
+        _shutdown = shutdown ?? new ShutdownSignal();
     }
 
-    /// <summary>Читает stdin до конца (или до -32001) и возвращает код выхода процесса.</summary>
+    /// <summary>Читает stdin до конца (или до -32001, или до сигнала выхода) и возвращает код выхода процесса.</summary>
     public async Task<int> RunAsync(CancellationToken ct = default)
+    {
+        var reading = ReadLoopAsync(ct);
+        var finished = await Task.WhenAny(reading, _shutdown.Completion).ConfigureAwait(false);
+        if (finished == reading)
+        {
+            return await reading.ConfigureAwait(false);
+        }
+
+        // выход запросили изнутри: строку, которая могла прийти, не разбираем; обработчики доделывают — ответ на shutdown уже пишется
+        await FinishAsync().ConfigureAwait(false);
+        return await _shutdown.Completion.ConfigureAwait(false);
+    }
+
+    private async Task<int> ReadLoopAsync(CancellationToken ct)
     {
         while (true)
         {
             var line = await _input.ReadLineAsync(ct).ConfigureAwait(false);
-            if (line is null)
+            if (line is null || _shutdown.IsRequested)
             {
                 await FinishAsync().ConfigureAwait(false);
                 return ExitCodeEof;
             }
 
-            var handling = DispatchLine(line, ct);
-            if (!handling.IsCompleted)
-            {
-                _pending.Add(handling);
-                if (_pending.Count > PendingPruneThreshold)
-                {
-                    _pending.RemoveAll(t => t.IsCompleted);
-                }
-            }
+            Track(DispatchLine(line, ct));
 
             // состояние handshake роутер меняет синхронно — до первого await в обработчике initialize
             if (_router.State == HandshakeState.VersionMismatch)
             {
                 await FinishAsync().ConfigureAwait(false);
                 return ExitCodeProtocolMismatch;
+            }
+        }
+    }
+
+    private void Track(Task handling)
+    {
+        if (handling.IsCompleted)
+        {
+            return;
+        }
+
+        lock (_pendingGate)
+        {
+            _pending.Add(handling);
+            if (_pending.Count > PendingPruneThreshold)
+            {
+                _pending.RemoveAll(t => t.IsCompleted);
             }
         }
     }
@@ -137,10 +166,17 @@ public sealed class RpcHost
         }
     }
 
+    /// <summary>Снимок незавершённых под замком: параллельный FinishAsync (EOF и сигнал одновременно) не мешает.</summary>
     private async Task FinishAsync()
     {
-        await Task.WhenAll(_pending).ConfigureAwait(false);
-        _pending.Clear();
+        Task[] pending;
+        lock (_pendingGate)
+        {
+            pending = [.. _pending];
+            _pending.Clear();
+        }
+
+        await Task.WhenAll(pending).ConfigureAwait(false);
     }
 
     private void Log(string message) => _log?.WriteLine($"rharness-supervisor: {message}");
