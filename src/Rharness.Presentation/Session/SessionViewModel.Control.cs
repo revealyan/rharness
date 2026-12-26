@@ -43,7 +43,7 @@ public sealed partial class SessionViewModel
         Composer.Error = null;
         try
         {
-            if (SessionId is { } old && Cards.Process.IsRunning != false)
+            if (SessionId is { } old && Panels.Process.IsRunning != false)
             {
                 try
                 {
@@ -68,14 +68,14 @@ public sealed partial class SessionViewModel
         }
     }
 
-    /// <summary>Чистый контекст: транскрипт, шаги, апрувы, карточки и usage — заново; нумерация событий новой сессии с начала.</summary>
+    /// <summary>Чистый контекст: транскрипт, шаги, апрувы, панели и usage — заново; нумерация событий новой сессии с начала.</summary>
     private void Reset()
     {
         Transcript.Clear();
         _steps.Clear();
         _approvals.Clear();
-        Cards.Changes.BeginTurn();
-        Cards.Process.Reset();
+        Panels.Changes.BeginTurn();
+        Panels.Process.Reset();
         Usage.Reset();
         ResetSeq();
         HasEnded = false;

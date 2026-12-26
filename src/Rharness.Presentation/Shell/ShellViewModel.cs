@@ -10,7 +10,7 @@ namespace Rharness.Presentation.Shell;
 /// сессия (черновик с чипами композера), активная сессия. Строки сайдбара — <see cref="SessionListItemViewModel"/> для всех
 /// сессий супервизора, живых и закрытых из хранилища (R0.5); <see cref="SessionViewModel"/> с транскриптом — только для
 /// открытых и черновиков; при открытии транскрипт подгружается из <c>session/history</c>.
-/// Файлы: тело (это) · ShellViewModel.Sessions (список, новая сессия, открытие) · ShellViewModel.Events (события канала).
+/// Правая колонка — <see cref="Dock"/> (DockViewModel). Файлы: тело (это) · ShellViewModel.Sessions (список, новая сессия, открытие) · ShellViewModel.Events (события канала).
 /// </summary>
 public sealed partial class ShellViewModel : ViewModelBase
 {
@@ -33,6 +33,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         _dispatcher = dispatcher;
         _folderPicker = folderPicker ?? NullFolderPicker.None;
         Layout = new ShellLayoutSettings(layout);
+        Dock = new DockViewModel(Layout); // правая колонка: порядок и состояние панелей — та же раскладка (R0.6b)
         Machines = new MachineTabsViewModel(client.Supervisor); // handshake уже сделан — имя машины известно
         NewSessionCommand = new RharnessCommand(() =>
         {
@@ -64,6 +65,7 @@ public sealed partial class ShellViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(HasActiveSession));
                 CloseActiveCommand.RaiseCanExecuteChanged();
+                Dock.Attach(value?.Panels); // содержимое колонки — панели активной сессии
             }
 
             // строка пересчитывается даже при той же ссылке: черновик получил id (IdentityChanged) — строка появилась
@@ -93,6 +95,9 @@ public sealed partial class ShellViewModel : ViewModelBase
     }
 
     public bool HasActiveSession => ActiveSession is not null;
+
+    /// <summary>Правая колонка dock (R0.6b): панели, их порядок, видимость, «закреплено», меню «+».</summary>
+    public DockViewModel Dock { get; }
 
     public int TotalCount => _items.Values.Count(item => !item.IsArchived);
 

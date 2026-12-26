@@ -81,7 +81,7 @@ public sealed partial class SessionViewModel
     {
         var change = new FileChangeViewModel(edit.ToolCallId, edit.Path, edit.AddLines, edit.DelLines, edit.Diff, edit.At);
         Step(edit.ToolCallId, edit.At).AttachFileEdit(change);
-        Cards.Changes.Add(change);
+        Panels.Changes.Add(change);
     }
 
     private void OnCommand(CommandEvent command) => Step(command.ToolCallId, command.At).AttachCommand(command.Command);

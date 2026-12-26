@@ -109,8 +109,8 @@ public partial class SessionViewModelTests
         Assert.False(group.IsOpen);
         Assert.Equal("Read C:\\work\\app\\Program.cs", group.Steps[0].Summary);
         Assert.Equal(("Edit: src/App.cs", "готово · 100 мс"), (group.Steps[1].Summary, group.Steps[1].StatusText));
-        Assert.Equal(("src/App.cs", "+3 −1"), (session.Cards.Changes.Files[0].Path, session.Cards.Changes.Files[0].Stats));
-        Assert.Equal("1 файл +3 −1", session.Cards.Changes.Summary);
+        Assert.Equal(("src/App.cs", "+3 −1"), (session.Panels.Changes.Files[0].Path, session.Panels.Changes.Files[0].Stats));
+        Assert.Equal("1 файл +3 −1", session.Panels.Changes.Summary);
 
         var approval = (ApprovalItem)session.Transcript[4];
         Assert.True(approval.IsPending);

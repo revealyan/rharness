@@ -24,7 +24,7 @@ public sealed partial class HomeViewTests : HeadlessTest
             Assert.True(window.Find<HomeView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<SidebarView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<ChatView>()!.IsEffectivelyVisible);
-            Assert.True(window.Find<CardsView>()!.IsEffectivelyVisible);
+            Assert.True(window.Find<DockView>()!.IsEffectivelyVisible);
             Assert.NotNull(window.VisibleText("Все: 0 · Ждут: 0")); // счётчики сайдбара
             Assert.NotNull(window.VisibleText("Сессий пока нет")); // пустое состояние в центре чата
             Assert.NotNull(window.VisibleText("Нет активной сессии")); // и в колонке карточек

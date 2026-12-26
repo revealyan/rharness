@@ -48,7 +48,7 @@
     <Grid ColumnDefinitions="252,*,392" Name="Columns">
       <home:SidebarView />
       <home:ChatView Grid.Column="1" />
-      <home:CardsView Grid.Column="2" />
+      <home:DockView Grid.Column="2" />
     </Grid>
   </Border>
 </UserControl>

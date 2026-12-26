@@ -51,8 +51,8 @@ public partial class SessionViewModelTests
         var card = Assert.Single(session.Transcript.OfType<ProcessExitedItem>());
         Assert.Equal((1, "crash", "…последние 4 КБ…"), (card.ExitCode, card.Reason, card.StderrTail));
         Assert.Equal("Процесс харнеса умер (код 1) — crash", card.Title);
-        Assert.False(session.Cards.Process.IsRunning);
-        Assert.Equal("Умер · код 1 — crash", session.Cards.Process.StatusText);
+        Assert.False(session.Panels.Process.IsRunning);
+        Assert.Equal("Умер · код 1 — crash", session.Panels.Process.StatusText);
         Assert.True(session.HasEnded);
         Assert.Equal(SessionState.Exited, session.State);
         Assert.False(session.SendCommand.CanExecute); // PROCESS_DIED не ждём — просим перезапустить
@@ -65,7 +65,7 @@ public partial class SessionViewModelTests
         Assert.DoesNotContain("prompt", supervisor.Requests.Where(r => r.Method == Methods.SessionStart).Last().Params!.Value.GetRawText());
         Assert.Empty(session.Transcript); // чистый контекст — история не переносится (resume нет)
         Assert.False(session.HasEnded);
-        Assert.Null(session.Cards.Process.IsRunning);
+        Assert.Null(session.Panels.Process.IsRunning);
         Assert.Equal(@"C:\work\app", session.ProjectPath); // та же спека, чипы закреплены
         var row = Assert.Single(Assert.Single(app.Shell!.Projects).Sessions);
         Assert.Equal(("s_2", SessionState.Idle), (row.SessionId, row.State));

@@ -32,7 +32,7 @@ public sealed partial class SessionViewModel
 
         var message = new UserMessageItem(text, DateTime.UtcNow);
         _pendingUser.Enqueue(message);
-        Cards.Changes.BeginTurn();
+        Panels.Changes.BeginTurn();
         Add(message);
         _turnEnded = NewTurnSignal();
         IsRunning = true;

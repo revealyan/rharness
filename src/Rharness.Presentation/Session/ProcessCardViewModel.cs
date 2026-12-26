@@ -2,26 +2,13 @@ using Rharness.Protocol;
 
 namespace Rharness.Presentation.Session;
 
-/// <summary>Карточка колонки справа (features 10.4): заголовок и видимость; данные — у наследников.</summary>
-public abstract class CardViewModelBase(string title) : ViewModelBase
-{
-    private bool _isVisible = true;
-
-    public string Title { get; } = title;
-
-    public bool IsVisible
-    {
-        get => _isVisible;
-        set => Set(ref _isVisible, value);
-    }
-}
-
 /// <summary>
-/// Карточка «Процесс»: PID · жив/умер · код · stderr · перезапуск (features 10.4, 5.6). Данные — из <c>processState</c>
+/// Панель «Процесс»: PID · жив/умер · код · stderr · перезапуск (features 10.4, 5.6). Данные — из <c>processState</c>
 /// (раздел 4); <see cref="IsRunning"/> null — события ещё не было (черновик сессии). «Перезапустить» подключает
 /// <see cref="SessionViewModel"/> — в сборке 1 это новая сессия с чистым контекстом в том же проекте.
+/// Заголовок и «✕» — у панели dock (<c>DockPanelView</c>), здесь только содержимое.
 /// </summary>
-public sealed class ProcessCardViewModel() : CardViewModelBase("Процесс")
+public sealed class ProcessCardViewModel() : ViewModelBase
 {
     private bool? _isRunning;
     private int? _pid;
@@ -110,7 +97,7 @@ public sealed class ProcessCardViewModel() : CardViewModelBase("Процесс")
         StderrTail = state.StderrTail;
     }
 
-    /// <summary>Новый запуск того же проекта — карточка снова «неизвестна» до первого processState.</summary>
+    /// <summary>Новый запуск того же проекта — панель снова «неизвестна» до первого processState.</summary>
     public void Reset()
     {
         IsRunning = null;

@@ -4,7 +4,7 @@ using Rharness.Protocol;
 namespace Rharness.Presentation.Session;
 
 /// <summary>
-/// Сессия: транскрипт + композер + карточки + usage + состояние процесса. Черновик (<see cref="IsDraft"/>) — сессия,
+/// Сессия: транскрипт + композер + панели dock + usage + состояние процесса. Черновик (<see cref="IsDraft"/>) — сессия,
 /// которую ещё не запускали: чипы композера и есть спека запуска, первая отправка делает <c>session/start</c> с промптом.
 /// С R0.5 открытая сессия сначала подгружает историю из <c>session/history</c> (SessionViewModel.History), а закрытую
 /// можно продолжить (<see cref="ResumeCommand"/>, SessionViewModel.Resume) и переименовать (SessionViewModel.Rename).
@@ -25,7 +25,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         _client = client;
         _dispatcher = dispatcher;
         Composer = new ComposerViewModel();
-        Cards = new CardsViewModel();
+        Panels = new SessionPanelsViewModel(client, dispatcher);
         Usage = new UsageViewModel();
         InitMode();
 
@@ -53,7 +53,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         }, () => CanCancelResume, dispatcher); // «Отмена» в режиме возобновления (R0.3)
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
         Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
-        Cards.Process.RestartCommand = RestartCommand;
+        Panels.Process.RestartCommand = RestartCommand;
     }
 
     public ComposerViewModel Composer { get; }

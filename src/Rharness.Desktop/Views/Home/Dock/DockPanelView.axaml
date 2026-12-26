@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:dock="using:Rharness.Desktop.Views.Home.Dock"
+             x:Class="Rharness.Desktop.Views.Home.Dock.DockPanelView">
+  <UserControl.Resources>
+    <dock:PanelIconConverter x:Key="PanelIcon" />
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Кнопки «±» и «✕» в шапке панели (v2): 24×24, тусклые, hover — белое 10 % -->
+    <Style Selector="Button.close">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    </Style>
+    <Style Selector="Button.close /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+    <!-- Панель, которую тянут: полупрозрачная (BD2: .card.drag opacity .45) -->
+    <Style Selector="Border.drag">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Панель dock (R0.6b, кадр H): шапка 32 px — иконка · название · подзаголовок тусклым · «±» (свернуть содержимое) · «✕» (скрыть,
+       вернуть — меню «+»); за шапку перетаскивают (хост DockView захватывает указатель). Содержимое — Content по DataTemplate
+       (ChangesCardView, ProcessCardView…). Классы drag / drop-before / drop-after и активацию содержимого (IPanelActivation)
+       ставит код-бихайнд. DataContext — DockPanelViewModel. -->
+  <Border x:Name="Root" Classes="card enter" Padding="14,10" Margin="12,0,12,8">
+    <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
+    <Panel>
+      <Border x:Name="DropTop" Height="2" CornerRadius="1" Background="{DynamicResource StekloAccentLightBrush}"
+              VerticalAlignment="Top" Margin="0,-10,0,0" IsVisible="False" />
+      <Border x:Name="DropBottom" Height="2" CornerRadius="1" Background="{DynamicResource StekloAccentLightBrush}"
+              VerticalAlignment="Bottom" Margin="0,0,0,-6" IsVisible="False" />
+      <StackPanel Spacing="6">
+        <Grid x:Name="DragHandle" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8" MinHeight="32" Cursor="SizeAll">
+          <ctl:StekloIcon Data="{Binding Icon, Converter={StaticResource PanelIcon}}" Size="14" VerticalAlignment="Center"
+                          Foreground="{DynamicResource StekloDimBrush}" />
+          <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Title}" />
+          <TextBlock Grid.Column="2" Classes="meta dim" VerticalAlignment="Center" Margin="2,0,0,0" Text="{Binding Subtitle}"
+                     IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Button Grid.Column="4" Classes="close" Command="{Binding ToggleCommand}" ToolTip.Tip="Свернуть / развернуть">
+            <Panel>
+              <ctl:StekloIcon Data="{StaticResource IconChevronUp}" Size="14" IsVisible="{Binding !IsCollapsed}" />
+              <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="14" IsVisible="{Binding IsCollapsed}" />
+            </Panel>
+          </Button>
+          <Button Grid.Column="5" Classes="close" Command="{Binding HideCommand}" ToolTip.Tip="Скрыть панель">
+            <ctl:StekloIcon Data="{StaticResource IconX}" Size="14" />
+          </Button>
+        </Grid>
+        <ContentControl x:Name="Body" Content="{Binding Content}" IsVisible="{Binding !IsCollapsed}" />
+      </StackPanel>
+    </Panel>
+  </Border>
+</UserControl>
