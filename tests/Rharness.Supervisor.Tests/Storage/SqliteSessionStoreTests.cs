@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Rharness.Protocol;
@@ -48,6 +49,8 @@ public partial class SqliteSessionStoreTests : IDisposable
 
         using var again = SqliteSessionStore.Open(paths);
         Assert.Equal(StorageSchema.CurrentVersion, Version(again.DatabaseFile));
+        Assert.Equal(14, StorageSchema.CurrentVersion); // 14 — R0.8b: mcp_servers
+        Assert.Equal(1L, Convert.ToInt64(Execute(again.DatabaseFile, $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{StorageSchema.McpServersTable}'"), CultureInfo.InvariantCulture));
     }
 
     [Fact]

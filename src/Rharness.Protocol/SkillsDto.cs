@@ -32,4 +32,4 @@ public sealed record SkillsListResult(IReadOnlyList<SkillInfo> Skills);
 public sealed record SkillIdParams(string Id);
 
 /// <summary><c>params</c> <c>skills/toggle</c>: <see cref="Enabled"/> обязателен (null — ошибка, а не «выключить»).</summary>
-public sealed record SkillsToggleParams(string Id, bool? Enabled);
+public sealed record SkillsToggleParams(string Id, bool? Enabled = null);

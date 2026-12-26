@@ -106,4 +106,4 @@ public sealed record McpUpdateParams(string Id, string? Name = null, McpServerSp
 public sealed record McpIdParams(string Id);
 
 /// <summary><c>params</c> <c>mcp/toggle</c>: <see cref="Enabled"/> обязателен (null — ошибка, а не «выключить»).</summary>
-public sealed record McpToggleParams(string Id, bool? Enabled);
+public sealed record McpToggleParams(string Id, bool? Enabled = null);
