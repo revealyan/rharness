@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using Rharness.Protocol;
+using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Sessions;
 
 namespace Rharness.Supervisor.Tests.Sessions;
@@ -62,9 +63,12 @@ public class SessionProcessesTests
         Assert.Equal((int)RpcErrorCode.SessionNotFound, unknown.Code);
         adapter.Die();
         await setup.WaitForEventsAsync(2, Ct);
+        // состояние «умер» применяет насос асинхронно относительно появления события в канале — ждём, а не assert сразу
+        await setup.WaitUntilAsync(() => IsProcessDied(manager, result.SessionId), Ct);
         var died = await SessionAssert.ErrorOf(manager.ProcessesAsync(new SessionFilterParams(result.SessionId), Ct));
         Assert.Equal((int)RpcErrorCode.ProcessDied, died.Code);
         await manager.CloseAsync(new(result.SessionId), Ct);
+        await setup.WaitUntilAsync(() => IsSessionNotFound(manager, result.SessionId), Ct);
         var closed = await SessionAssert.ErrorOf(manager.ProcessesAsync(new SessionFilterParams(result.SessionId), Ct));
         Assert.Equal((int)RpcErrorCode.SessionNotFound, closed.Code);
     }
@@ -151,4 +155,30 @@ public class SessionProcessesTests
         setup.Frames().Where(f => f.Method == Methods.ProcessSnapshot)
             .Select(f => f.Params!.Value.Deserialize(ProtocolJson.Wire.ProcessSnapshotNotification)!)
             .ToList();
+
+    private static bool IsProcessDied(SessionManager manager, string sessionId)
+    {
+        try
+        {
+            manager.ProcessesAsync(new SessionFilterParams(sessionId), Ct).GetAwaiter().GetResult();
+            return false;
+        }
+        catch (RpcException e)
+        {
+            return e.Error.Code == (int)RpcErrorCode.ProcessDied;
+        }
+    }
+
+    private static bool IsSessionNotFound(SessionManager manager, string sessionId)
+    {
+        try
+        {
+            manager.ProcessesAsync(new SessionFilterParams(sessionId), Ct).GetAwaiter().GetResult();
+            return false;
+        }
+        catch (RpcException e)
+        {
+            return e.Error.Code == (int)RpcErrorCode.SessionNotFound;
+        }
+    }
 }
