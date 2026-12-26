@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:tabs="using:Rharness.Desktop.Views.Settings"
+             xmlns:conv="using:Rharness.Desktop.Views.Settings"
+             x:Class="Rharness.Desktop.Views.Settings.McpTabView">
+  <UserControl.Resources>
+    <conv:IsEmpty x:Key="IsEmpty" />
+  </UserControl.Resources>
+
+  <!-- Вкладка «MCP» (features 4.32, 4.34): слева публичный реестр (поиск · «ещё» · «Установить»), справа «Мои серверы»
+       (вкл/выкл · «Изменить» · «Удалить» · «Добавить вручную»); формы — карточкой сверху. Внизу — как материализуется.
+       DataContext — McpTabViewModel; строка реестра — McpRegistryItemViewModel, сервер — McpServerItemViewModel. -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Classes="caption" TextWrapping="Wrap" Text="Серверы инструментов, которые харнес поднимет для сессии. Один реестр на все аккаунты." />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
+    <TextBlock DockPanel.Dock="Bottom" Classes="caption dim" Text="{Binding NoteText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+
+    <ScrollViewer>
+      <StackPanel Spacing="16">
+        <tabs:McpEditorView IsVisible="{Binding IsEditing}" />
+        <tabs:McpSecretFormView IsVisible="{Binding IsSecretFormOpen}" />
+
+        <Grid ColumnDefinitions="*,24,*" IsVisible="{Binding !IsEditing}">
+          <!-- Реестр -->
+          <StackPanel Spacing="8">
+            <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Реестр" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Watermark="поиск: github, postgres, context7…" Text="{Binding Search, Mode=TwoWay}">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="1" Classes="ghost" Content="Найти" Command="{Binding SearchCommand}" />
+            </Grid>
+            <TextBlock Classes="caption dim" Text="{Binding RegistryStatusText}" TextWrapping="Wrap" />
+            <TextBlock Classes="caption dim" Text="Введите запрос или нажмите «Найти» — покажем популярное из публичного реестра registry.modelcontextprotocol.io."
+                       TextWrapping="Wrap" IsVisible="{Binding RegistryHintVisible}" />
+            <ItemsControl ItemsSource="{Binding Registry}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="tile">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <StackPanel Spacing="3">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
+                          <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding Id}" />
+                        </StackPanel>
+                        <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
+                        <TextBlock Classes="caption dim mono" Text="{Binding LaunchText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="body2 danger" Text="{Binding Error}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="outline" Content="{Binding InstallText}" Command="{Binding InstallCommand}"
+                              CommandParameter="{Binding}" VerticalAlignment="Top" IsEnabled="{Binding !IsInstalled}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="ghost" Content="Ещё" Command="{Binding MoreCommand}" HorizontalAlignment="Left" IsVisible="{Binding HasMore}" />
+          </StackPanel>
+
+          <!-- Мои серверы -->
+          <StackPanel Grid.Column="2" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Мои серверы" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="accent" Content="Добавить вручную" Command="{Binding AddManualCommand}" />
+            </Grid>
+            <TextBlock Classes="caption dim" Text="Серверов нет — установите из реестра слева или добавьте команду/адрес вручную."
+                       TextWrapping="Wrap" IsVisible="{Binding Servers.Count, Converter={StaticResource IsEmpty}}" />
+            <ItemsControl ItemsSource="{Binding Servers}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="tile">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <StackPanel Spacing="3">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
+                          <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
+                          <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
+                          <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+                          <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding SourceText}" />
+                        </StackPanel>
+                        <TextBlock Classes="caption dim mono" Text="{Binding LaunchText}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding SecretLines}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock Classes="caption mono faint" Text="{Binding}" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                        <Button Classes="ghost" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
+                        <Button Classes="ghost" Content="Изменить" Command="{Binding EditCommand}" />
+                        <Button Classes="ghost" Content="Удалить" Command="{Binding RemoveCommand}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
