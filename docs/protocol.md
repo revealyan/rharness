@@ -32,6 +32,7 @@
 | `encoding` | пока только `"json"` (АДР-003) |
 | `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
 | `clientInfo` | имя и версия оболочки, только для лога |
+| `supervisorName` | R0.3: имя машины, на которой работает супервизор — таб «Машины» в сайдбаре (features 2.1); null — «Этот компьютер» (до удалённых супервизоров, R0.10) |
 
 Повторный `initialize` на открытом канале допустим, ответ тот же (идемпотентен). `? решение дочери: повторный initialize идемпотентен — проще для переподключения в standalone`
 
@@ -105,10 +106,11 @@
 | `session/start` | спека запуска (ниже) | `{sessionId, model, cwd, permissionMode, capabilities}` | `HARNESS_NOT_INSTALLED`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID`, `PROJECT_NOT_FOUND`, `HARNESS_START_FAILED`, `HANDSHAKE_TIMEOUT`, `NOT_SUPPORTED`, `SUPERVISOR_BUSY` |
 | `session/sendMessage` | `{sessionId, text}` | `{}` | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED` |
 | `session/interrupt` | `{sessionId}` | `{}` — эффект виден событием `turnEnd` с `stopReason: "interrupted"` | `SESSION_NOT_FOUND`, `NOT_SUPPORTED`, `PROCESS_DIED` |
-| `session/list` | `{}` | `{sessions: SessionInfo[]}` — живые (по времени старта), затем закрытые и умершие из хранилища (R0.5, раздел 10; `state: exited`, переживают перезапуск супервизора), последние сверху | — |
+| `session/list` | `{includeArchived?}` | `{sessions: SessionInfo[]}` — живые (по времени старта), затем закрытые и умершие из хранилища (R0.5, раздел 10; `state: exited`, переживают перезапуск супервизора), последние сверху. R0.3: архивные (`archived: true`) не возвращаются, пока не попросили `includeArchived: true` — так их запрашивает сайдбар для переключателя «Архив (N)» | — |
 | `session/close` | `{sessionId}` | `{}` — kill-tree; события `processState` и `sessionEnd` уходят **до** ответа; строка в списке остаётся с `state: exited`, `endReason: closed` | `SESSION_NOT_FOUND` |
 | `session/history` | `{sessionId, afterSeq?}` | `{events: SessionEvent[], nextAfterSeq?}` — события сессии из нашего хранилища (раздел 10) в порядке `seq`, страницами **по 500** после `afterSeq` (нет — с начала); `nextAfterSeq` — есть ещё, передать в следующий вызов; null — последняя. Нагрузка — те же конверты, что `session/event`; работает и для закрытых сессий | `SESSION_NOT_FOUND`, -32602 (`afterSeq < 0`) |
 | `session/rename` | `{sessionId, title}` | `{}` — ручное имя (features 2.7): обрезается края и до 200 символов; хранится у нас, переживёт перезапуск; живой сессии — тоже сразу | `SESSION_NOT_FOUND`, -32602 (`title` пуст) |
+| `session/archive` | `{sessionId, archived}` | `{}` — R0.3 (features 2.12, 4.40): `archived: true` прячет закрытую или умершую строку из `session/list` (история остаётся, `session/history` читается), `false` — возвращает. Живую не берём — сначала закрыть | `SESSION_NOT_FOUND`, -32602 (`{field: "sessionId", reason: "live"}`) |
 
 Спека запуска = ряд чипов композера (features 10.1):
 
@@ -132,7 +134,20 @@
 `? решение дочки (R0.5): с `resumeSessionId` промпт обязателен → иначе -32602 `{field: "prompt", reason: "required with resumeSessionId"}`. Claude Code 2.1.229 не присылает init без хода (проверено: `--resume <id>` с открытым stdin — 20 с тишины; с промптом — init с тем же `session_id` и контекстом), значит продолжение без промпта превратилось бы в `HANDSHAKE_TIMEOUT`. В оболочке «Продолжить» открывает композер, первое сообщение и есть этот промпт.`
 `? решение дочери: accountId` обязателен — чип «Аккаунт» всегда выбран (в сборке 1 выбор из одного), протокол не угадывает. R0.8a сняло: нет `accountId` — супервизор берёт базу харнеса (`defaults/get`); базы нет — -32602 `accountId`. Оболочка всё равно подставляет базу в чипы: человек видит, с чем стартует.
 
-`SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt, title?, parentId?, endReason?}`; `waiting` = есть ожидающий апрув; `title` — первый промпт (первая строка до 60 симв.), унаследованное при resume или ручное; `parentId` — чья продолжение; `endReason` (`closed` · `processExited` · `error`) — чем кончилась, у живой пуст; у строк из хранилища `pid` пуст, `state` всегда `exited`. Все три поля необязательные — ответы старого супервизора читаются.
+`SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt, title?, parentId?, endReason?, archived?, projectId?}`; `waiting` = есть ожидающий апрув; `title` — первый промпт (первая строка до 60 симв.), унаследованное при resume или ручное; `parentId` — чья продолжение (или чья дочка — дерево сайдбара, 2.6); `endReason` (`closed` · `processExited` · `error`) — чем кончилась, у живой пуст; у строк из хранилища `pid` пуст, `state` всегда `exited`; R0.3: `archived` — строка в архиве (у живой всегда `false`, в JSON не пишется), `projectId` — проект сайдбара (ниже), к которому супервизор привязал сессию по `projectPath` при старте; null — «прочая папка». Необязательные поля не пишутся, ответы старого супервизора читаются.
+
+### projects/* — проекты сайдбара (R0.3)
+
+Проект — папка, которую человек добавил в список явно («+ Проект»): группа сайдбара с именем (по умолчанию — имя папки, features 2.2, 2.4). Сессии привязываются к проекту по `projectPath` при старте (`SessionInfo.projectId`); сессии вне проектов оболочка группирует по папке сама.
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `project/list` | `{}` | `{projects: ProjectInfo[]}` — только проекты в списке (не убранные), порядок добавления | — |
+| `project/create` | `{path, name?}` | `{project: ProjectInfo}` — папка должна существовать; `name` нет — имя папки (обрезается, до 200 симв.). Путь уже в списке — отдаётся существующий проект (идемпотентно); убранный ранее — возвращается в список | `PROJECT_NOT_FOUND`, -32602 (`path` пуст) |
+| `project/rename` | `{projectId, name}` | `{}` | `PROJECT_UNKNOWN`, -32602 (`name` пуст) |
+| `project/remove` | `{projectId}` | `{}` — проект убирается из списка, его сессии отвязываются (`projectId` → null), строки и истории остаются | `PROJECT_UNKNOWN` |
+
+`ProjectInfo`: `{id, name, path, createdAt, archivedAt?}` — `id` непрозрачный, вида `p_7f3a…`; `path` нормализован, сравнение без учёта регистра (Windows); `archivedAt` — когда убрали из списка (в `project/list` таких нет, поле только при возврате существующего убранного). Хранение — раздел 10. Оболочка на `-32601` для `project/*` (старый супервизор) группирует по папкам, как раньше.
 
 ### approval/respond — ответ на запрос прав
 
@@ -239,6 +254,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | -32014 | `NOT_SUPPORTED` | `{feature}` | харнес/сборка этого не умеет (`branch`, `worktree`, `interrupt` без cap) |
 | -32015 | `SUPERVISOR_BUSY` | `{operation}` | одна установка / один логин одновременно |
 | -32016 | `PROCESS_DIED` | `{sessionId, exitCode?, stderrTail?}` | метод вызван на сессии в состоянии `exited` |
+| -32017 | `PROJECT_UNKNOWN` | `{projectId}` | R0.3: `project/rename` / `project/remove` с id, которого нет в списке |
 
 Диапазон `-32000…-32099` — определённые реализацией коды JSON-RPC; новые добавляются в конец, номера занятые не переиспользуются.
 
@@ -281,15 +297,15 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 
 ## 9. За горизонтом
 
-Echo сообщений пользователя (сейчас ход человека в транскрипт ставит оболочка — в базе его нет), «перевод» сессии в другой харнес (саммари, 7.3), `--fork-session`, фоновый микрозапрос имени (ai-title — часть b R0.5), несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+Echo сообщений пользователя (сейчас ход человека в транскрипт ставит оболочка — в базе его нет), «перевод» сессии в другой харнес (саммари, 7.3), `--fork-session`, фоновый микрозапрос имени (ai-title — часть b R0.5), несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($).
 
 ## 10. Хранилище (R0.5, АДР-006)
 
 Наша база — источник правды о транскрипте (развилка 4 закрыта 2026-12-26); родное хранилище харнеса (`~/.claude/projects/*.jsonl`) — кэш, из него харнес берёт контекст при `--resume`.
 
-- Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS`, версия — `PRAGMA user_version` (сейчас 1); база от более новой сборки не открывается.
-- `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`.
+- Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS`, версия — `PRAGMA user_version` (сейчас **2**); база от более новой сборки не открывается. Миграции — по одному шагу на версию (`StorageSchema.Migrate`), повтор шага безопасен: R0.3 — 1 → 2 (`ALTER TABLE sessions ADD COLUMN archived_at`, `ADD COLUMN project_id`, таблица `projects`).
+- `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, archived_at, project_id)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`. R0.3: `archived_at` — когда строка ушла в архив (`session/archive`; null — в списке), `project_id` → `projects(id)` (`ON DELETE SET NULL` — проект убрали, сессия осталась «прочей папкой»); привязка — по `project_path` при старте сессии.
+- `projects(id, name, path UNIQUE COLLATE NOCASE, created_at, archived_at)` — R0.3: проекты сайдбара (`project/*`); `archived_at` — убран из списка (такой путь можно добавить снова — запись возвращается).
 - `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase.
 - Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
-- `session/list` = живые из памяти + строки хранилища, которых нет в памяти. Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.
-Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+- `session/list` = живые из памяти + строки хранилища, которых нет в памяти (архивные — только с `includeArchived`). Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.
