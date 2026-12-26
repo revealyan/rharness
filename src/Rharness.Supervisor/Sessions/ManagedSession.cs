@@ -40,6 +40,11 @@ public sealed partial class ManagedSession : IAsyncDisposable
         AccountId = parms.AccountId ?? throw new ArgumentException("Спека запуска без accountId: база не подставилась.", nameof(parms));
         ProjectPath = parms.ProjectPath;
         PromptSent = parms.Prompt is not null;
+        if (!string.IsNullOrWhiteSpace(parms.Prompt))
+        {
+            EnqueueUserMessage(parms.Prompt!, createdAt); // промпт запуска — первая реплика человека в транскрипте (R0.3b)
+        }
+
         ParentId = parms.ResumeSessionId;
         _title = title;
         Adapter = adapter;

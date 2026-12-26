@@ -42,6 +42,11 @@ public static class Methods
     public const string SessionRename = "session/rename";
     public const string SessionEvent = "session/event";
 
+    // foreign/* — чужие сессии харнеса в его родном хранилище (R0.3b): список, импорт в нашу базу, забыть
+    public const string ForeignList = "foreign/list";
+    public const string ForeignImport = "foreign/import";
+    public const string ForeignForget = "foreign/forget";
+
     // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
     public const string ApprovalRequest = "approval/request";
     public const string ApprovalRespond = "approval/respond";

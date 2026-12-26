@@ -7,7 +7,7 @@ namespace Rharness.Client;
 /// (фильтр по sessionId — <see cref="SupervisorClient.SubscribeSessionEvents"/>). Ответ <c>{}</c> возвращается как Task.
 /// История и имя (R0.5) читают и меняют наше хранилище — работают и для закрытых сессий.
 /// </summary>
-public sealed class SessionsApi(RpcConnection connection)
+public sealed partial class SessionsApi(RpcConnection connection)
 {
     /// <summary>Спека запуска = ряд чипов композера; с <c>ResumeSessionId</c> — продолжение (промпт обязателен). Отвечается после init-сообщения харнеса.</summary>
     public Task<SessionStartResult> StartAsync(SessionStartParams spec, CancellationToken ct = default) =>

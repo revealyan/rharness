@@ -33,6 +33,11 @@ public sealed partial class SessionViewModel
         }
 
         _lastSeq = e.Seq;
+        if (e is UserMessageEvent)
+        {
+            return; // своё сообщение стоит в транскрипте с момента отправки (Commands.SendAsync) — живое не дублируем; из истории — ApplyHistory
+        }
+
         Apply(e);
     }
 

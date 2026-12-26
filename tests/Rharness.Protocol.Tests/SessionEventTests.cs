@@ -12,6 +12,7 @@ public class SessionEventTests
 {
     public static IEnumerable<object[]> Examples()
     {
+        yield return [typeof(UserMessageEvent), Kinds.UserMessage, """{"kind":"userMessage","sessionId":"s_7f3a","seq":11,"at":"2026-12-21T14:00:00.000Z","text":"Привет, покажи тесты"}"""];
         yield return [typeof(TextDeltaEvent), Kinds.TextDelta, """{"kind":"textDelta","sessionId":"s_7f3a","seq":12,"at":"2026-12-21T14:00:00.123Z","text":"Привет, "}"""];
         yield return [typeof(ThinkingDeltaEvent), Kinds.ThinkingDelta, """{"kind":"thinkingDelta","sessionId":"s_7f3a","seq":13,"at":"2026-12-21T14:00:00.456Z","text":"Сначала посмотрю на тесты…"}"""];
         yield return [typeof(ThinkingEndEvent), Kinds.ThinkingEnd, """{"kind":"thinkingEnd","sessionId":"s_7f3a","seq":14,"at":"2026-12-21T14:00:08.456Z","durationMs":8000}"""];
@@ -37,6 +38,7 @@ public class SessionEventTests
         Assert.Equal(expectedKind, evt.Kind);
         Assert.Equal(expectedKind, evt switch
         {
+            UserMessageEvent => Kinds.UserMessage,
             TextDeltaEvent => Kinds.TextDelta,
             ThinkingDeltaEvent => Kinds.ThinkingDelta,
             ThinkingEndEvent => Kinds.ThinkingEnd,
@@ -95,6 +97,7 @@ public class SessionEventTests
         Assert.Null(process.Pid);
 
         Assert.Equal(StopReason.EndTurn, ReadAs<TurnEndEvent>(Kinds.TurnEnd).StopReason);
+        Assert.Equal("Привет, покажи тесты", ReadAs<UserMessageEvent>(Kinds.UserMessage).Text);
         Assert.Equal(DateTimeKind.Utc, ReadAs<SessionEndEvent>(Kinds.SessionEnd).At.Kind);
         Assert.Equal(SessionEndReason.ProcessExited, ReadAs<SessionEndEvent>(Kinds.SessionEnd).Reason);
     }
@@ -108,10 +111,10 @@ public class SessionEventTests
         Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize("""{"kind":"somethingNew","sessionId":"s","seq":1,"at":"2026-12-21T14:00:00Z"}""", ProtocolJson.Wire.SessionEvent));
 
     [Fact]
-    public void ЧетырнадцатьПримеров_НаТринадцатьВидов()
+    public void ПятнадцатьПримеров_НаЧетырнадцатьВидов()
     {
-        Assert.Equal(14, Examples().Count());
-        Assert.Equal(13, Examples().Select(e => (string)e[1]).Distinct().Count());
+        Assert.Equal(15, Examples().Count());
+        Assert.Equal(14, Examples().Select(e => (string)e[1]).Distinct().Count());
     }
 
     private static int CountOccurrences(string text, string sub)

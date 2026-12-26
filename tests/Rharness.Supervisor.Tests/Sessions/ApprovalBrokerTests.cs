@@ -29,10 +29,10 @@ public class ApprovalBrokerTests
         Assert.Equal(SessionPhase.WaitingApproval, setup.Manager.List()[0].Phase);
 
         await setup.Manager.ResolveApprovalAsync(new ApprovalRespondParams("a_1", ApprovalDecision.Allow), Ct);
-        await setup.WaitUntilAsync(() => setup.Events().Count >= 3, Ct);
+        await setup.WaitUntilAsync(() => setup.Events().Count >= 4, Ct); // userMessage (промпт) + processState + pending + resolved
 
         Assert.Equal(new[] { ("a_1", ApprovalDecision.Allow) }, adapter.Responses);
-        var resolved = (ApprovalEvent)setup.Events()[2];
+        var resolved = (ApprovalEvent)setup.Events()[3];
         Assert.Equal(ApprovalStatus.Resolved, resolved.Status);
         Assert.Equal(ApprovalDecision.Allow, resolved.Decision);
         Assert.Null(resolved.Reason);
@@ -51,10 +51,10 @@ public class ApprovalBrokerTests
 
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Pending));
         await SessionAssert.WaitForRequestAsync(setup, 1, Ct);
-        await setup.WaitUntilAsync(() => setup.Events().Count >= 3, Ct);
+        await setup.WaitUntilAsync(() => setup.Events().Count >= 4, Ct); // userMessage (промпт) + processState + pending + resolved
 
         Assert.Equal(new[] { ("a_1", ApprovalDecision.Deny) }, adapter.Responses);
-        var resolved = (ApprovalEvent)setup.Events()[2];
+        var resolved = (ApprovalEvent)setup.Events()[3];
         Assert.Equal(ApprovalDecision.Deny, resolved.Decision);
         Assert.Equal(ApprovalReason.Timeout, resolved.Reason);
 
@@ -109,7 +109,7 @@ public class ApprovalBrokerTests
 
         // interrupt в харнесе: адаптер закрывает апрув без решения
         adapter.Emit(SessionsTestSetup.Approval(result.SessionId, "a_1", "Bash", ApprovalStatus.Resolved, reason: ApprovalReason.Interrupted));
-        await setup.WaitUntilAsync(() => setup.Events().Count >= 3, Ct);
+        await setup.WaitUntilAsync(() => setup.Events().Count >= 4, Ct); // userMessage (промпт) + processState + pending + resolved
 
         var error = await SessionAssert.ErrorOf(setup.Manager.ResolveApprovalAsync(new ApprovalRespondParams("a_1", ApprovalDecision.Allow), Ct));
         Assert.Equal((int)RpcErrorCode.ApprovalNotFound, error.Code);

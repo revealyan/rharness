@@ -17,6 +17,7 @@ public sealed partial class SessionViewModel
         LastEventAt = e.At;
         switch (e)
         {
+            case UserMessageEvent user: Add(new UserMessageItem(user.Text, user.At)); break; // из истории (R0.3b); живое не доходит сюда — см. Handle
             case TextDeltaEvent text: OnText(text); break;
             case ThinkingDeltaEvent thinking: OnThinkingDelta(thinking); break;
             case ThinkingEndEvent end: OnThinkingEnd(end); break;

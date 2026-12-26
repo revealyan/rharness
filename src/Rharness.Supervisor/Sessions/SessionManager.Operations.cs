@@ -26,6 +26,8 @@ public sealed partial class SessionManager
                 throw SessionErrors.SessionBusy(session.SessionId);
         }
 
+        // реплика человека — в транскрипт (база + канал) перед первым событием хода; не ушло в харнес — снимается
+        var ticket = session.EnqueueUserMessage(parms.Text, DateTime.UtcNow);
         try
         {
             await session.Adapter.SendMessageAsync(parms.Text, ct);
@@ -33,6 +35,7 @@ public sealed partial class SessionManager
         catch
         {
             session.TurnAborted();
+            session.WithdrawUserMessage(ticket);
             throw;
         }
 

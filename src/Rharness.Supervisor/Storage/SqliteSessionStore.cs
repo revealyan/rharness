@@ -13,7 +13,7 @@ namespace Rharness.Supervisor.Storage;
 /// ? решение дочки: <c>journal_mode=WAL</c> + <c>synchronous=NORMAL</c> — коммит не делает fsync на каждом событии
 /// (стрим дельт — десятки событий в секунду); потерять последние транзакции можно только с падением ОС, не процесса.
 /// </summary>
-public sealed partial class SqliteSessionStore : ISessionStore, IDisposable
+public sealed partial class SqliteSessionStore : ISessionStore, IForeignSessionStore, IDisposable
 {
     public const string DatabaseFileName = "rharness.db";
 
@@ -38,7 +38,7 @@ public sealed partial class SqliteSessionStore : ISessionStore, IDisposable
             Execute(connection, null, "PRAGMA synchronous=NORMAL");
             Execute(connection, null, "PRAGMA foreign_keys=ON");
             var version = Convert.ToInt32(Execute(connection, null, "PRAGMA user_version"), CultureInfo.InvariantCulture);
-            StorageSchema.Migrate(version, statement => Execute(connection, null, statement));
+            StorageSchema.Migrate(version, statement => Execute(connection, null, statement)); // шаги 0→1→2…, см. StorageSchema
             return new SqliteSessionStore(connection);
         }
         catch

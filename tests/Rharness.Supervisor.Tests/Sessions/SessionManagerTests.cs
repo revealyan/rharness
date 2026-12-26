@@ -20,7 +20,7 @@ public class SessionManagerTests
         Assert.Equal((int)RpcErrorCode.SessionBusy, busy.Code);
 
         adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 10, StopReason.EndTurn));
-        await setup.WaitForEventsAsync(2, Ct);
+        await setup.WaitForEventsAsync(3, Ct); // userMessage (промпт) + processState + turnEnd
         Assert.Equal(SessionPhase.Idle, setup.Manager.List()[0].Phase);
 
         await setup.Manager.SendMessageAsync(new(result.SessionId, "второй ход"), Ct);

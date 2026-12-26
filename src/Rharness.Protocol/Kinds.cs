@@ -6,6 +6,7 @@ namespace Rharness.Protocol;
 /// </summary>
 public static class Kinds
 {
+    public const string UserMessage = "userMessage";
     public const string TextDelta = "textDelta";
     public const string ThinkingDelta = "thinkingDelta";
     public const string ThinkingEnd = "thinkingEnd";
