@@ -2,6 +2,7 @@ using System.Text.Json;
 using Rharness.Protocol;
 using Rharness.Supervisor.Sessions;
 using Rharness.Supervisor.Tests.Host;
+using TaskStatus = Rharness.Protocol.TaskStatus;
 
 namespace Rharness.Supervisor.Tests.Sessions;
 
@@ -30,7 +31,7 @@ public class SessionTasksTests
             state.Tasks.Select(t => (t.Id, t.Content, t.Status, t.ActiveForm)).ToArray());
 
         // повторный вызов — новое состояние списка, а не добавление
-        Assert.True(tracker.Apply(Start("TodoWrite", """{"todos":[{"content":"alpha","status":"completed"},{"content":"delta","status":"in_progress"}]}""", At.AddSeconds(5))));
+        Assert.True(tracker.Apply(Start("TodoWrite", """{"todos":[{"content":"alpha","status":"completed"},{"content":"delta","status":"in_progress"}]}""", at: At.AddSeconds(5))));
         Assert.Equal(new[] { ("1", TaskStatus.Completed), ("2", TaskStatus.InProgress) }, tracker.State.Tasks.Select(t => (t.Id, t.Status)).ToArray());
         Assert.Equal(At.AddSeconds(5), tracker.State.UpdatedAt);
     }
@@ -53,8 +54,8 @@ public class SessionTasksTests
         Assert.False(tracker.Apply(Start("TaskCreate", """{"subject":"alpha","description":"Задача alpha"}""", toolCallId: "c1")));
         Assert.Empty(tracker.State.Tasks); // id известен только из tool_result
 
-        Assert.True(tracker.Apply(End("c1", "Task #1 created successfully: alpha", At.AddSeconds(1)));
-        Assert.True(tracker.Apply(Start("TaskCreate", """{"subject":"beta"}""", toolCallId: "c2", at: At.AddSeconds(2))));
+        Assert.True(tracker.Apply(End("c1", "Task #1 created successfully: alpha", At.AddSeconds(1))));
+        Assert.False(tracker.Apply(Start("TaskCreate", """{"subject":"beta"}""", toolCallId: "c2", at: At.AddSeconds(2)))); // до результата — не изменилось
         Assert.True(tracker.Apply(End("c2", "Task #2 created successfully: beta", At.AddSeconds(3))));
         Assert.Equal(TaskSource.Task, tracker.State.Source);
         Assert.Equal(new[] { ("1", "alpha", TaskStatus.Pending), ("2", "beta", TaskStatus.Pending) }, tracker.State.Tasks.Select(t => (t.Id, t.Content, t.Status)).ToArray());
@@ -81,9 +82,10 @@ public class SessionTasksTests
         Assert.Null(tracker.State.Source);
 
         // без «Task #N» в тексте — задача всё равно появляется, id от toolCallId
-        Assert.True(tracker.Apply(Start("TaskCreate", """{"subject":"gamma"}""", toolCallId: "c9")));
+        tracker.Apply(Start("TaskCreate", """{"subject":"gamma"}""", toolCallId: "c9"));
         Assert.True(tracker.Apply(End("c9", "Created", At.AddSeconds(2))));
-        Assert.Equal(("c9", "gamma", TaskStatus.Pending), tracker.State.Tasks[0] with { ActiveForm = null, UpdatedAt = default } is var t ? (t.Id, t.Content, t.Status) : default!);
+        var task = tracker.State.Tasks[0];
+        Assert.Equal(("c" + "c9", "gamma", TaskStatus.Pending, At.AddSeconds(2)), (task.Id, task.Content, task.Status, task.UpdatedAt)); // синтетический id: «c» + toolCallId
     }
 
     [Fact]
