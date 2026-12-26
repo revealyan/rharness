@@ -19,6 +19,9 @@ public sealed partial class RpcConnection
     /// <summary>Родной логин закончился: <c>accounts/loginFinished</c>.</summary>
     public event Action<LoginFinishedNotification>? LoginFinished;
 
+    /// <summary>Уведомление <c>files/changed</c> (раздел 11): что поменялось в следимом проекте с прошлого уведомления.</summary>
+    public event Action<FilesChangedNotification>? FilesChanged;
+
     /// <summary>Уведомление, которого клиент не знает, или событие с незнакомым kind — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification;
 
@@ -61,6 +64,9 @@ public sealed partial class RpcConnection
                     break;
                 case Methods.AccountsLoginFinished:
                     Raise(LoginFinished, Read<LoginFinishedNotification>(notification));
+                    break;
+                case Methods.FilesChanged:
+                    Raise(FilesChanged, Read<FilesChangedNotification>(notification));
                     break;
                 default:
                     Raise(UnknownNotification, notification);
