@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Rharness.Desktop.Views.Settings.AccountEditorView">
 
-  <!-- Форма аккаунта (features 4.1, 4.2, 4.9, 4.10): новый по ключу или правка — имя, провайдер, ключ (PasswordBox; при правке пусто = не менять),
+  <!-- Форма аккаунта (features 4.1, 4.2, 4.9, 4.10): новый по ключу или правка — имя, провайдер, ключ (PasswordChar — не отображается; при правке пусто = не менять),
        свой base URL за «изменить адрес». Ошибка канала — текстом, форма открыта. DataContext — AccountEditorViewModel. -->
   <Border Classes="card">
     <StackPanel Spacing="10" MaxWidth="640" HorizontalAlignment="Left">
@@ -22,7 +22,7 @@
 
         <TextBlock Grid.Row="2" Classes="caption" Text="КЛЮЧ" VerticalAlignment="Center" />
         <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
-          <PasswordBox Password="{Binding ApiKey, Mode=TwoWay}" Watermark="sk-…" />
+          <TextBox PasswordChar="•" Text="{Binding ApiKey, Mode=TwoWay}" Watermark="sk-…" />
           <TextBlock Classes="caption dim" Text="{Binding ApiKeyHint}" TextWrapping="Wrap" />
         </StackPanel>
 

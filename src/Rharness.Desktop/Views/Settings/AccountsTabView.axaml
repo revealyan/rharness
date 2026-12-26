@@ -2,26 +2,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Rharness.Desktop.Controls"
              xmlns:conv="using:Rharness.Desktop.Views.Settings"
+             xmlns:tabs="using:Rharness.Desktop.Views.Settings"
              x:Class="Rharness.Desktop.Views.Settings.AccountsTabView">
   <UserControl.Resources>
-    <conv:AccountStatusToDot x:Key="AccountStatusToDot" />
-    <conv:AccountStatusBrush x:Key="AccountStatusBrush" />
     <conv:IsEmpty x:Key="IsEmpty" />
+    <conv:IsNotEmpty x:Key="IsNotEmpty" />
   </UserControl.Resources>
 
-  <!-- Вкладка «Аккаунты» (кадр B, features 1.1–1.5): шапка с действиями и карточки аккаунтов.
-       DataContext — AccountsTabViewModel; карточка — AccountItemViewModel. -->
+  <!-- Вкладка «Аккаунты и модели» (кадр v2 «12 · Настройки», features 4.1–4.13): шапка с действиями (обнаружить · проверить все ·
+       войти · добавить по ключу), форма нового аккаунта/правки, карточки аккаунтов (AccountCardView), «База по умолчанию».
+       DataContext — AccountsTabViewModel. -->
   <DockPanel>
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
       <StackPanel Spacing="4">
         <TextBlock Classes="title" Text="{Binding Title}" />
         <TextBlock Classes="caption" TextWrapping="Wrap"
-                   Text="Ключ или вход, который харнес поднимет при запуске. Несколько на провайдера, один — по умолчанию на проект." />
+                   Text="Ключ или вход, который харнес поднимет при запуске. Несколько на провайдера, один — по умолчанию для новых сессий." />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
         <Button Classes="ghost" Content="Обнаружить на этом компьютере" Command="{Binding DetectCommand}" />
         <Button Classes="ghost" Content="Проверить все" Command="{Binding ValidateAllCommand}" />
-        <Button Classes="accent" Content="Войти через провайдера" Command="{Binding LoginCommand}" />
+        <Button Classes="ghost" Content="Войти через провайдера" Command="{Binding LoginCommand}" />
+        <Button Classes="accent" Content="Добавить аккаунт" Command="{Binding NewAccountCommand}" IsVisible="{Binding SupportsKeyAccounts}" />
       </StackPanel>
     </Grid>
 
@@ -32,55 +34,35 @@
     </StackPanel>
 
     <ScrollViewer>
-      <StackPanel Spacing="12">
-        <ItemsControl ItemsSource="{Binding Accounts}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="12" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Classes="card">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                  <StackPanel Spacing="6">
-                    <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Name}" />
-                    <TextBlock Classes="caption">
-                      <TextBlock.Text>
-                        <MultiBinding StringFormat="{}{0} · {1} · {2}">
-                          <Binding Path="Harness" />
-                          <Binding Path="KindText" />
-                          <Binding Path="SourceText" />
-                        </MultiBinding>
-                      </TextBlock.Text>
-                    </TextBlock>
-                    <TextBlock Classes="caption dim mono" Text="{Binding Detail}" TextWrapping="Wrap"
-                               IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                      <ctl:StatusDot State="{Binding Status, Converter={StaticResource AccountStatusToDot}}" VerticalAlignment="Center" />
-                      <TextBlock Classes="caption" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding StatusText}"
-                                 Foreground="{Binding Status, Converter={StaticResource AccountStatusBrush}}" />
-                      <TextBlock Classes="caption mono" VerticalAlignment="Center" Text="{Binding Mask}" />
-                      <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding CheckedText}" />
-                      <TextBlock Classes="caption danger" VerticalAlignment="Center" Text="харнес не установлен → Установить"
-                                 IsVisible="{Binding !HarnessInstalled}" />
-                    </StackPanel>
-                  </StackPanel>
-                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-                    <Button Classes="ghost" Content="Проверить" Command="{Binding ValidateCommand}" />
-                    <Button Classes="outline" Content="Установить" Command="{Binding InstallHarnessCommand}"
-                            IsVisible="{Binding !HarnessInstalled}" />
-                  </StackPanel>
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+      <StackPanel Spacing="16">
+      <tabs:AccountEditorView IsVisible="{Binding IsEditing}" />
 
-        <ctl:EmptyState Title="Аккаунтов пока нет"
-                        Message="«Обнаружить» читает родные конфиги харнесов (~/.claude, ~/.codex, ~/.gemini) и переменные окружения. «Войти» открывает родной вход провайдера."
-                        ActionText="Обнаружить на этом компьютере" ActionCommand="{Binding DetectCommand}"
-                        IsVisible="{Binding Accounts.Count, Converter={StaticResource IsEmpty}}" />
+      <ItemsControl ItemsSource="{Binding Accounts}" IsVisible="{Binding !IsEditing}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="16" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <tabs:AccountCardView />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <tabs:DefaultSessionBlockView>
+        <tabs:DefaultSessionBlockView.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="!IsEditing" />
+            <Binding Path="Accounts.Count" Converter="{StaticResource IsNotEmpty}" />
+          </MultiBinding>
+        </tabs:DefaultSessionBlockView.IsVisible>
+      </tabs:DefaultSessionBlockView>
+
+      <ctl:EmptyState Title="Аккаунтов пока нет"
+                      Message="«Обнаружить» читает родные конфиги харнесов (~/.claude, ~/.codex, ~/.gemini) и переменные окружения. «Войти» открывает родной вход провайдера. «Добавить аккаунт» — именованный аккаунт по ключу (Anthropic, Z.ai, OpenAI)."
+                      ActionText="Обнаружить на этом компьютере" ActionCommand="{Binding DetectCommand}"
+                      IsVisible="{Binding Accounts.Count, Converter={StaticResource IsEmpty}}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

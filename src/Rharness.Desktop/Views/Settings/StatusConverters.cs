@@ -132,3 +132,13 @@ public sealed class IsEmpty : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>Число 0 / null / пустая коллекция → false (обратное <see cref="IsEmpty"/>): «есть записи».</summary>
+public sealed class IsNotEmpty : IValueConverter
+{
+    private static readonly IsEmpty Empty = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => !(bool)Empty.Convert(value, targetType, parameter, culture)!;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
