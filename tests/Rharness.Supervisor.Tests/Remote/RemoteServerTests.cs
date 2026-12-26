@@ -47,12 +47,16 @@ public partial class RemoteServerTests
         adapter.Emit(new TurnEndEvent(started.SessionId, 0, default, 1200, StopReason.EndTurn));
         Assert.Equal(StopReason.EndTurn, ((TurnEndEvent)await phone.NextEventOfKindAsync("turnEnd", Ct)).StopReason);
 
-        // сообщение с телефона → адаптеру; реплика человека возвращается событием
+        // сообщение с телефона → адаптеру; реплика человека — событием перед первым событием хода, который она вызвала
+        // (R0.4: насос ставит её перед ходом, поэтому после sendMessage адаптер должен подать хотя бы одно событие)
         var sent = await phone.CallRawAsync(4, Methods.SessionSendMessage, Element($$"""{"sessionId":"{{started.SessionId}}","text":"с телефона"}"""));
         Assert.Null(sent.Error);
         await setup.Sessions.WaitUntilAsync(() => adapter.Messages.Count == 1, Ct);
         Assert.Equal("с телефона", adapter.Messages[0]);
-        Assert.Equal("с телефона", ((UserMessageEvent)await phone.NextEventOfKindAsync("userMessage", Ct)).Text);
+        adapter.Emit(new TextDeltaEvent(started.SessionId, 0, default, "ответ"));
+        var reply = (UserMessageEvent)await phone.NextEventAsync(Ct);
+        Assert.Equal(("с телефона", started.SessionId), (reply.Text, reply.SessionId));
+        Assert.Equal("ответ", ((TextDeltaEvent)await phone.NextEventAsync(Ct)).Text);
 
         // прочее — METHOD_NOT_FOUND, как будто метода нет; ping — здесь
         var denied = await phone.CallRawAsync(5, Methods.SessionClose, Element($$"""{"sessionId":"{{started.SessionId}}"}"""));

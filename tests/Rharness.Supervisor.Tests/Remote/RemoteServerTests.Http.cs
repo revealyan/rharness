@@ -36,10 +36,11 @@ public partial class RemoteServerTests
 
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/nope", timeout.Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/../Rharness.Supervisor.csproj", timeout.Token)).StatusCode);
+        // Allow HttpClient разбирает в коллекцию методов: «GET, HEAD» на проводе → два элемента
         var post = await http.PostAsync("/", new StringContent("x"), timeout.Token);
-        Assert.Equal((HttpStatusCode.MethodNotAllowed, "GET, HEAD"), (post.StatusCode, string.Join("", post.Content.Headers.Allow)));
+        Assert.Equal((HttpStatusCode.MethodNotAllowed, "GET, HEAD"), (post.StatusCode, string.Join(", ", post.Content.Headers.Allow)));
         var plain = await http.GetAsync("/ws", timeout.Token);
-        Assert.Equal((HttpStatusCode.UpgradeRequired, "GET"), (plain.StatusCode, string.Join("", plain.Content.Headers.Allow)));
+        Assert.Equal((HttpStatusCode.UpgradeRequired, "GET"), (plain.StatusCode, string.Join(", ", plain.Content.Headers.Allow)));
     }
 
     [Fact]
