@@ -24,6 +24,9 @@ internal sealed class PhoneClient : IAsyncDisposable
 
     public Task Closed => _closed.Task;
 
+    /// <summary>Статус Close-кадра от сервера (null — закрылся сам или оборвался без кадра).</summary>
+    public WebSocketCloseStatus? CloseStatus { get; private set; }
+
     public static async Task<PhoneClient> ConnectAsync(Uri baseUri, CancellationToken ct)
     {
         var phone = new PhoneClient();
@@ -137,6 +140,8 @@ internal sealed class PhoneClient : IAsyncDisposable
                 while (!result.EndOfMessage);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
+                    CloseStatus = result.CloseStatus; // как браузер: на Close отвечаем Close — сервер завершает handshake
+                    _ = _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
                     break;
                 }
 

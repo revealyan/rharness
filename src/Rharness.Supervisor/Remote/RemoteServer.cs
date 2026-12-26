@@ -35,10 +35,16 @@ public sealed partial class RemoteServer(RemoteRuntime runtime, RemoteHub hub) :
         _acceptLoop = AcceptLoopAsync(listener, _cts.Token);
     }
 
+    /// <summary>
+    /// Порядок важен: сначала слушатель (новых нет), затем каждому клиенту — корректный Close-кадр (<see cref="RemoteHub.CloseAllAsync"/>,
+    /// до CloseGraceMs), и только потом общий токен: он связан с циклом чтения каждого соединения, отменённый ReceiveAsync
+    /// оборвал бы сокет раньше handshake (живая проверка R0.10a).
+    /// </summary>
     public async Task StopAsync()
     {
-        _cts?.Cancel();
         _listener?.Stop();
+        await hub.CloseAllAsync().ConfigureAwait(false);
+        _cts?.Cancel(); // недобитое: HTTP-соединения в чтении головы, клиенты, не ответившие на Close
         if (_acceptLoop is { } loop)
         {
             try
@@ -51,7 +57,6 @@ public sealed partial class RemoteServer(RemoteRuntime runtime, RemoteHub hub) :
             }
         }
 
-        hub.CloseAll();
         _cts?.Dispose();
         _listener = null;
         _cts = null;

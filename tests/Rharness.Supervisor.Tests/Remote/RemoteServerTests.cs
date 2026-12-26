@@ -1,3 +1,4 @@
+using System.Net.WebSockets;
 using System.Text.Json;
 using Rharness.Protocol;
 using Rharness.Supervisor.Host;
@@ -63,9 +64,10 @@ public partial class RemoteServerTests
         Assert.Equal((int)RpcErrorCode.MethodNotFound, denied.Error!.Code);
         Assert.Equal(JsonValueKind.Object, (await phone.CallRawAsync(6, RemoteRouter.Ping)).Result!.Value.ValueKind);
 
-        // remote/disable закрывает соединение
+        // remote/disable закрывает соединение — корректным Close-кадром (страница видит нормальное закрытие), сервер убирает клиента из реестра
         Assert.Equal(new EmptyResult(), await setup.DisableAsync());
         await phone.Closed.WaitAsync(TimeSpan.FromSeconds(5), Ct);
-        Assert.Equal(0, setup.Hub.Count);
+        Assert.Equal(WebSocketCloseStatus.NormalClosure, phone.CloseStatus);
+        await setup.Sessions.WaitUntilAsync(() => setup.Hub.Count == 0, Ct);
     }
 }

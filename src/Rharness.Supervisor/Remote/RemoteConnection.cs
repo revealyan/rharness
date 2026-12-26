@@ -54,19 +54,37 @@ public sealed partial class RemoteConnection
     /// <summary>В очередь исходящих; false — клиент не успевает читать (очередь полна), его закрывают.</summary>
     public bool TryEnqueue(RpcMessage message) => _outgoing.Writer.TryWrite(message);
 
-    /// <summary>Закрыть соединение (revoke, disable, переполнение): циклы отменяются, сокет закрывается в finally <see cref="RunAsync"/>.</summary>
-    public Task CloseAsync()
+    /// <summary>
+    /// Закрыть соединение (revoke, disable, переполнение): сначала корректный Close-кадр клиенту (handshake, до
+    /// <see cref="CloseGraceMs"/>), чтобы страница видела нормальное закрытие, а не обрыв; клиент не ответил — циклы отменяются,
+    /// сокет закрывается в finally <see cref="RunAsync"/>. Отменять чтение до handshake нельзя: отменённый ReceiveAsync
+    /// переводит ManagedWebSocket в Aborted, и Close уже не уйдёт (живая проверка R0.10a: «closed without completing the close handshake»).
+    /// </summary>
+    public async Task CloseAsync()
     {
         try
         {
-            _closing.Cancel();
+            if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(CloseGraceMs));
+                await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closed", timeout.Token).ConfigureAwait(false);
+            }
         }
-        catch (ObjectDisposedException)
+        catch (Exception)
         {
-            // соединение уже доигрывает — не беда
+            // клиент не ответил на Close или уже ушёл — обрываем
         }
-
-        return Task.CompletedTask;
+        finally
+        {
+            try
+            {
+                _closing.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // соединение уже доигрывает — не беда
+            }
+        }
     }
 
     public async Task RunAsync(CancellationToken ct)

@@ -94,14 +94,8 @@ public sealed class RemoteHub
         }
     }
 
-    /// <summary><c>remote/disable</c> и смена настроек: закрыть все соединения.</summary>
-    public void CloseAll()
-    {
-        foreach (var client in Clients)
-        {
-            _ = client.CloseAsync();
-        }
-    }
+    /// <summary><c>remote/disable</c> и смена настроек: закрыть все соединения — корректным Close-кадром каждому, параллельно; ждём, пока handshake завершится или истечёт таймаут.</summary>
+    public Task CloseAllAsync() => Task.WhenAll(Clients.Select(c => c.CloseAsync()));
 
     /// <summary>Имя метода кадра без разбора JSON — у больших событий (результаты инструментов до 1 МБ) это дешевле.</summary>
     private static string? MethodOf(string line)

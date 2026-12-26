@@ -32,6 +32,7 @@ public partial class RemoteServerTests
         var revoked = await setup.Router.CallAsync(5, Methods.RemoteRevoke, $$"""{"clientId":"{{hello1.ClientId}}"}""");
         Assert.Null(revoked!.Error);
         await first.Closed.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+        Assert.Equal(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure, first.CloseStatus); // revoke — тоже корректный Close
         await setup.Sessions.WaitUntilAsync(() => setup.Hub.Count == 1, Ct);
         Assert.Equal(hello2.ClientId, Assert.Single(setup.Hub.Clients).ClientId);
         Assert.Equal(enabled.Token, (await setup.StatusAsync()).Token); // токен при revoke по id жив
