@@ -8,20 +8,27 @@ namespace Rharness.Supervisor.Host;
 /// <summary>
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
-/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5).
+/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5),
+/// <c>supervisor/*</c>, <c>storage/*</c>, <c>accounts/usage</c> — R0.8c (файлы .Supervisor / .Storage / .Usage).
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
-public static class SupervisorMethods
+public static partial class SupervisorMethods
 {
-    /// <summary>Роутер со всеми методами сборки 1; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
+    /// <summary>
+    /// Роутер со всеми методами; <paramref name="onInitialized"/> получает clientInfo оболочки для лога,
+    /// <paramref name="services"/> — блоки R0.8c (null → жизненный цикл на дефолтном <see cref="SupervisorLifecycle"/>:
+    /// child, этот процесс, без лога).
+    /// </summary>
     public static MethodRouter CreateRouter(
         SessionManager sessions,
         AccountsMethods accounts,
         HarnessesMethods harnesses,
         EnvironmentDetector detector,
-        Action<ClientInfo?>? onInitialized = null)
+        Action<ClientInfo?>? onInitialized = null,
+        SupervisorServices? services = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
+        services ??= SupervisorServices.Default(sessions);
 
         // accounts/* — блок Accounts + кэш статусов; именованные аккаунты по ключу и база харнеса — R0.8a
         router.Register<AccountsDetectParams, AccountsResult>(Methods.AccountsDetect, accounts.DetectAsync);
@@ -57,6 +64,9 @@ public static class SupervisorMethods
 
         // approval/respond — низкоуровневая регистрация: обязательность decision проверяем сами
         router.Register(Methods.ApprovalRespond, (request, ct) => RespondAsync(sessions, request, ct));
+
+        // R0.8c: жизненный цикл
+        RegisterSupervisor(router, sessions, services.Lifecycle);
 
         return router;
     }
