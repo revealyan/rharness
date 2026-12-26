@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Sessions;
@@ -19,10 +20,61 @@ public sealed record HarnessLaunch(string ExePath, IReadOnlyList<string> Argumen
     public static HarnessLaunch? Installed(HarnessLocator locator, HarnessDefinition harness)
     {
         var paths = locator.Locate(harness);
-        return paths is null ? null : new HarnessLaunch(paths.NodeExecutable, [CliJs(paths, harness)], Path.GetDirectoryName(paths.NodeExecutable));
+        return paths is null ? null : ForPaths(paths, harness);
+    }
+
+    /// <summary>
+    /// По путям установки: node + <c>cli.js</c>; если <c>cli.js</c> в пакете нет, а <c>package.json</c> «bin» указывает на файл
+    /// внутри пакета — это нативный exe (Claude Code с 2.1.3xx кладёт <c>bin/claude.exe</c>, <c>cli.js</c> больше нет), запускаем
+    /// его напрямую; PATH с приватным Node — в обоих случаях (хуки и MCP-серверы проекта зовут node). Ни того, ни другого
+    /// на диске нет — как раньше (node + cli.js): каталоги тестов виртуальные.
+    /// </summary>
+    public static HarnessLaunch ForPaths(HarnessPaths paths, HarnessDefinition harness)
+    {
+        var nodeDirectory = Path.GetDirectoryName(paths.NodeExecutable);
+        var cliJs = CliJs(paths, harness);
+        return !File.Exists(cliJs) && NativeExecutable(paths, harness) is { } native
+            ? new HarnessLaunch(native, [], nodeDirectory)
+            : new HarnessLaunch(paths.NodeExecutable, [cliJs], nodeDirectory);
     }
 
     /// <summary>Точка входа пакета в каталоге установки — та, которую вызывает <c>.bin\claude.cmd</c>.</summary>
     public static string CliJs(HarnessPaths paths, HarnessDefinition harness) =>
         Path.Combine(paths.InstallDirectory, "node_modules", harness.NpmPackageName, "cli.js");
+
+    /// <summary>Нативный exe пакета по <c>package.json</c> (<c>"bin"</c> — объект «имя → относительный путь» или строка), если файл существует; иначе null.</summary>
+    public static string? NativeExecutable(HarnessPaths paths, HarnessDefinition harness)
+    {
+        // имя пакета со scope содержит «/» — нормализуем, иначе сравнение префикса с кандидатом из GetFullPath не сходится
+        var packageDirectory = Path.GetFullPath(Path.Combine(paths.InstallDirectory, "node_modules", harness.NpmPackageName));
+        var manifest = Path.Combine(packageDirectory, "package.json");
+        if (!File.Exists(manifest))
+        {
+            return null;
+        }
+
+        string? relative;
+        try
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(manifest));
+            var bin = document.RootElement.GetProperty("bin");
+            relative = bin.ValueKind == JsonValueKind.String
+                ? bin.GetString()
+                : bin.EnumerateObject().Select(property => property.Value.GetString()).FirstOrDefault(path => path is not null);
+        }
+        catch (Exception e) when (e is JsonException or IOException or KeyNotFoundException or InvalidOperationException)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(relative))
+        {
+            return null;
+        }
+
+        var candidate = Path.GetFullPath(Path.Combine(packageDirectory, relative));
+        return candidate.StartsWith(packageDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && File.Exists(candidate)
+            ? candidate
+            : null;
+    }
 }
