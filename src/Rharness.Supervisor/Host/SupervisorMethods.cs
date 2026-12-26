@@ -8,10 +8,11 @@ namespace Rharness.Supervisor.Host;
 /// <summary>
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
-/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5).
+/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5);
+/// R0.6 — задачи стикера, меню команд и процессы/порты (SupervisorMethods.Tasks.cs / .Processes.cs).
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
-public static class SupervisorMethods
+public static partial class SupervisorMethods
 {
     /// <summary>Роутер со всеми методами сборки 1; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
     public static MethodRouter CreateRouter(
@@ -54,6 +55,7 @@ public static class SupervisorMethods
         router.Register<SessionCloseParams, EmptyResult>(Methods.SessionClose, sessions.CloseAsync);
         router.Register<SessionHistoryParams, SessionHistoryResult>(Methods.SessionHistory, sessions.HistoryAsync);
         router.Register<SessionRenameParams, EmptyResult>(Methods.SessionRename, sessions.RenameAsync);
+        router.RegisterTasks(sessions); // R0.6: session/tasks, session/commands, session/command
 
         // approval/respond — низкоуровневая регистрация: обязательность decision проверяем сами
         router.Register(Methods.ApprovalRespond, (request, ct) => RespondAsync(sessions, request, ct));

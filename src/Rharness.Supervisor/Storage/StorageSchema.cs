@@ -4,14 +4,17 @@ namespace Rharness.Supervisor.Storage;
 /// Схема базы (docs/protocol.md, раздел 10) и её версии. Миграции — <c>CREATE TABLE IF NOT EXISTS</c>: номер схемы
 /// лежит в <c>PRAGMA user_version</c>; 0 → создаём текущую, своя → ничего, больше своей → база от более новой
 /// сборки, читать её нельзя (откат программы по Velopack сохранит файл, но работать с ним не будет).
+/// Версии заняты по договорённости параллельных веток: 2 — R0.3a (сайдбар), 12 — R0.6a (этот файл, задачи), 13 — R0.3b.
 /// </summary>
 public static class StorageSchema
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 12;
 
     public const string SessionsTable = "sessions";
 
     public const string EventsTable = "events";
+
+    public const string TasksTable = "session_tasks";
 
     public static readonly string[] CreateStatements =
     [
@@ -41,6 +44,20 @@ public static class StorageSchema
             kind TEXT NOT NULL,
             json TEXT NOT NULL,
             PRIMARY KEY (session_id, seq)
+        )
+        """,
+        // задачи стикера (features 3.4): весь список сессии перезаписывается при каждом изменении, порядок — position
+        """
+        CREATE TABLE IF NOT EXISTS session_tasks (
+            session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL,
+            id TEXT NOT NULL,
+            content TEXT NOT NULL,
+            active_form TEXT,
+            status TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            source TEXT NOT NULL,
+            PRIMARY KEY (session_id, position)
         )
         """,
     ];
