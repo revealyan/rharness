@@ -27,6 +27,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         Composer = new ComposerViewModel();
         Panels = new SessionPanelsViewModel(client, dispatcher);
         Usage = new UsageViewModel();
+        Tasks = new TasksViewModel(client, dispatcher, () => SessionId); // стикер «Задачи» (R0.6b)
         InitMode();
 
         SendCommand = new RharnessCommand(SendAsync, () => CanSend, dispatcher);
@@ -57,6 +58,9 @@ public sealed partial class SessionViewModel : ViewModelBase
     }
 
     public ComposerViewModel Composer { get; }
+
+    /// <summary>Стикер «Задачи» над композером (features 3.4): список харнеса из <c>session/tasks</c>.</summary>
+    public TasksViewModel Tasks { get; }
 
     public RharnessCommand SendCommand { get; }
 
