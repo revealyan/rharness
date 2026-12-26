@@ -16,7 +16,7 @@ public sealed partial class AccountItemViewModel
         {
             if (Set(ref _provider, value))
             {
-                RaiseChanged(nameof(ProviderText), nameof(SourceText));
+                RaiseChanged(nameof(ProviderText), nameof(SourceText), nameof(SummaryText));
             }
         }
     }
@@ -61,7 +61,7 @@ public sealed partial class AccountItemViewModel
         {
             if (Set(ref _isDefault, value))
             {
-                OnPropertyChanged(nameof(IsDefaultText));
+                RaiseChanged(nameof(IsDefaultText), nameof(SummaryText));
             }
         }
     }

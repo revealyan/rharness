@@ -33,12 +33,19 @@ public sealed partial class AccountItemViewModel : ViewModelBase
             tab.RequestHarnessInstall(Harness);
             return Task.CompletedTask;
         }, dispatcher: tab.Dispatcher);
-        var canListModels = new Func<bool>(() => Kind == AccountKind.ApiKey || Source == AccountSource.Env);
+        ToggleModelsCommand = new RharnessCommand(async () =>
+        {
+            AreModelsOpen = !AreModelsOpen;
+            if (AreModelsOpen && !Models.HasModels)
+            {
+                await tab.LoadModelsAsync(this, refresh: false).ConfigureAwait(false); // первый раз — список сам
+            }
+        }, () => CanListModels, dispatcher: tab.Dispatcher);
         DeleteCommand = new RharnessCommand(() => tab.DeleteAsync(this), () => Kind == AccountKind.ApiKey, dispatcher: tab.Dispatcher);
         EditCommand = new RharnessCommand(() => tab.EditAsync(this), () => Kind == AccountKind.ApiKey, dispatcher: tab.Dispatcher);
         SetDefaultCommand = new RharnessCommand(() => tab.SetDefaultAsync(this, null), dispatcher: tab.Dispatcher);
-        LoadModelsCommand = new RharnessCommand(() => tab.LoadModelsAsync(this, refresh: false), canListModels, dispatcher: tab.Dispatcher);
-        RefreshModelsCommand = new RharnessCommand(() => tab.LoadModelsAsync(this, refresh: true), canListModels, dispatcher: tab.Dispatcher);
+        LoadModelsCommand = new RharnessCommand(() => tab.LoadModelsAsync(this, refresh: false), () => CanListModels, dispatcher: tab.Dispatcher);
+        RefreshModelsCommand = new RharnessCommand(() => tab.LoadModelsAsync(this, refresh: true), () => CanListModels, dispatcher: tab.Dispatcher);
         SelectModelCommand = new ParameterCommand<ModelItemViewModel>(model => _ = tab.SelectModelAsync(this, model));
     }
 
@@ -61,7 +68,7 @@ public sealed partial class AccountItemViewModel : ViewModelBase
         {
             if (Set(ref _kind, value))
             {
-                RaiseChanged(nameof(KindText), nameof(Mask), nameof(IsStored), nameof(SourceText));
+                RaiseChanged(nameof(KindText), nameof(Mask), nameof(IsStored), nameof(SourceText), nameof(SummaryText));
             }
         }
     }
@@ -74,7 +81,7 @@ public sealed partial class AccountItemViewModel : ViewModelBase
         {
             if (Set(ref _source, value))
             {
-                RaiseChanged(nameof(SourceText), nameof(KindText), nameof(Mask));
+                RaiseChanged(nameof(SourceText), nameof(KindText), nameof(Mask), nameof(SummaryText));
             }
         }
     }
