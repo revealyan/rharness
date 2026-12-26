@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization.Metadata;
 using Rharness.Protocol;
 
 namespace Rharness.Client.Tests;
@@ -16,7 +15,7 @@ public class SessionsForeignTests
         {
             s.On(Methods.ForeignList, r => RpcMessage.Success(r.Id!.Value, ClientTest.Element(ListJson)));
             s.On(Methods.ForeignImport, r => RpcMessage.Success(r.Id!.Value, ClientTest.Element("""{"sessionId":"s_abc","eventCount":1200,"skippedLines":3,"truncated":true}""")));
-            s.On(Methods.ForeignForget, RpcMessage.EmptyObject);
+            s.On(Methods.ForeignForget, r => RpcMessage.Success(r.Id!.Value, RpcMessage.EmptyObject));
         });
         await using var client = new SupervisorClient(supervisor.Transport);
         await client.ConnectAsync(ClientTest.Ct);
@@ -49,7 +48,4 @@ public class SessionsForeignTests
         Assert.Equal(SessionSource.Imported, sessions[0].Source);
         Assert.Null(sessions[1].Source);
     }
-
-    private static T Params<T>(RpcMessage request, JsonTypeInfo<T> typeInfo) =>
-        JsonSerializer.Deserialize(ClientTest.Params(request), typeInfo)!;
 }
