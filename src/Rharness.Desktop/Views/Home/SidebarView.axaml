@@ -66,8 +66,9 @@
                        BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center"
                        Watermark="Поиск  Ctrl+F" Text="{Binding Shell.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                        KeyDown="OnSearchKeyDown" />
+              <!-- крестик не забирает фокус: после очистки он скрывается, а фокус, оставшийся на нём, терял ввод в поле -->
               <Button Grid.Column="2" Classes="ghost icon" Width="20" Height="20" MinHeight="0" Padding="0" VerticalAlignment="Center"
-                      ToolTip.Tip="Очистить" Command="{Binding Shell.ClearSearchCommand}"
+                      ToolTip.Tip="Очистить" Command="{Binding Shell.ClearSearchCommand}" Focusable="False"
                       IsVisible="{Binding Shell.IsSearching}">
                 <ctl:StekloIcon Data="{StaticResource IconX}" Size="12" Foreground="{DynamicResource StekloDimBrush}" />
               </Button>

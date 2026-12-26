@@ -101,6 +101,30 @@ public sealed partial class HomeViewTests
     }
 
     [Fact]
+    public async Task Archived_child_is_flat_row_in_archive()
+    {
+        var supervisor = SidebarSupervisor();
+        await using var _ = supervisor;
+        await WindowAsync(supervisor, async (app, window) =>
+        {
+            var shell = app.Shell!;
+            window.Click(window.Button(shell.ToggleArchiveCommand));
+            var menu = window.OpenContextMenu(window.Row("s_child")); // закрытая дочка — в архив из меню строки
+            TopLevel.GetTopLevel(menu)!.Click(menu.Item("Архивировать"));
+            await Ui.UntilAsync(() => shell.ArchivedCount == 2);
+            var request = supervisor.Request(Methods.SessionArchive).Params(ProtocolJson.Wire.SessionArchiveParams);
+            Assert.Equal(("s_child", true), (request.SessionId, request.Archived));
+            window.UpdateLayout();
+            var archived = shell.Archive.Single(row => row.SessionId == "s_child");
+            Assert.False(archived.IsChild); // архив — плоский список: отступ дочки остаётся в группе проекта
+            var row = window.Row("s_child");
+            Assert.DoesNotContain(row.All<Border>(), border => border.Width == 16 && border.IsEffectivelyVisible); // без проставки отступа
+            Assert.DoesNotContain(row.All<Border>(), border => border.Width == 1 && border.Height == 22 && border.IsEffectivelyVisible); // без линии
+            window.Snapshot("r03-sidebar-archive-flat");
+        });
+    }
+
+    [Fact]
     public async Task Ctrl_f_focuses_search_and_empty_result_shows_nothing_found()
     {
         var supervisor = SidebarSupervisor();

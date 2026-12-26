@@ -29,11 +29,7 @@ public sealed partial class ShellViewModel
         {
             Detach(item);
             item.IsArchived = true;
-            if (!Archive.Contains(item))
-            {
-                Archive.Add(item);
-            }
-
+            AddToArchive(item);
             item.IsHidden = !item.Matches(_searchText.Trim());
             Touch();
         });
@@ -71,15 +67,22 @@ public sealed partial class ShellViewModel
         item.Shell = this;
         if (item.IsArchived)
         {
-            if (!Archive.Contains(item))
-            {
-                Archive.Add(item);
-            }
-
+            AddToArchive(item);
             return;
         }
 
         AddItem(item);
+    }
+
+    /// <summary>Строка в архив: архив — плоский список без дерева, отступ дочерней (Depth из группы проекта) здесь не показываем.</summary>
+    private void AddToArchive(SessionListItemViewModel item)
+    {
+        item.Depth = 0;
+        item.HasChildren = false;
+        if (!Archive.Contains(item))
+        {
+            Archive.Add(item);
+        }
     }
 
     /// <summary>Снять строку с места (группа или архив), не трогая реестр.</summary>
