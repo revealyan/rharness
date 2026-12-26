@@ -24,6 +24,9 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
 
     public string? ProjectId { get; } = projectId;
 
+    /// <summary>Главная, которой принадлежит группа: команды меню «⋯» биндятся из попапа — ссылки на предков основного дерева там нет.</summary>
+    public ShellViewModel? Shell { get; internal set; }
+
     /// <summary>Проект из списка (создан вручную); иначе — «прочая папка», которую сессии образовали сами.</summary>
     public bool IsProject => ProjectId is not null;
 

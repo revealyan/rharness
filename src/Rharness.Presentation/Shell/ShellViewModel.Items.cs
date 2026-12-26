@@ -19,7 +19,10 @@ public sealed partial class ShellViewModel
     private void AddItem(SessionListItemViewModel item)
     {
         _items[item.SessionId] = item;
-        GroupFor(item).Add(item);
+        item.Shell = this;
+        var group = GroupFor(item);
+        group.Shell = this;
+        group.Add(item);
     }
 
     private void Remove(string sessionId)

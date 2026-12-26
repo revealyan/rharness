@@ -68,6 +68,7 @@ public sealed partial class ShellViewModel
     private void Attach(SessionListItemViewModel item)
     {
         _items[item.SessionId] = item;
+        item.Shell = this;
         if (item.IsArchived)
         {
             if (!Archive.Contains(item))

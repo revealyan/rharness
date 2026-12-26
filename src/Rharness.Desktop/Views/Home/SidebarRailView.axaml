@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.SidebarRailView">
+  <UserControl.Resources>
+    <conv:HasArchive x:Key="HasArchive" />
+    <conv:SessionStateToDot x:Key="SessionStateToDot" />
+  </UserControl.Resources>
+  <!-- Рейка 56 px (R0.3, свёрнутый сайдбар): развернуть · новая сессия · поиск · архив (если есть) · точки статуса живых сессий ·
+       настройки. DataContext — AppViewModel. -->
+  <StackPanel VerticalAlignment="Stretch" HorizontalAlignment="Center" Spacing="6" Margin="0,40,0,16">
+    <Button Classes="ghost icon" Width="36" Height="36" MinHeight="0" Padding="0" ToolTip.Tip="Развернуть сайдбар"
+            Command="{Binding Shell.ToggleSidebarCommand}">
+      <ctl:StekloIcon Data="{StaticResource IconMenu}" Size="16" />
+    </Button>
+    <Button Classes="accent icon" Width="36" Height="36" MinHeight="0" Padding="0" ToolTip.Tip="Новая сессия"
+            Command="{Binding Shell.NewSessionCommand}">
+      <ctl:StekloIcon Data="{StaticResource IconEdit}" Size="16" Foreground="{DynamicResource StekloOnAccentBrush}" />
+    </Button>
+    <Button Classes="ghost icon" Width="36" Height="36" MinHeight="0" Padding="0" ToolTip.Tip="Поиск (Ctrl+F)"
+            Command="{Binding Shell.OpenSearchCommand}">
+      <ctl:StekloIcon Data="{StaticResource IconSearch}" Size="16" />
+    </Button>
+    <Button Classes="ghost icon" Width="36" Height="36" MinHeight="0" Padding="0" ToolTip.Tip="Архив"
+            Command="{Binding Shell.ToggleArchiveCommand}"
+            IsVisible="{Binding Shell.ArchivedCount, Converter={StaticResource HasArchive}}">
+      <ctl:StekloIcon Data="{StaticResource IconBox}" Size="16" />
+    </Button>
+    <ItemsControl ItemsSource="{Binding Shell.LiveSessions}" Margin="0,6,0,0">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Width="36" Height="36" CornerRadius="8" ToolTip.Tip="{Binding TitleText}" Background="Transparent">
+            <ctl:StatusDot HorizontalAlignment="Center" VerticalAlignment="Center"
+                           State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Border Height="1" Background="{DynamicResource StekloLineBrush}" Margin="10,4" />
+    <Button Classes="ghost icon" Width="36" Height="36" MinHeight="0" Padding="0" ToolTip.Tip="Настройки"
+            Command="{Binding OpenSettingsCommand}">
+      <ctl:StekloIcon Data="{StaticResource IconSet}" Size="16" />
+    </Button>
+  </StackPanel>
+</UserControl>

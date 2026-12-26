@@ -20,7 +20,7 @@ public sealed partial class ShellViewModel
             var key = ProjectGroupViewModel.Key(project.Id, project.Path);
             if (!_groups.TryGetValue(key, out var group))
             {
-                group = new ProjectGroupViewModel(project.Path, project.Id) { CustomName = project.Name };
+                group = new ProjectGroupViewModel(project.Path, project.Id) { CustomName = project.Name, Shell = this };
                 _groups[key] = group;
                 Projects.Add(group);
             }
@@ -64,7 +64,7 @@ public sealed partial class ShellViewModel
             return existing;
         }
 
-        var group = new ProjectGroupViewModel(item.ProjectPath, item.ProjectId);
+        var group = new ProjectGroupViewModel(item.ProjectPath, item.ProjectId) { Shell = this };
         _groups[key] = group;
         Projects.Add(group);
         return group;

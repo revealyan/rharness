@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.SidebarRowView">
+  <UserControl.Resources>
+    <conv:SessionStateToDot x:Key="SessionStateToDot" />
+    <conv:SessionIsActive x:Key="SessionIsActive" />
+    <conv:SessionRowBackground x:Key="SessionRowBackground" />
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Строка сайдбара (кадр H): 34 px, hover — белое 6 %; рамки фокуса нет. -->
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.row /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <!-- закрытая / умершая — тусклая, но доступная (открыть, продолжить, переименовать) -->
+    <Style Selector="Button.row.dimmed">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <!-- шеврон родителя: без фона, hover — плитка -->
+    <Style Selector="Button.icon /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Строка сайдбара (кадр H; R0.3 — дерево): 34 px, одна строка — точка статуса · имя · время справа тусклым; hover — белое 6 %;
+       активная — заливка (белое 10 %) и полоска акцента слева. Дочерняя строка (IsChild): отступ 16 и вертикальная линия слева;
+       родитель с дочерними — шеврон сворачивания перед точкой. Закрытая/умершая — притушена (класс dimmed). Клик — Shell.OpenCommand,
+       двойной клик — переименовать, правая кнопка — меню (Продолжить · Переименовать · Архивировать/Восстановить · Закрыть).
+       Команды — через ссылку Shell на строке (попап меню не видит предков основного дерева). DataContext — SessionListItemViewModel. -->
+  <Button Classes="row" Classes.dimmed="{Binding IsDimmed}" Height="34" ToolTip.Tip="{Binding Subtitle}"
+          Command="{Binding Shell.OpenCommand}" CommandParameter="{Binding}"
+          IsVisible="{Binding !IsHidden}" DoubleTapped="OnDoubleTapped">
+    <Button.ContextFlyout>
+      <home:CardsMenuFlyout>
+        <MenuItem Header="Продолжить" Command="{Binding Shell.ResumeSessionCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsLive}" />
+        <MenuItem Header="Переименовать" Command="{Binding Shell.RenameSessionCommand}" CommandParameter="{Binding}" />
+        <MenuItem Header="Архивировать" Command="{Binding Shell.ArchiveCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsArchived}" />
+        <MenuItem Header="Восстановить" Command="{Binding Shell.UnarchiveCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsArchived}" />
+        <MenuItem Header="Закрыть" Command="{Binding Shell.CloseSessionCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsLive}" />
+      </home:CardsMenuFlyout>
+    </Button.ContextFlyout>
+    <Border CornerRadius="8" Padding="8,0,10,0" MinHeight="34">
+      <Border.Background>
+        <MultiBinding Converter="{StaticResource SessionRowBackground}">
+          <Binding Path="." />
+          <Binding Path="Shell.SelectedSession" />
+        </MultiBinding>
+      </Border.Background>
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="0">
+        <!-- отступ дочерней строки -->
+        <Border Width="16" IsVisible="{Binding IsChild}" />
+        <!-- вертикальная линия дерева -->
+        <Border Grid.Column="1" Width="1" Height="22" CornerRadius="0.5" Margin="7,0,9,0" VerticalAlignment="Center"
+                Background="{DynamicResource StekloLineStrongBrush}" IsVisible="{Binding IsChild}" />
+        <!-- шеврон родителя: свернуть/развернуть дочек -->
+        <Button Grid.Column="2" Classes="ghost icon" Width="20" Height="20" MinHeight="0" Padding="2" Margin="0,0,4,0"
+                VerticalAlignment="Center" IsVisible="{Binding HasChildren}"
+                Command="{Binding Shell.ToggleChildrenCommand}" CommandParameter="{Binding}">
+          <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding IsExpanded}" />
+          <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !IsExpanded}" />
+        </Button>
+        <!-- полоска акцента активной строки -->
+        <Border Grid.Column="3" Width="3" Height="18" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"
+                Background="{DynamicResource StekloAccentBrush}">
+          <Border.IsVisible>
+            <MultiBinding Converter="{StaticResource SessionIsActive}">
+              <Binding Path="." />
+              <Binding Path="Shell.SelectedSession" />
+            </MultiBinding>
+          </Border.IsVisible>
+        </Border>
+        <ctl:StatusDot Grid.Column="4" Margin="0,0,8,0" VerticalAlignment="Center"
+                       State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
+        <TextBlock Grid.Column="5" Classes="body2" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="6" Classes="caption faint" Text="{Binding LastEventText}"
+                   VerticalAlignment="Center" Margin="8,0,0,0" />
+      </Grid>
+    </Border>
+  </Button>
+</UserControl>

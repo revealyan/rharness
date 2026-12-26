@@ -30,6 +30,10 @@ public sealed class SessionListItemViewModel(string sessionId, string harness, s
 
     public string SessionId { get; } = sessionId;
 
+    /// <summary>Главная, которой принадлежит строка: команды сайдбара (открыть, продолжить, архивировать…) биндятся из
+    /// шаблона строки и её контекстного меню — попап меню не видит предков основного дерева, поэтому ссылка прямая.</summary>
+    public ShellViewModel? Shell { get; internal set; }
+
     public string Harness { get; private set; } = harness;
 
     public string AccountId { get; private set; } = accountId;

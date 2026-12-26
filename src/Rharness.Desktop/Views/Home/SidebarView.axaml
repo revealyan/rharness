@@ -5,122 +5,126 @@
              xmlns:conv="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.SidebarView">
   <UserControl.Resources>
-    <conv:SessionStateToDot x:Key="SessionStateToDot" />
-    <conv:SessionIsActive x:Key="SessionIsActive" />
-    <conv:SessionRowBackground x:Key="SessionRowBackground" />
+    <conv:MachineConnectedToDot x:Key="MachineConnectedToDot" />
+    <conv:HasArchive x:Key="HasArchive" />
   </UserControl.Resources>
-  <UserControl.Styles>
-    <!-- Строка сайдбара (кадр H): 34 px, одна строка — точка статуса · имя · время справа тусклым; hover — белое 6 %;
-         активная — заливка во вложенном Border (белое 10 %) и полоска акцента слева (рамки фокуса нет — выбор и так виден). -->
-    <Style Selector="Button.row">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Margin" Value="0,1" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="VerticalContentAlignment" Value="Stretch" />
-    </Style>
-    <Style Selector="Button.row /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="8" />
-    </Style>
-    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
-    </Style>
-    <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
-    </Style>
-    <!-- Шапка группы «проект + количество» (кадр H): папка-иконка, 13 SemiBold, количество у правого края тусклым. -->
-    <Style Selector="TextBlock.group">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
-    </Style>
-  </UserControl.Styles>
 
-  <!-- Сайдбар «проект › сессии» (кадр H, features 4.1, 4.4, 4.8): «Новая сессия» (карандаш), счётчики все/ждут, группы по папке
-       проекта (шапка: папка · имя · количество, сворачиваются), строки 34 px: точка статуса · имя · «харнес · модель» в подсказке ·
-       время справа тусклым; активная строка — выбранная в главной (Shell.SelectedSession): заливка + полоска акцента. Внизу карточка
-       обновления (UpdateCardView, видна только когда есть что предложить) и «Настройки» (слайдеры, шеврон). Отступ сверху 40 — под
-       полосой рамки окна. Клик по строке — Shell.OpenCommand с параметром-строкой. DataContext — AppViewModel. -->
+  <!-- Сайдбар «проект › сессии» (кадр H, features 2.1–2.12; R0.3): табы машин сверху (сейчас один — «Этот компьютер», иконка ПК),
+       поиск (луна, Ctrl+F / Ctrl+K) по имени и пути, «Новая сессия» и «+ Проект», счётчики все/ждут, группы — проекты с именем
+       и «прочие папки» (SidebarGroupView: шапка, шеврон, «⋯»; строки SidebarRowView — дерево дочек), «Архив (N)» внизу
+       (архивные строки притушены, в меню — «Восстановить»), «Ничего не нашлось», «Настройки» и карточка обновления.
+       Свёрнут (Shell.Layout.IsSidebarCollapsed) — рейка SidebarRailView. Отступ сверху 40 — под полосой рамки окна.
+       DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloPanelBrush}">
-    <DockPanel>
-      <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
-              HorizontalContentAlignment="Left" Command="{Binding OpenSettingsCommand}">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-          <ctl:StekloIcon Data="{StaticResource IconSet}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="Настройки" VerticalAlignment="Center" />
-          <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconChevronRight}" Size="12" VerticalAlignment="Center"
-                          Foreground="{DynamicResource StekloDimBrush}" />
-        </Grid>
-      </Button>
-      <home:UpdateCardView DockPanel.Dock="Bottom" />
-      <Button DockPanel.Dock="Top" Classes="accent" Margin="12,40,12,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-              Command="{Binding Shell.NewSessionCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <ctl:StekloIcon Data="{StaticResource IconEdit}" VerticalAlignment="Center" />
-          <TextBlock Text="Новая сессия" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-      <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,2,16,8" Text="{Binding Shell.CountersText}" />
+    <Grid>
+      <DockPanel IsVisible="{Binding !Shell.Layout.IsSidebarCollapsed}">
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Command="{Binding OpenSettingsCommand}">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <ctl:StekloIcon Data="{StaticResource IconSet}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="Настройки" VerticalAlignment="Center" />
+            <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconChevronRight}" Size="12" VerticalAlignment="Center"
+                            Foreground="{DynamicResource StekloDimBrush}" />
+          </Grid>
+        </Button>
+        <home:UpdateCardView DockPanel.Dock="Bottom" />
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                Command="{Binding Shell.ToggleArchiveCommand}" ToolTip.Tip="Архив закрытых сессий"
+                IsVisible="{Binding Shell.ArchivedCount, Converter={StaticResource HasArchive}}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <ctl:StekloIcon VerticalAlignment="Center" Size="12" Foreground="{DynamicResource StekloDimBrush}"
+                            Data="{StaticResource IconChevronDown}" IsVisible="{Binding Shell.IsArchiveVisible}" />
+            <ctl:StekloIcon VerticalAlignment="Center" Size="12" Foreground="{DynamicResource StekloDimBrush}"
+                            Data="{StaticResource IconChevronRight}" IsVisible="{Binding !Shell.IsArchiveVisible}" />
+            <TextBlock Grid.Column="1" Classes="meta dim" Text="{Binding Shell.ArchiveText}" VerticalAlignment="Center" />
+          </Grid>
+        </Button>
 
-      <ScrollViewer>
-        <ItemsControl ItemsSource="{Binding Shell.Projects}" Margin="8,0,8,8">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,4">
-                <Expander.Header>
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,4">
-                    <ctl:StekloIcon Data="{StaticResource IconFolder}" Size="14" VerticalAlignment="Center"
-                                    Foreground="{DynamicResource StekloDimBrush}" />
-                    <TextBlock Grid.Column="1" Classes="group" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Classes="meta dim" Text="{Binding Sessions.Count}" VerticalAlignment="Center" Margin="8,0,6,0" />
+        <StackPanel DockPanel.Dock="Top">
+          <!-- табы машин: пока одна — локальный супервизор -->
+          <ItemsControl ItemsSource="{Binding Shell.Machines.Machines}" Margin="12,40,12,8">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="tile" CornerRadius="8" Padding="8,5" Name="MachineTab">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <ctl:StekloIcon Data="{StaticResource IconLaptop}" Size="14" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource StekloSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Classes="meta" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="Medium" />
+                    <ctl:StatusDot Grid.Column="2" VerticalAlignment="Center" Margin="4,0,2,0"
+                                   State="{Binding IsConnected, Converter={StaticResource MachineConnectedToDot}}" />
                   </Grid>
-                </Expander.Header>
-                <ItemsControl ItemsSource="{Binding Sessions}" Margin="0,2,0,4">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Button Classes="row" Height="34" ToolTip.Tip="{Binding Subtitle}"
-                              Command="{Binding DataContext.Shell.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                              CommandParameter="{Binding}">
-                        <Border CornerRadius="8" Padding="8,0,10,0" MinHeight="34">
-                          <Border.Background>
-                            <MultiBinding Converter="{StaticResource SessionRowBackground}">
-                              <Binding Path="." />
-                              <Binding Path="DataContext.Shell.SelectedSession" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                            </MultiBinding>
-                          </Border.Background>
-                          <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                            <!-- полоска акцента активной строки -->
-                            <Border Width="3" Height="18" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"
-                                    Background="{DynamicResource StekloAccentBrush}">
-                              <Border.IsVisible>
-                                <MultiBinding Converter="{StaticResource SessionIsActive}">
-                                  <Binding Path="." />
-                                  <Binding Path="DataContext.Shell.SelectedSession" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                                </MultiBinding>
-                              </Border.IsVisible>
-                            </Border>
-                            <ctl:StatusDot Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center"
-                                           State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
-                            <TextBlock Grid.Column="2" Classes="body2" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Classes="caption faint" Text="{Binding LastEventText}"
-                                       VerticalAlignment="Center" Margin="8,0,0,0" />
-                          </Grid>
-                        </Border>
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </Expander>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-    </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- поиск -->
+          <Border Classes="tile" CornerRadius="8" Margin="12,0,12,8" Padding="8,0" Height="30">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <ctl:StekloIcon Data="{StaticResource IconSearch}" Size="14" VerticalAlignment="Center"
+                              Foreground="{DynamicResource StekloDimBrush}" />
+              <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="0" Height="30" Padding="6,0" FontSize="13"
+                       BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center"
+                       Watermark="Поиск  Ctrl+F" Text="{Binding Shell.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       KeyDown="OnSearchKeyDown" />
+              <Button Grid.Column="2" Classes="ghost icon" Width="20" Height="20" MinHeight="0" Padding="0" VerticalAlignment="Center"
+                      ToolTip.Tip="Очистить" Command="{Binding Shell.ClearSearchCommand}"
+                      IsVisible="{Binding Shell.IsSearching}">
+                <ctl:StekloIcon Data="{StaticResource IconX}" Size="12" Foreground="{DynamicResource StekloDimBrush}" />
+              </Button>
+            </Grid>
+          </Border>
+          <!-- новая сессия · + проект -->
+          <Grid ColumnDefinitions="*,Auto" Margin="12,0,12,8">
+            <Button Classes="accent" Margin="0,0,6,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                    Command="{Binding Shell.NewSessionCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <ctl:StekloIcon Data="{StaticResource IconEdit}" VerticalAlignment="Center" />
+                <TextBlock Text="Новая сессия" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Classes="ghost" Padding="10,0" MinHeight="30" HorizontalAlignment="Stretch" ToolTip.Tip="Добавить папку в список проектов"
+                    Command="{Binding Shell.AddProjectCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ctl:StekloIcon Data="{StaticResource IconPlus}" Size="14" VerticalAlignment="Center" />
+                <TextBlock Text="Проект" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <TextBlock Classes="caption" Margin="16,0,16,8" Text="{Binding Shell.CountersText}" />
+        </StackPanel>
+
+        <ScrollViewer>
+          <StackPanel Margin="8,0,8,8">
+            <ItemsControl ItemsSource="{Binding Shell.Projects}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <home:SidebarGroupView />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- архив -->
+            <Expander IsExpanded="True" Margin="0,4" IsVisible="{Binding Shell.IsArchiveVisible}">
+              <Expander.Header>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,4">
+                  <ctl:StekloIcon Data="{StaticResource IconBox}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+                  <TextBlock Grid.Column="1" Classes="group" Text="Архив" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+                  <TextBlock Grid.Column="2" Classes="meta dim" Text="{Binding Shell.ArchivedCount}" VerticalAlignment="Center" Margin="8,0,6,0" />
+                </Grid>
+              </Expander.Header>
+              <ItemsControl ItemsSource="{Binding Shell.Archive}" Margin="0,2,0,4">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <home:SidebarRowView />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Expander>
+            <TextBlock Classes="meta dim" Text="Ничего не нашлось" Margin="8,12" IsVisible="{Binding Shell.HasNoResults}" Name="NoResults" />
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+
+      <home:SidebarRailView IsVisible="{Binding Shell.Layout.IsSidebarCollapsed}" />
+    </Grid>
   </Border>
 </UserControl>

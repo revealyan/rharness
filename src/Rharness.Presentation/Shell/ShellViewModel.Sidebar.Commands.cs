@@ -67,6 +67,11 @@ public sealed partial class ShellViewModel
             IsSearchOpen = true;
             return Task.CompletedTask;
         }, dispatcher: _dispatcher);
+        ClearSearchCommand = new RharnessCommand(() =>
+        {
+            ClearSearch();
+            return Task.CompletedTask;
+        }, dispatcher: _dispatcher);
         ArchiveCommand = new ParameterCommand<SessionListItemViewModel>(item => _ = ArchiveAsync(item), item => item.CanArchive);
         UnarchiveCommand = new ParameterCommand<SessionListItemViewModel>(item => _ = UnarchiveAsync(item), item => item.IsArchived);
         ResumeSessionCommand = new ParameterCommand<SessionListItemViewModel>(item => _ = Open(item).ResumeCommand.ExecuteAsync(), item => !item.IsLive);

@@ -69,7 +69,7 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>Счётчик для строки «Архив (N)».</summary>
-    public string ArchiveText => IsArchiveVisible ? $"▾ Архив ({ArchivedCount})" : $"▸ Архив ({ArchivedCount})";
+    public string ArchiveText => $"Архив ({ArchivedCount})";
 
     /// <summary>Живые сессии — точки статуса в рейке, когда сайдбар свёрнут.</summary>
     public IReadOnlyList<SessionListItemViewModel> LiveSessions => [.. _items.Values.Where(item => item.IsLive).OrderByDescending(item => item.LastEventAt ?? item.CreatedAt)];

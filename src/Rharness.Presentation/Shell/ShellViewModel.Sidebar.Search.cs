@@ -27,4 +27,7 @@ public sealed partial class ShellViewModel
         SearchText = string.Empty;
         IsSearchOpen = false;
     }
+
+    /// <summary>Крестик в поле поиска.</summary>
+    public RharnessCommand ClearSearchCommand { get; private set; } = null!;
 }
