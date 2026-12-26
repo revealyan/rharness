@@ -4,7 +4,7 @@ using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Tests.Harnesses;
 
-/// <summary>Установщик: порядок шагов и прогресса, команда npm, ошибки сети и npm, идемпотентность.</summary>
+/// <summary>Установщик: порядок шагов и прогресса, команда npm (Claude Code и Codex — один рецепт), ошибки сети и npm, идемпотентность.</summary>
 public class HarnessInstallerTests
 {
     private static readonly CancellationToken None = CancellationToken.None;
@@ -43,6 +43,29 @@ public class HarnessInstallerTests
             (directory, Path.Combine(directory, @"node_modules\.bin\claude.cmd"), setup.Runtime.NodeExecutable),
             (result.Paths.InstallDirectory, result.Paths.EntryPoint, result.Paths.NodeExecutable));
         Assert.False(result.AlreadyInstalled);
+    }
+
+    [Fact]
+    public async Task Install_Codex_ТотЖеПуть_NpmСтавитПакетOpenAiCodex()
+    {
+        var setup = new HarnessTestSetup();
+        var progress = new RecordingProgress();
+
+        var result = await setup.Installer.InstallAsync(setup.Codex, progress, None);
+
+        var directory = Path.Combine(HarnessTestSetup.Root, "harnesses", "codex", "0.180.0");
+        var request = Assert.Single(setup.Runner.Requests);
+        Assert.Equal(setup.Runtime.NodeExecutable, request.FileName);
+        Assert.Equal(
+            [setup.Runtime.NpmCliPath, "install", "--prefix", directory, "@openai/codex@0.180.0"],
+            request.Arguments);
+        Assert.Contains("Codex 0.180.0 установлен", progress.Reports[^1].Message);
+        Assert.True(setup.Versions.IsInstalled("codex", "0.180.0"));
+        Assert.Equal("0.180.0", setup.Versions.GetCurrent("codex"));
+        Assert.Null(setup.Versions.GetCurrent("claude")); // сосед не задет
+        Assert.Equal(
+            (directory, Path.Combine(directory, @"node_modules\.bin\codex.cmd"), setup.Runtime.NodeExecutable),
+            (result.Paths.InstallDirectory, result.Paths.EntryPoint, result.Paths.NodeExecutable));
     }
 
     [Fact]

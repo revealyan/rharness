@@ -46,23 +46,32 @@ public sealed class HarnessTestSetup
         Installer = new HarnessInstaller(FileSystem, Runner, Versions, Runtime);
         Locator = new HarnessLocator(Versions, Runtime);
 
-        // Успешный «npm install»: кладёт точку входа в каталог установки — как настоящий.
+        // Успешный «npm install»: кладёт точку входа в каталог установки — как настоящий; харнес узнаём по пакету в аргументах
         Runner.OnRun = request =>
         {
-            FileSystem.WriteAllText(Path.Combine(request.WorkingDirectory, HarnessCatalog.ClaudeCodeEntryPoint), "@echo off");
+            var harness = Catalog.All.FirstOrDefault(h => request.Arguments.Contains(h.NpmPackageName + "@" + h.Version))
+                ?? HarnessCatalog.ClaudeCode;
+            FileSystem.WriteAllText(Path.Combine(request.WorkingDirectory, harness.EntryPoint), "@echo off");
             return Task.FromResult(new ProcessResult(0, "added 1 package in 3s", string.Empty));
         };
     }
 
     public HarnessDefinition Claude => HarnessCatalog.ClaudeCode;
 
+    public HarnessDefinition Codex => HarnessCatalog.Codex;
+
     /// <summary>Помечает версию Claude Code установленной и делает её текущей.</summary>
-    public void InstallClaudeVersion(string version)
+    public void InstallClaudeVersion(string version) => InstallVersion(HarnessCatalog.ClaudeCode, version);
+
+    /// <summary>Помечает версию Codex установленной и делает её текущей (R0.11a).</summary>
+    public void InstallCodexVersion(string version) => InstallVersion(HarnessCatalog.Codex, version);
+
+    private void InstallVersion(HarnessDefinition harness, string version)
     {
         FileSystem.WriteAllText(
-            Path.Combine(Versions.InstallDirectory(HarnessCatalog.ClaudeCodeName, version), HarnessVersions.InstalledMarkerFileName),
+            Path.Combine(Versions.InstallDirectory(harness.Name, version), HarnessVersions.InstalledMarkerFileName),
             version);
-        Versions.SetCurrent(HarnessCatalog.ClaudeCodeName, version);
+        Versions.SetCurrent(harness.Name, version);
     }
 }
 

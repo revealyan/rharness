@@ -2,7 +2,7 @@ using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Tests.Harnesses;
 
-/// <summary>Каталог отдаёт закреплённые версии; в сборке 1 — только Claude Code.</summary>
+/// <summary>Каталог отдаёт закреплённые версии Claude Code и Codex; поиск по имени без учёта регистра.</summary>
 public class HarnessCatalogTests
 {
     private readonly HarnessCatalog catalog = new();
@@ -17,14 +17,31 @@ public class HarnessCatalogTests
         Assert.Equal("2.1.354", claude.Version);
         Assert.Equal("@anthropic-ai/claude-code", claude.NpmPackageName);
         Assert.Equal(@"node_modules\.bin\claude.cmd", claude.EntryPoint);
-        Assert.Equal([claude], catalog.All);
     }
+
+    [Fact]
+    public void Catalog_ОтдаётЗакреплённуюВерсиюCodex()
+    {
+        var codex = catalog.Find("codex");
+
+        Assert.NotNull(codex);
+        Assert.Equal("Codex", codex.Title);
+        Assert.Equal("0.180.0", codex.Version);
+        Assert.Equal("@openai/codex", codex.NpmPackageName);
+        Assert.Equal(@"node_modules\.bin\codex.cmd", codex.EntryPoint);
+        Assert.Equal(HarnessCatalog.Codex, codex);
+    }
+
+    [Fact]
+    public void All_ДваХарнеса_ВПорядкеКаталога() =>
+        Assert.Equal([HarnessCatalog.ClaudeCode, HarnessCatalog.Codex], catalog.All);
 
     [Fact]
     public void Find_ИмяБезУчётаРегистра_НеизвестныйNull()
     {
         Assert.Equal(HarnessCatalog.ClaudeCode, catalog.Find("Claude"));
-        Assert.Null(catalog.Find("codex"));
+        Assert.Equal(HarnessCatalog.Codex, catalog.Find("CODEX"));
+        Assert.Null(catalog.Find("gemini"));
         Assert.Null(catalog.Find(string.Empty));
     }
 
