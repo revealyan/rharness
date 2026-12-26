@@ -100,7 +100,7 @@ public class ClaudeTurnTests
         var run = await adapter.StartAsync(AdapterTestRun.Spec(), TestContext.Current.CancellationToken);
         await run.Init.WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        await adapter.SendMessageAsync("ещё", TestContext.Current.CancellationToken);
+        await adapter.SendMessageAsync(new UserInput("ещё"), TestContext.Current.CancellationToken);
         var events = await AdapterTestRun.CollectAsync(run.Events);
         Assert.Equal("Готов", AdapterTestRun.Single<TextDeltaEvent>(events).Text);
         Assert.Equal([Kinds.ProcessState, Kinds.TextDelta, Kinds.Usage, Kinds.TurnEnd, Kinds.ProcessState, Kinds.SessionEnd], AdapterTestRun.KindsOf(events));

@@ -15,7 +15,7 @@ namespace Rharness.Supervisor.Sessions;
 /// должны дойти до оболочки. Ничего не блокирует: запрос апрува ждёт решения в фоновой задаче брокера.
 /// Ошибка хранилища не рвёт насос — живая сессия важнее истории.
 /// </summary>
-public static class SessionPump
+public static partial class SessionPump
 {
     public static async Task RunAsync(ManagedSession session, ApprovalBroker broker, OutboundCalls outbound, ISessionStore store)
     {
@@ -43,6 +43,10 @@ public static class SessionPump
                 if (forward)
                 {
                     seq = await EmitUserMessagesAsync(session, store, outbound, seq);
+                    if (evt is ProcessStateEvent { State: ProcessState.Exited } or SessionEndEvent)
+                    {
+                        await ReturnPendingAsync(session, outbound); // R0.4: харнес умер — реплики из очереди отправки назад человеку, до событий смерти
+                    }
                 }
 
                 session.Apply(evt);
@@ -75,6 +79,11 @@ public static class SessionPump
                 {
                     broker.Forget(session);
                 }
+
+                if (forward && evt is TurnEndEvent)
+                {
+                    await FlushPendingAsync(session, outbound); // R0.4: очередь промптов — следующая реплика уходит харнесу, ход по ней начался
+                }
             }
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -92,7 +101,7 @@ public static class SessionPump
     {
         foreach (var message in session.DrainUserMessages())
         {
-            var evt = new UserMessageEvent(session.SessionId, ++seq, message.At, message.Text);
+            var evt = new UserMessageEvent(session.SessionId, ++seq, message.At, message.Text, message.Attachments);
             Persist(store, session, evt);
             await outbound.NotifySessionEventAsync(evt, CancellationToken.None);
         }

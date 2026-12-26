@@ -100,6 +100,23 @@ public class ClaudeInterruptTests
         Assert.Empty(events.OfType<ErrorEvent>());
     }
 
+    /// <summary>R0.4: прерывание во время инструмента — живой ответ 2.1.229: <c>result</c> с <c>is_error: true</c>,
+    /// <c>stop_reason: "tool_use"</c>, <c>terminal_reason: "aborted_tools"</c> (не «interrupted»); ход закрывается как interrupted.</summary>
+    [Fact]
+    public async Task Interrupt_ВоВремяИнструмента_TerminalReasonAbortedTools_ХодInterrupted()
+    {
+        var abortedTool = """{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"The user doesn't want to proceed with this tool use.","is_error":true,"tool_use_id":"call_1"}]},"tool_use_result":"User rejected tool use","session_id":"s","uuid":"u1"}""";
+        var interrupted = """{"type":"user","message":{"role":"user","content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]},"session_id":"s","uuid":"u2"}""";
+        var result = """{"type":"result","subtype":"success","is_error":true,"num_turns":3,"stop_reason":"tool_use","terminal_reason":"aborted_tools","duration_ms":7957,"session_id":"s","usage":{"input_tokens":23966,"cache_read_input_tokens":64,"output_tokens":101}}""";
+        var lines = AdapterTestRun.Fixture("tools.jsonl");
+        var (_, events) = await AdapterTestRun.RunAsync(new FakeProcessLauncher(0, "", lines[0], lines[1], abortedTool, interrupted, result));
+
+        var turn = AdapterTestRun.Single<TurnEndEvent>(events);
+        Assert.Equal((StopReason.Interrupted, 7957), (turn.StopReason, turn.DurationMs));
+        Assert.True(AdapterTestRun.Single<ToolEndEvent>(events).IsError);
+        Assert.Empty(events.OfType<ErrorEvent>()); // is_error + interrupted — не ошибка, а прерванный ход
+    }
+
     [Fact]
     public async Task InterruptОтклонёнCLI_СобытиеError()
     {

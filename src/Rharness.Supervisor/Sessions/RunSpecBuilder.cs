@@ -67,6 +67,7 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment)
             parms.Prompt,
             parms.Model,
             parms.PermissionMode,
-            resumeId);
+            resumeId,
+            parms.Attachments);
     }
 }

@@ -113,6 +113,10 @@ public sealed class OutboundCalls(RpcWriter writer)
     public Task NotifySessionEventAsync(SessionEvent e, CancellationToken ct) =>
         NotifyAsync(Methods.SessionEvent, e, ProtocolJson.Wire.SessionEvent, ct);
 
+    /// <summary>R0.4: реплика из очереди отправки вернулась человеку (Esc до того, как харнес её получил) — текст и вложения в инпут.</summary>
+    public Task NotifyUserMessageReturnedAsync(UserMessageReturnedNotification n, CancellationToken ct) =>
+        NotifyAsync(Methods.SessionUserMessageReturned, n, ProtocolJson.Wire.UserMessageReturnedNotification, ct);
+
     /// <summary>R0.6: задачи стикера изменились — оболочка идёт за ними в <c>session/tasks</c>.</summary>
     public Task NotifyTasksChangedAsync(SessionTasksChangedNotification n, CancellationToken ct) =>
         NotifyAsync(Methods.SessionTasksChanged, n, ProtocolJson.Wire.SessionTasksChangedNotification, ct);

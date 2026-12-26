@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Rharness.Adapters.Claude.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Rharness.Adapters\Rharness.Adapters.csproj" />
     <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
   </ItemGroup>

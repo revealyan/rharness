@@ -18,6 +18,9 @@ internal static class AdapterTestRun
     public static IReadOnlyList<string> Fixture(string name) =>
         File.ReadAllLines(Path.Combine(FixturesDirectory(), name), Encoding.UTF8).Where(line => line.Length > 0).ToArray();
 
+    /// <summary>Байты фикстуры (например, PNG для тестов вложений).</summary>
+    public static byte[] FixtureBytes(string name) => File.ReadAllBytes(Path.Combine(FixturesDirectory(), name));
+
     public static async Task<(FakeHarnessProcess Process, List<SessionEvent> Events)> RunAsync(
         FakeProcessLauncher launcher,
         string? prompt = null,

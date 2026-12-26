@@ -27,6 +27,17 @@ public sealed partial class SessionManager
             throw SessionErrors.NotSupported("worktree");
         }
 
+        // R0.4: вложения к первому сообщению — те же лимиты, что у sendMessage; с вложениями и без текста — тоже ход
+        if (AttachmentLimits.Check(parms.Attachments, out _) is { } reason)
+        {
+            throw SessionErrors.Attachments(reason, null);
+        }
+
+        if (parms.Attachments is { Length: > 0 })
+        {
+            parms = parms with { Prompt = parms.Prompt ?? string.Empty };
+        }
+
         // порядок проверок — как в таблице ошибок раздела 3: харнес, аккаунт, проект, установка
         var harness = catalog.Find(parms.Harness) ?? throw SessionErrors.HarnessUnknown(parms.Harness);
         parms = WithDefaults(parms, harness, out var accountId);
@@ -74,6 +85,16 @@ public sealed partial class SessionManager
         {
             await adapter.DisposeAsync();
             throw SessionErrors.NotSupported("resume");
+        }
+
+        try
+        {
+            adapter.CheckAttachments(parms.Attachments); // R0.4: харнес не примет — -32602 до запуска процесса
+        }
+        catch (HarnessAttachmentException e)
+        {
+            await adapter.DisposeAsync();
+            throw SessionErrors.Attachments(e.Reason, e.Name);
         }
 
         var spec = specBuilder.Build(sessionId, parms, launch, accountEnvironment, resume?.HarnessSessionId);

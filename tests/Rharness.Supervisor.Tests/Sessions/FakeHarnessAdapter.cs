@@ -72,14 +72,29 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
     /// <summary>Бросить при SendMessageAsync (канал харнеса сломан) — ход отменяется, реплика человека снимается.</summary>
     public Exception? ThrowOnSend { get; set; }
 
-    public Task SendMessageAsync(string text, CancellationToken ct)
+    /// <summary>Вложения считать неподдерживаемыми (как бинарный не-картинка у Claude) — CheckAttachments бросает.</summary>
+    public bool RejectAttachments { get; set; }
+
+    /// <summary>Все сообщения целиком (текст и вложения), по порядку отправки.</summary>
+    public List<UserInput> Inputs { get; } = [];
+
+    public void CheckAttachments(IReadOnlyList<Attachment>? attachments)
+    {
+        if (RejectAttachments && attachments is { Count: > 0 })
+        {
+            throw new HarnessAttachmentException(HarnessAttachmentException.Unsupported, attachments[0].Name);
+        }
+    }
+
+    public Task SendMessageAsync(UserInput input, CancellationToken ct)
     {
         if (ThrowOnSend is { } error)
         {
             throw error;
         }
 
-        Messages.Add(text);
+        Messages.Add(input.Text);
+        Inputs.Add(input);
         return Task.CompletedTask;
     }
 

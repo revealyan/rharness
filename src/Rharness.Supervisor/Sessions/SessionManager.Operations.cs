@@ -3,46 +3,12 @@ using Rharness.Supervisor.Host;
 
 namespace Rharness.Supervisor.Sessions;
 
-/// <summary>Методы сессии после старта: сообщение, прерывание, закрытие, ответ на апрув; конец работы супервизора.</summary>
+/// <summary>Методы сессии после старта: прерывание, закрытие, ответ на апрув; конец работы супервизора. Сообщение — SessionManager.Send.cs.</summary>
 public sealed partial class SessionManager
 {
-    /// <summary>Одно сообщение — один ход; ход уже идёт → <c>SESSION_BUSY</c> (очередь промптов — не в сборке 1).
-    /// Сессия без имени (стартовала без промпта) получает его из первого сообщения — в памяти и в хранилище.</summary>
-    public async Task<EmptyResult> SendMessageAsync(SessionSendMessageParams parms, CancellationToken ct)
-    {
-        var session = Find(parms.SessionId);
-        SessionErrors.Require(parms.Text, "text");
-        if (session.Title is null && SessionTitles.FromPrompt(parms.Text) is { } title)
-        {
-            session.Title = title;
-            store.SetTitle(session.SessionId, title);
-        }
-
-        switch (session.EnterTurn())
-        {
-            case SessionAccess.Died:
-                throw Died(session);
-            case SessionAccess.Busy:
-                throw SessionErrors.SessionBusy(session.SessionId);
-        }
-
-        // реплика человека — в транскрипт (база + канал) перед первым событием хода; не ушло в харнес — снимается
-        var ticket = session.EnqueueUserMessage(parms.Text, DateTime.UtcNow);
-        try
-        {
-            await session.Adapter.SendMessageAsync(parms.Text, ct);
-        }
-        catch
-        {
-            session.TurnAborted();
-            session.WithdrawUserMessage(ticket);
-            throw;
-        }
-
-        return new EmptyResult();
-    }
-
-    /// <summary>Прервать ход; эффекта нет, если ход не идёт. Без cap <c>interrupt</c> → <c>NOT_SUPPORTED</c>.</summary>
+    /// <summary>Прервать ход; эффекта нет, если ход не идёт. Без cap <c>interrupt</c> → <c>NOT_SUPPORTED</c>.
+    /// R0.4: реплики из очереди отправки (харнес их ещё не получил) возвращаются человеку уведомлениями
+    /// <c>session/userMessageReturned</c> — до interrupt, одно на реплику; затем прерывается сам ход, если идёт.</summary>
     public async Task<EmptyResult> InterruptAsync(SessionInterruptParams parms, CancellationToken ct)
     {
         var session = Find(parms.SessionId);
@@ -54,6 +20,12 @@ public sealed partial class SessionManager
         if (session.IsExited)
         {
             throw Died(session);
+        }
+
+        foreach (var (input, _) in session.ReturnPending())
+        {
+            await outbound.NotifyUserMessageReturnedAsync(
+                new UserMessageReturnedNotification(session.SessionId, input.Text, AttachmentInfo.FromAll(input.Attachments)), ct);
         }
 
         if (session.CanInterrupt())
