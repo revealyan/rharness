@@ -69,6 +69,26 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(SessionRenameParams))]
 [JsonSerializable(typeof(EmptyResult))]
 
+// задачи стикера и меню команд (R0.6)
+[JsonSerializable(typeof(SessionTasksParams))]
+[JsonSerializable(typeof(SessionTasksResult))]
+[JsonSerializable(typeof(SessionTask))]
+[JsonSerializable(typeof(SessionTasksChangedNotification))]
+[JsonSerializable(typeof(SessionCommandsParams))]
+[JsonSerializable(typeof(SessionCommandsResult))]
+[JsonSerializable(typeof(SessionCommandInfo))]
+[JsonSerializable(typeof(SessionCommandParams))]
+
+// процессы и порты (R0.6)
+[JsonSerializable(typeof(SessionFilterParams))]
+[JsonSerializable(typeof(ProcessListResult))]
+[JsonSerializable(typeof(ProcessInfo))]
+[JsonSerializable(typeof(PortsListResult))]
+[JsonSerializable(typeof(PortInfo))]
+[JsonSerializable(typeof(ProcessWatchParams))]
+[JsonSerializable(typeof(ProcessUnwatchParams))]
+[JsonSerializable(typeof(ProcessSnapshotNotification))]
+
 // approval
 [JsonSerializable(typeof(ApprovalRequestParams))]
 [JsonSerializable(typeof(ApprovalRespondParams))]

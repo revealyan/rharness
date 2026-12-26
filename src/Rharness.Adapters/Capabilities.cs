@@ -12,7 +12,8 @@ public sealed record Capabilities(
     bool Command = false,
     bool Approval = false,
     bool Interrupt = false,
-    bool Resume = false)
+    bool Resume = false,
+    bool SlashCommands = false)
 {
     public const string ThinkingCap = "thinking";
     public const string UsageCap = "usage";
@@ -21,6 +22,7 @@ public sealed record Capabilities(
     public const string ApprovalCap = "approval";
     public const string InterruptCap = "interrupt";
     public const string ResumeCap = "resume";
+    public const string SlashCommandsCap = "slashCommands";
 
     /// <summary>Ничего не умеет — точка отсчёта пробы возможностей (АДР-001: дрейф флагов между версиями).</summary>
     public static readonly Capabilities None = new();
@@ -62,6 +64,11 @@ public sealed record Capabilities(
         if (Resume)
         {
             names.Add(ResumeCap); // R0.5: не событие, а умение продолжить сессию (--resume)
+        }
+
+        if (SlashCommands)
+        {
+            names.Add(SlashCommandsCap); // R0.6: slash-команды из stdin исполняются самим CLI (session/command)
         }
 
         return names.ToArray();

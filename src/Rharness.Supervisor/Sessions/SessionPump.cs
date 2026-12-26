@@ -25,6 +25,8 @@ public static class SessionPump
                 // resolved после таймаута получает reason timeout — и в состояние, и в канал
                 var evt = raw is ApprovalEvent approval ? broker.Annotate(approval) : raw;
                 session.Apply(evt);
+                // стикер «Задачи» (features 3.4): состояние считается всегда, в базу и в канал — после публикации
+                var tasksChanged = session.Tasks.Apply(evt);
                 if (!forward)
                 {
                     continue;
@@ -44,7 +46,16 @@ public static class SessionPump
                 }
 
                 Persist(store, session, evt);
+                if (tasksChanged)
+                {
+                    session.PersistTasks(store);
+                }
+
                 await outbound.NotifySessionEventAsync(evt, CancellationToken.None);
+                if (tasksChanged)
+                {
+                    await outbound.NotifyTasksChangedAsync(new SessionTasksChangedNotification(session.SessionId), CancellationToken.None);
+                }
                 if (evt is ApprovalEvent approvalEvent)
                 {
                     await broker.ObserveAsync(session, approvalEvent);

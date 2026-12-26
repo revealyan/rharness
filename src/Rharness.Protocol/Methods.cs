@@ -42,6 +42,19 @@ public static class Methods
     public const string SessionRename = "session/rename";
     public const string SessionEvent = "session/event";
 
+    // задачи стикера (features 3.4) и меню команд сессии (3.10) — R0.6
+    public const string SessionTasks = "session/tasks";
+    public const string SessionTasksChanged = "session/tasksChanged";
+    public const string SessionCommands = "session/commands";
+    public const string SessionCommand = "session/command";
+
+    // процессы и порты дерева сессии (features 3.8) — опрос по запросу и подписка на снимки
+    public const string ProcessList = "process/list";
+    public const string PortsList = "ports/list";
+    public const string ProcessWatch = "process/watch";
+    public const string ProcessUnwatch = "process/unwatch";
+    public const string ProcessSnapshot = "process/snapshot";
+
     // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
     public const string ApprovalRequest = "approval/request";
     public const string ApprovalRespond = "approval/respond";
