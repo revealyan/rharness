@@ -87,8 +87,9 @@ public static partial class SupervisorMethods
             router.RegisterGit(git);
         }
 
-        // R0.8c: жизненный цикл
+        // R0.8c: жизненный цикл, архив и хранение
         RegisterSupervisor(router, sessions, services.Lifecycle);
+        RegisterStorage(router, services.Storage);
 
         return router;
     }
