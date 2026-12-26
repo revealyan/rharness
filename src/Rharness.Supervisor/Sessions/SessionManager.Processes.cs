@@ -9,7 +9,8 @@ namespace Rharness.Supervisor.Sessions;
 /// харнеса (пользователь открыл панель), <c>process/watch</c> — снимки уведомлениями <c>process/snapshot</c> каждые
 /// <c>intervalMs</c> (минимум 1000, по умолчанию 2000), <c>process/unwatch</c> — тишина. Замок делает <see cref="ProcessSampler"/>
 /// (настоящий ToolHelp/IpHelper на Windows, подмена в тестах); без сэмплера (не Windows) → NOT_SUPPORTED.
-/// Работа синхронная, ошибка уходит в задачу — как у остальных методов; цикл подписки — SessionManager.Watch.cs.
+/// pid харнеса узнаём из <c>processState running</c> — событие насос применяет асинхронно, поэтому ждём его
+/// (<see cref="ManagedSession.ProcessStateSeen"/>), а не спешим с PROCESS_DIED. Цикл подписки — SessionManager.Watch.cs.
 /// </summary>
 public sealed partial class SessionManager
 {
@@ -20,6 +21,9 @@ public sealed partial class SessionManager
     /// <summary>Потолок интервала: реже раз в минуту панель не обновляют.</summary>
     public const int MaxWatchIntervalMs = 60000;
 
+    /// <summary>Сколько ждать первого <c>processState</c> опубликованной сессии: дольше — PROCESS_DIED (чего быть не должно).</summary>
+    public static readonly TimeSpan ProcessStateWait = TimeSpan.FromSeconds(5);
+
     private readonly object _watchGate = new();
 
     private readonly Dictionary<string, ProcessWatch> _watches = new(StringComparer.Ordinal);
@@ -27,19 +31,17 @@ public sealed partial class SessionManager
     /// <summary>Чем снимаются деревья и порты; на Windows — ToolHelp + IpHelper, в тестах подменяется фейками; null — не Windows.</summary>
     public ProcessSampler? Sampler { get; init; } = OperatingSystem.IsWindows() ? ProcessSampler.CreateSystem() : null;
 
-    public Task<ProcessListResult> ProcessesAsync(SessionFilterParams parms, CancellationToken ct) => Guard(() =>
+    public async Task<ProcessListResult> ProcessesAsync(SessionFilterParams parms, CancellationToken ct)
     {
         var sampler = RequireSampler(Methods.ProcessList);
-        var at = DateTime.UtcNow;
-        return Task.FromResult(new ProcessListResult(Live(parms.SessionId).SelectMany(s => Sample(sampler, s, at).Processes).ToArray()));
-    });
+        return new ProcessListResult(await Rows(parms.SessionId, sampler, r => r.Processes, ct));
+    }
 
-    public Task<PortsListResult> PortsAsync(SessionFilterParams parms, CancellationToken ct) => Guard(() =>
+    public async Task<PortsListResult> PortsAsync(SessionFilterParams parms, CancellationToken ct)
     {
         var sampler = RequireSampler(Methods.PortsList);
-        var at = DateTime.UtcNow;
-        return Task.FromResult(new PortsListResult(Live(parms.SessionId).SelectMany(s => Sample(sampler, s, at).Ports).ToArray()));
-    });
+        return new PortsListResult(await Rows(parms.SessionId, sampler, r => r.Ports, ct));
+    }
 
     public Task<EmptyResult> WatchAsync(ProcessWatchParams parms, CancellationToken ct) => Guard(() =>
     {
@@ -71,23 +73,50 @@ public sealed partial class SessionManager
 
     private ProcessSampler RequireSampler(string feature) => Sampler ?? throw SessionErrors.NotSupported(feature);
 
-    /// <summary>Живые опубликованные сессии: одну по id (незнакомая → SESSION_NOT_FOUND) или все, у кого известен pid.</summary>
-    private List<ManagedSession> Live(string? sessionId)
+    /// <summary>
+    /// Замок живых сессий: одна по id (незнакомая → SESSION_NOT_FOUND, умершая → PROCESS_DIED) или все опубликованные,
+    /// у которых процесс ещё жив; каждая — дожидается первого <c>processState</c> (насос применяет его асинхронно).
+    /// </summary>
+    private async Task<T[]> Rows<T>(string? sessionId, ProcessSampler sampler, Func<(ProcessInfo[] Processes, PortInfo[] Ports), T[]> pick, CancellationToken ct)
     {
-        if (sessionId is not null)
-        {
-            return [Find(sessionId)];
-        }
-
+        List<ManagedSession> sessions;
         lock (_gate)
         {
-            return _sessions.Values.Where(s => s.IsPublished && s.Pid is not null).ToList();
+            sessions = sessionId is not null ? [Find(sessionId)] : _sessions.Values.Where(s => s.IsPublished).ToList();
         }
+
+        var samples = await Task.WhenAll(sessions.Select(s => SampleAsync(sampler, s, ct)));
+        if (sessionId is not null && samples[0] is null)
+        {
+            throw SessionErrors.ProcessDied(sessionId, null, null);
+        }
+
+        List<T> rows = [];
+        foreach (var sample in samples)
+        {
+            if (sample is { } snapshot)
+            {
+                rows.AddRange(pick(snapshot));
+            }
+        }
+
+        return rows.ToArray();
     }
 
-    /// <summary>Замок сессии; pid неизвестен (процесс умер, событие ещё не докатилось) — PROCESS_DIED.</summary>
-    private static (ProcessInfo[] Processes, PortInfo[] Ports) Sample(ProcessSampler sampler, ManagedSession session, DateTime at) =>
-        session.Pid is { } pid
-            ? sampler.Sample(session.SessionId, pid, at)
-            : throw SessionErrors.ProcessDied(session.SessionId, null, null);
+    /// <summary>Замок в пуле потоков (ToolHelp на сотни процессов — не в цикле чтения канала); умерший харнес — null.</summary>
+    private static async Task<(ProcessInfo[] Processes, PortInfo[] Ports)?> SampleAsync(ProcessSampler sampler, ManagedSession session, CancellationToken ct)
+    {
+        try
+        {
+            await session.ProcessStateSeen.WaitAsync(ProcessStateWait, ct);
+        }
+        catch (TimeoutException)
+        {
+            return null; // processState не пришёл за 5 с — процесса нет
+        }
+
+        return session.Pid is { } pid
+            ? await Task.Run(() => sampler.Sample(session.SessionId, pid, DateTime.UtcNow), ct)
+            : null;
+    }
 }

@@ -34,12 +34,18 @@ public static class ProcessTree
 
         // метрики читаем один раз на pid — и для сверки родительства, и для снимка
         Dictionary<int, ProcessMetrics?> metrics = [];
+        HashSet<int> visited = [];
         List<ProcessEntry> entries = [];
         var queue = new Queue<ProcessRow>();
         queue.Enqueue(root);
         while (queue.Count > 0)
         {
             var row = queue.Dequeue();
+            if (!visited.Add(row.Pid))
+            {
+                continue; // снимок перечислил pid дважды (процесс в момент смерти) — в дереве он один
+            }
+
             var own = Read(metrics, table, row.Pid);
             entries.Add(new ProcessEntry(row.Pid, row.ParentPid, row.Name, own));
             if (!children.Remove(row.Pid, out var sons))

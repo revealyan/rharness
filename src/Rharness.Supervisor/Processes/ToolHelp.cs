@@ -16,16 +16,16 @@ public sealed class SystemProcessTable : IProcessTable
 {
     private const uint SnapshotProcesses = 0x00000002;
 
+    /// <summary>Снимок устал, пока его делали (список процессов менялся) — повторить.</summary>
+    private const int ErrorBadLength = 24;
+
+    private const int SnapshotAttempts = 5;
+
     private static readonly IntPtr InvalidHandle = new(-1);
 
     public IReadOnlyList<ProcessRow> Rows()
     {
-        var snapshot = CreateToolhelp32Snapshot(SnapshotProcesses, 0);
-        if (snapshot == InvalidHandle)
-        {
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateToolhelp32Snapshot");
-        }
-
+        var snapshot = TakeSnapshot();
         List<ProcessRow> rows = [];
         try
         {
@@ -48,6 +48,27 @@ public sealed class SystemProcessTable : IProcessTable
         }
 
         return rows;
+    }
+
+    /// <summary>ERROR_BAD_LENGTH под нагрузкой (процессы рождаются и умирают во время снимка) — норма, пробуем ещё раз.</summary>
+    private static IntPtr TakeSnapshot()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var snapshot = CreateToolhelp32Snapshot(SnapshotProcesses, 0);
+            if (snapshot != InvalidHandle)
+            {
+                return snapshot;
+            }
+
+            var error = Marshal.GetLastWin32Error();
+            if (error != ErrorBadLength || attempt >= SnapshotAttempts)
+            {
+                throw new Win32Exception(error, "CreateToolhelp32Snapshot");
+            }
+
+            Thread.Sleep(10);
+        }
     }
 
     /// <summary>Бросает <see cref="Win32Exception"/>, только если ОС отказала не из-за ухода процесса: такие — null.</summary>

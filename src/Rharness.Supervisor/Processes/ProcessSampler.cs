@@ -24,7 +24,7 @@ public sealed class ProcessSampler(IProcessTable processes, IPortTable ports)
         var infos = entries.Select(e => new ProcessInfo(
             e.Pid, e.ParentPid, e.Name, sessionId, e.Metrics?.StartTime, _cpu.Record(e, at), WorkingSetMb(e.Metrics))).ToArray();
 
-        var names = entries.ToDictionary(e => e.Pid, e => e.Name);
+        var names = entries.GroupBy(e => e.Pid).ToDictionary(g => g.Key, g => g.First().Name); // pid в дереве один, но страхуемся
         var own = ports.Listening()
             .Where(p => names.ContainsKey(p.Pid))
             .Select(p => new PortInfo(p.Protocol, p.Address, p.Port, p.Pid, sessionId, names[p.Pid]))

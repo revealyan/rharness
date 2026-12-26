@@ -92,7 +92,14 @@ public class SessionProcessesTests
         Assert.Equal((2000, 1000, 60000, 5000), (SessionManager.WatchInterval(null), SessionManager.WatchInterval(100), SessionManager.WatchInterval(999_999), SessionManager.WatchInterval(5000)));
         await manager.WatchAsync(new ProcessWatchParams(result.SessionId, 500), Ct); // минимум 1000
         Assert.True(manager.IsWatched(result.SessionId));
-        await setup.WaitUntilAsync(() => Snapshots(setup).Count >= 3, Ct);
+        try
+        {
+            await setup.WaitUntilAsync(() => Snapshots(setup).Count >= 3, Ct);
+        }
+        catch (OperationCanceledException)
+        {
+            Assert.Fail($"первый watch: {Snapshots(setup).Count} снимков за 5 с; подписка: {manager.IsWatched(result.SessionId)}, последняя ошибка снимка: {manager.LastWatchFailure}");
+        }
         var snapshots = Snapshots(setup);
         Assert.All(snapshots, s => Assert.Equal(result.SessionId, s.SessionId));
         Assert.Contains(snapshots[0].Processes, p => p.Pid == HostPid);
@@ -107,7 +114,14 @@ public class SessionProcessesTests
         Assert.Equal(quiet, Snapshots(setup).Count); // тишина
 
         await manager.WatchAsync(new ProcessWatchParams(result.SessionId, 1000), Ct);
-        await setup.WaitUntilAsync(() => Snapshots(setup).Count > quiet, Ct);
+        try
+        {
+            await setup.WaitUntilAsync(() => Snapshots(setup).Count > quiet, Ct);
+        }
+        catch (OperationCanceledException)
+        {
+            Assert.Fail($"второй watch без снимков за 5 с; подписка: {manager.IsWatched(result.SessionId)}, последняя ошибка снимка: {manager.LastWatchFailure}");
+        }
         await manager.CloseAsync(new(result.SessionId), Ct);
         Assert.False(manager.IsWatched(result.SessionId));
         await manager.UnwatchAsync(new("s_nope"), Ct); // идемпотентно

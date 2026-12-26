@@ -19,6 +19,11 @@ public sealed partial class ManagedSession
         }
     }
 
+    /// <summary>Первое <c>processState</c>-событие применено насосом (pid известен или процесс уже умер).</summary>
+    public Task ProcessStateSeen => _processStateSeen.Task;
+
+    private readonly TaskCompletionSource _processStateSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события.</summary>
     public void Apply(SessionEvent evt)
     {
@@ -28,6 +33,7 @@ public sealed partial class ManagedSession
             if (evt is ProcessStateEvent process)
             {
                 _health.Apply(process);
+                _processStateSeen.TrySetResult();
             }
 
             _health.Touched(evt.At);

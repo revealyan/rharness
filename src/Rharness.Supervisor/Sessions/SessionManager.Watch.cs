@@ -7,7 +7,7 @@ namespace Rharness.Supervisor.Sessions;
 /// Цикл подписки <c>process/watch</c> (features 3.8): снимает дерево и порты сессии каждые <see cref="ProcessWatch.IntervalMs"/>
 /// и шлёт <c>process/snapshot</c>. Один цикл на сессию — повторный watch меняет интервал. Останавливается сам, когда харнес
 /// умер (pid исчез) или канал сломан; извне — <see cref="StopWatch"/> (unwatch, закрытие сессии). Такт, на котором ОС отказала
-/// (ToolHelp/IpHelper бросили), пропускается — панель просто не обновится раз.
+/// (ToolHelp/IpHelper бросили), пропускается — панель просто не обновится раз; ошибка записи в канал гасит подписку.
 /// </summary>
 public sealed partial class SessionManager
 {
@@ -43,6 +43,7 @@ public sealed partial class SessionManager
         var ct = watch.Token;
         try
         {
+            await session.ProcessStateSeen.WaitAsync(ProcessStateWait, ct); // насос мог ещё не применить processState running
             while (!ct.IsCancellationRequested)
             {
                 if (session.Pid is not { } pid)
@@ -51,9 +52,11 @@ public sealed partial class SessionManager
                     return;
                 }
 
-                var at = DateTime.UtcNow;
-                var (processes, ports) = Sampler!.Sample(session.SessionId, pid, at);
-                await outbound.NotifyProcessSnapshotAsync(new ProcessSnapshotNotification(session.SessionId, at, processes, ports), ct);
+                if (TrySample(session, pid) is { } snapshot)
+                {
+                    await outbound.NotifyProcessSnapshotAsync(snapshot, ct);
+                }
+
                 await Task.Delay(watch.IntervalMs, ct);
             }
         }
@@ -63,8 +66,27 @@ public sealed partial class SessionManager
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // канал сломан (оболочка ушла) или ОС отказала в снимке — подписка гаснет, без шума
+            // канал сломан (оболочка ушла) — подписка гаснет, без шума
             StopWatch(session.SessionId);
+        }
+    }
+
+    /// <summary>Последняя ошибка снимка в цикле подписки (такт пропущен) — для диагностики и тестов; null — сбоев не было.</summary>
+    public string? LastWatchFailure { get; private set; }
+
+    /// <summary>Снимок такта; null — ОС отказала (ToolHelp/IpHelper бросили), такт пропущен.</summary>
+    private ProcessSnapshotNotification? TrySample(ManagedSession session, int pid)
+    {
+        try
+        {
+            var at = DateTime.UtcNow;
+            var (processes, ports) = Sampler!.Sample(session.SessionId, pid, at);
+            return new ProcessSnapshotNotification(session.SessionId, at, processes, ports);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LastWatchFailure = e.GetType().Name + ": " + e.Message;
+            return null;
         }
     }
 }
