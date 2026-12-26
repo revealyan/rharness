@@ -63,12 +63,12 @@ public sealed class McpMethods(McpRegistryClient registry, McpServerStore store,
 
     public Task<McpServerInfo> ToggleAsync(McpToggleParams parms, CancellationToken ct)
     {
+        var record = Require(parms.Id);
         if (parms.Enabled is not { } enabled)
         {
             throw RegistryErrors.Missing("enabled");
         }
 
-        var record = Require(parms.Id);
         store.SetEnabled(record.Id, enabled);
         onChange();
         return Task.FromResult(ToInfo(record with { Enabled = enabled }, secrets.Get(record.Id)));

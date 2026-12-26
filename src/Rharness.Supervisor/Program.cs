@@ -7,7 +7,9 @@ using Rharness.Supervisor.Files;
 using Rharness.Supervisor.Git;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
+using Rharness.Supervisor.Mcp;
 using Rharness.Supervisor.Sessions;
+using Rharness.Supervisor.Skills;
 using Rharness.Supervisor.Storage;
 
 // Хост child (АДР-002): канал — stdio; одна JSON-строка (UTF-8, \n) на сообщение (АДР-003).
@@ -60,6 +62,12 @@ var detector = new EnvironmentDetector(environment, fileSystem, runner);
 // оставило «живым», помечаем умершим (7.4: сессии умирают вместе с супервизором, продолжение — resume из базы)
 var store = SqliteSessionStore.Open(paths);
 store.MarkAllExited();
+
+// Реестры MCP-серверов и навыков (R0.8b): свой реестр серверов — в общей базе, секреты — общее хранилище; сессии подаются
+// --mcp-config (конфиг из включённых серверов) и --add-dir (каталог навыков) — только когда есть включённое
+var mcp = new McpBlock(fileSystem, paths, secrets, http);
+var skills = new SkillsBlock(fileSystem, paths, http);
+static string[] Materialization(string? path, string flag) => path is null ? [] : [flag, path];
 var writer = new RpcWriter(stdout);
 var outbound = new OutboundCalls(writer);
 var harnessExe = arguments.HarnessExe;
@@ -68,7 +76,7 @@ var sessions = new SessionManager(
     harness => harnessExe is { } exe ? new HarnessLaunch(exe, []) : HarnessLaunch.Installed(locator, harness),
     accountProvider,
     fileSystem,
-    new RunSpecBuilder(environment),
+    new RunSpecBuilder(environment, () => [.. Materialization(mcp.ConfigPathIfEnabled(), "--mcp-config"), .. Materialization(skills.AddDirPathIfEnabled(), "--add-dir")]),
     () => new ClaudeAdapter(new SystemProcessLauncher()),
     outbound,
     store,
@@ -88,7 +96,7 @@ var files = new FilesMethods(
 var git = new GitMethods(gitRunner);
 
 var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
-    stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git);
+    stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, mcp.Methods, skills.Methods);
 
 // foreign/* — чужие сессии Claude Code в родном ~/.claude/projects (только чтение), импорт в нашу базу (R0.3b)
 var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
@@ -100,4 +108,5 @@ await files.DisposeAsync(); // наблюдатели файлов — снят�
 await sessions.DisposeAsync();
 await accounts.DisposeAsync();
 store.Dispose();
+mcp.Dispose();
 return code;

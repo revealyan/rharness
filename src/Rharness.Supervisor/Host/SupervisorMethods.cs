@@ -9,7 +9,8 @@ namespace Rharness.Supervisor.Host;
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
 /// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5),
-/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED).
+/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11), <c>mcp/*</c> и <c>skills/*</c> — блоки Mcp и Skills
+/// (R0.8b, раздел 12); без блоков — заглушки NOT_SUPPORTED.
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static partial class SupervisorMethods
@@ -22,7 +23,9 @@ public static partial class SupervisorMethods
         EnvironmentDetector detector,
         Action<ClientInfo?>? onInitialized = null,
         Files.FilesMethods? files = null,
-        Git.GitMethods? git = null)
+        Git.GitMethods? git = null,
+        Mcp.McpMethods? mcp = null,
+        Skills.SkillsMethods? skills = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
 
@@ -78,6 +81,25 @@ public static partial class SupervisorMethods
         else
         {
             router.RegisterGit(git);
+        }
+
+        // mcp/* и skills/* (R0.8b) — реестры MCP-серверов и навыков
+        if (mcp is null)
+        {
+            router.RegisterMcpStubs();
+        }
+        else
+        {
+            router.RegisterMcp(mcp);
+        }
+
+        if (skills is null)
+        {
+            router.RegisterSkillsStubs();
+        }
+        else
+        {
+            router.RegisterSkills(skills);
         }
 
         return router;

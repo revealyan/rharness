@@ -28,15 +28,10 @@ public sealed class SkillsMethods(SkillInstaller installer, SkillStore store, Sk
         return Task.FromResult(new EmptyResult());
     }
 
-    public Task<SkillInfo> ToggleAsync(SkillsToggleParams parms, CancellationToken ct)
-    {
-        if (parms.Enabled is not { } enabled)
-        {
-            throw RegistryErrors.Missing("enabled");
-        }
+    public Task<SkillInfo> ToggleAsync(SkillsToggleParams parms, CancellationToken ct) => 
+        Task.FromResult(ToInfo(installer.SetEnabled(RegistryErrors.Require(parms.Id, "id"), RequireEnabled(parms.Enabled))));
 
-        return Task.FromResult(ToInfo(installer.SetEnabled(parms.Id, enabled)));
-    }
+    private static bool RequireEnabled(bool? enabled) => enabled is { } value ? value : throw RegistryErrors.Missing("enabled");
 
     private SkillInfo ToInfo(SkillRecord record)
     {
