@@ -62,7 +62,11 @@ public sealed partial class SessionViewModel
         Add(new TurnSummaryItem(turnEnd.DurationMs, turnEnd.StopReason, Usage.InputTokens, Usage.OutputTokens,
             Cards.Changes.FileCount, Cards.Changes.TotalAdded, Cards.Changes.TotalDeleted, turnEnd.At));
         IsRunning = false;
-        State = SessionState.Idle;
+        if (State != SessionState.Exited)
+        {
+            State = SessionState.Idle; // закрытая (импортированная — R0.3b) и после истории остаётся закрытой: писать нельзя, продолжить можно
+        }
+
         SignalTurnEnded();
     }
 
