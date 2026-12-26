@@ -45,7 +45,7 @@ public sealed class SkillItemViewModel : ViewModelBase
         {
             if (Set(ref _isEnabled, value))
             {
-                RaiseChanged(nameof(StateText));
+                RaiseChanged(nameof(StateText), nameof(ToggleText));
             }
         }
     }
@@ -64,6 +64,9 @@ public sealed class SkillItemViewModel : ViewModelBase
     }
 
     public string StateText => IsEnabled ? "включён" : "выключен";
+
+    /// <summary>Кнопка-переключатель: «Выключить» для включённого, «Включить» для выключенного.</summary>
+    public string ToggleText => IsEnabled ? "Выключить" : "Включить";
 
     public string VersionText => Version is null ? string.Empty : "v" + Version;
 

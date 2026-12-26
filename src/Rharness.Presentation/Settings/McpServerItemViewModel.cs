@@ -47,7 +47,7 @@ public sealed class McpServerItemViewModel : ViewModelBase
         {
             if (Set(ref _isEnabled, value))
             {
-                RaiseChanged(nameof(StateText));
+                RaiseChanged(nameof(StateText), nameof(ToggleText));
             }
         }
     }
@@ -76,6 +76,9 @@ public sealed class McpServerItemViewModel : ViewModelBase
     public string SourceText => Source == McpSource.Registry ? "из реестра" : "вручную";
 
     public string StateText => IsEnabled ? "включён" : "выключен";
+
+    /// <summary>Кнопка-переключатель: «Выключить» для включённого, «Включить» для выключенного.</summary>
+    public string ToggleText => IsEnabled ? "Выключить" : "Включить";
 
     /// <summary>«npx -y @upstash/context7-mcp@1.0.25» — одна строка для карточки.</summary>
     public string LaunchText => Transport == McpTransport.Stdio
