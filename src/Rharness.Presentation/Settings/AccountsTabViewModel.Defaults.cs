@@ -85,6 +85,7 @@ public sealed partial class AccountsTabViewModel
         }
 
         OnPropertyChanged(nameof(DefaultsText));
+        UpdateDefaultOptions();
     }
 
     private void Upsert(AccountInfo info)

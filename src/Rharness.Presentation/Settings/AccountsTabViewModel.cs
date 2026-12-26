@@ -26,6 +26,7 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
             Editor = new AccountEditorViewModel(null, CreateAsync, () => Editor = null, dispatcher);
             return Task.CompletedTask;
         }, () => SupportsKeyAccounts, dispatcher);
+        ResetDefaultsCommand = new RharnessCommand(ResetDefaultsAsync, dispatcher: dispatcher);
     }
 
     public ObservableCollection<AccountItemViewModel> Accounts { get; } = [];
@@ -74,6 +75,7 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
         }
 
         UpdateDefaultMarks();
+        EnsureDefaultModelsAsync();
         RaiseChanged();
     }
 
