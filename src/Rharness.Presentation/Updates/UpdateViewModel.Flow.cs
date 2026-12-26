@@ -1,22 +1,40 @@
 namespace Rharness.Presentation.Updates;
 
-/// <summary>Обновление: проверка (руками и при старте), загрузка, перезапуск с предупреждением о живых сессиях.</summary>
+/// <summary>Обновление: проверка (в фоне и руками) → сразу загрузка с прогрессом → карточка «Пришла обнова X».</summary>
 public sealed partial class UpdateViewModel
 {
-    private static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(24);
+    /// <summary>Период фоновой проверки: при старте (через ~10 с, заводит Desktop) и далее каждые 4 часа.</summary>
+    public static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(4);
 
-    /// <summary>Проверка при старте (feature 11.2): в фоне и не чаще раза в день — метка <see cref="IUpdateCheckStamp"/>; неудачная проверка метку не ставит.</summary>
+    /// <summary>
+    /// Очередной тик фоновой проверки: истёкшее «напомнить позже» возвращает карточку; занято, выключенная автопроверка
+    /// или не прошло 4 часа — ничего; неудачная проверка метку не ставит. Ошибки — только на вкладке «О программе».
+    /// </summary>
     public Task CheckAutoAsync()
     {
-        if (!IsInstalled)
+        if (!IsInstalled || IsBusy)
         {
             return Task.CompletedTask;
         }
 
-        return _stamp.LastCheckUtc is { } last && DateTime.UtcNow - last < AutoCheckInterval ? Task.CompletedTask : CheckAsync();
+        if (IsPostponed && Settings.RemindAfterUtc is { } until && _utcNow() >= until)
+        {
+            EndRemindLater(); // сутки прошли — карточка снова видна, пакет уже скачан
+        }
+
+        if (!Settings.AutoCheckUpdates)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _stamp.LastCheckUtc is { } last && _utcNow() - last < AutoCheckInterval ? Task.CompletedTask : CheckAsync();
     }
 
-    /// <summary>Проверить сейчас (кнопка). Скачанное ранее обновление не теряем, если проверка вернула ту же версию.</summary>
+    /// <summary>
+    /// Проверить сейчас (кнопка и фон): найдено — сразу качаем (без вопроса), скачано — карточка «Пришла обнова X».
+    /// Скачанное ранее обновление не теряем, если проверка вернула ту же версию. Команда занята всю загрузку: кнопка
+    /// «Проверить обновления» погашена, пока качает.
+    /// </summary>
     public async Task CheckAsync()
     {
         if (!IsInstalled)
@@ -26,58 +44,67 @@ public sealed partial class UpdateViewModel
 
         _dispatcher.Post(() =>
         {
-            if (State != UpdateState.ReadyToRestart)
+            if (State is not (UpdateState.ReadyToRestart or UpdateState.Downloading))
             {
                 State = UpdateState.Checking; // скачанное не теряем из виду, пока идёт проверка
             }
 
             Error = null;
+            ConfirmBeforeRestart = false;
         });
+        AvailableUpdate? update;
         try
         {
-            var update = await _updater.CheckAsync().ConfigureAwait(false);
-            _dispatcher.Post(() => Apply(update));
+            update = await _updater.CheckAsync().ConfigureAwait(false);
         }
         catch (Exception e)
         {
             _dispatcher.Post(() => Fail(e));
+            return;
+        }
+
+        // решение «качать» принимает UI-поток (там состояние); ждём его и при реальном диспетчере
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dispatcher.Post(() =>
+        {
+            try
+            {
+                decision.SetResult(Apply(update));
+            }
+            catch (Exception e)
+            {
+                decision.SetException(e);
+            }
+        });
+        if (await decision.Task.ConfigureAwait(false) && update is { } fresh)
+        {
+            await DownloadAsync(fresh).ConfigureAwait(false);
         }
     }
 
-    private void Apply(AvailableUpdate? update)
+    /// <summary>В потоке UI; true — качать (новая версия, не пропущенная, ещё не скачанная).</summary>
+    private bool Apply(AvailableUpdate? update)
     {
         if (State == UpdateState.ReadyToRestart && update is { } same && same.Version == Update?.Version)
         {
-            return; // уже скачано — «готово к перезапуску» важнее
+            return false; // уже скачано — «готово к перезапуску» важнее
+        }
+
+        if (update?.Version != Update?.Version)
+        {
+            IsPostponed = false; // другая версия — отложенное про старую не действует
+            Settings.RemindAfterUtc = null;
         }
 
         Update = update;
         ConfirmBeforeRestart = false;
-        State = update is null ? UpdateState.UpToDate : UpdateState.Available;
-        _stamp.Save(DateTime.UtcNow);
+        var skipped = update is { } version && version.Version == Settings.SkippedVersion;
+        State = update is null || skipped ? UpdateState.UpToDate : UpdateState.Available;
+        _stamp.Save(_utcNow());
+        return State == UpdateState.Available;
     }
 
-    /// <summary>«Обновить»: скачано — перезапускаем; доступно — качаем, затем перезапускаем (спросив, если есть живые сессии).</summary>
-    public async Task UpdateAsync()
-    {
-        if (Update is not { } update)
-        {
-            return;
-        }
-
-        if (State != UpdateState.ReadyToRestart)
-        {
-            var downloaded = await DownloadAsync(update).ConfigureAwait(false);
-            if (!downloaded)
-            {
-                return;
-            }
-        }
-
-        _dispatcher.Post(RequestRestart);
-    }
-
-    /// <summary>Качает с прогрессом; true — скачано, состояние «готово к перезапуску».</summary>
+    /// <summary>Качает с прогрессом; true — скачано, состояние «готово к перезапуску» + тост «Пришла обнова X».</summary>
     private async Task<bool> DownloadAsync(AvailableUpdate update)
     {
         _dispatcher.Post(() =>
@@ -93,35 +120,19 @@ public sealed partial class UpdateViewModel
             {
                 Progress = 100;
                 State = UpdateState.ReadyToRestart;
+                Announce(update);
             });
             return true;
         }
         catch (Exception e)
         {
-            _dispatcher.Post(() => Fail(e));
+            _dispatcher.Post(() =>
+            {
+                Error = ErrorText.Describe(e);
+                State = UpdateState.DownloadFailed;
+            });
             return false;
         }
-    }
-
-    /// <summary>Живые сессии умрут (супервизор — потомок, АДР-002): сначала предупреждение, потом перезапуск.</summary>
-    private void RequestRestart()
-    {
-        if (_hasLiveSessions() && !ConfirmBeforeRestart)
-        {
-            ConfirmBeforeRestart = true;
-            return;
-        }
-
-        Restart();
-    }
-
-    /// <summary>Возвращает управление только если <see cref="IUpdater.ApplyAndRestart"/> не завершил процесс (фейк в тестах).</summary>
-    private Task Restart()
-    {
-        ConfirmBeforeRestart = false;
-        Restarting?.Invoke(); // оболочка освобождает супервизора и сессии
-        _updater.ApplyAndRestart(); // управления не вернёт
-        return Task.CompletedTask;
     }
 
     private void Fail(Exception error)

@@ -16,11 +16,11 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     private readonly IUiDispatcher _dispatcher;
     private Task _readinessRefresh = Task.CompletedTask;
 
-    public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher, IUpdater? updater = null, IUpdateCheckStamp? stamp = null)
+    public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher, IUpdater? updater = null, IUpdateCheckStamp? stamp = null, IClientSettingsStore? settings = null)
     {
         _factory = factory;
         _dispatcher = dispatcher;
-        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.HasLiveSessions == true, stamp ?? new MemoryUpdateCheckStamp());
+        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.LiveSessionCount ?? 0, stamp ?? new MemoryUpdateCheckStamp(), settings ?? new MemoryClientSettingsStore());
         ConnectCommand = new RharnessCommand(() => ConnectAsync(), dispatcher: dispatcher);
         ReconnectCommand = new RharnessCommand(ReconnectAsync, dispatcher: dispatcher);
         OpenSettingsCommand = new RharnessCommand(OpenSettings, dispatcher: dispatcher);

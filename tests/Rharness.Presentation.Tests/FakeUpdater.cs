@@ -5,7 +5,7 @@ namespace Rharness.Presentation.Tests;
 /// <summary>
 /// Фиктивный обновлятор: что вернёт проверка (<see cref="Next"/>), чем закончится загрузка, сколько раз перезапускали.
 /// Прогресс сообщает по <see cref="ProgressReports"/>, между отчётами уступает поток — проверяем, что view-model
-/// всё перебрасывает в UI через диспетчер.
+/// всё перебрасывает в UI через диспетчер. После успешной загрузки, как Velopack, <see cref="PendingUpdate"/> = скачанное.
 /// </summary>
 internal sealed class FakeUpdater : IUpdater
 {
@@ -60,6 +60,8 @@ internal sealed class FakeUpdater : IUpdater
         {
             throw error;
         }
+
+        PendingUpdate = update; // как Velopack: пакет лежит в packages/, UpdatePendingRestart его видит
     }
 
     public void ApplyAndRestart()
