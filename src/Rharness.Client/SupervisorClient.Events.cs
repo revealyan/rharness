@@ -37,6 +37,13 @@ public sealed partial class SupervisorClient
         remove => _connection.ApprovalRequested -= value;
     }
 
+    /// <summary>Уведомление <c>files/changed</c> (R0.7): что поменялось в следимых проектах — то же, что <see cref="FilesApi.Changed"/>.</summary>
+    public event Action<FilesChangedNotification>? FilesChanged
+    {
+        add => _connection.FilesChanged += value;
+        remove => _connection.FilesChanged -= value;
+    }
+
     /// <summary>Уведомление, которого клиент не знает — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification
     {
