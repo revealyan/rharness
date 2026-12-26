@@ -93,12 +93,12 @@ var files = new FilesMethods(
     new FileWatchers(outbound.NotifyFilesChangedAsync, onError: e => log.WriteLine($"rharness-supervisor: files/changed не отправлено: {e.Message}")));
 var git = new GitMethods(gitRunner);
 
-// R0.8c: жизненный цикл (status/shutdown/restart/logs), администратор хранилища, лимиты аккаунтов
+// R0.8c: жизненный цикл (status/shutdown/restart/logs), администратор хранилища (storage/*), лимиты аккаунтов (accounts/usage)
 var shutdown = new ShutdownSignal();
 var lifecycle = new SupervisorLifecycle(
     SupervisorMode.Child, Environment.ProcessId, startedAt, paths.Root, store.DatabaseFile,
     () => SupervisorLifecycle.LiveSessions(sessions), log, shutdown);
-var services = new SupervisorServices(lifecycle);
+var services = new SupervisorServices(lifecycle, new StorageAdmin(store, paths.Root, fileSystem));
 
 var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
     log.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, services);
@@ -107,8 +107,13 @@ var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detec
 var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
 router.RegisterForeign(foreign);
 
+// фоновый опрос лимитов: каждые 10 минут для аккаунтов с живой сессией, о которых спрашивали accounts/usage → accounts/usageChanged
+var usage = new UsageMonitor(accounts, () => sessions.List().Where(s => s.State != SessionState.Exited).Select(s => s.AccountId), outbound);
+usage.Start();
+
 var host = new RpcHost(stdin, writer, router, outbound, log, shutdown);
 var code = await host.RunAsync();
+await usage.DisposeAsync();
 await files.DisposeAsync(); // наблюдатели файлов — снять
 await sessions.DisposeAsync();
 await accounts.DisposeAsync();

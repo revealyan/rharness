@@ -42,6 +42,7 @@ public static partial class SupervisorMethods
         router.Register<AccountsUpdateParams, AccountResult>(Methods.AccountsUpdate, accounts.UpdateAsync);
         router.Register<AccountsDeleteParams, EmptyResult>(Methods.AccountsDelete, accounts.DeleteAsync);
         router.Register<AccountsModelsParams, AccountsModelsResult>(Methods.AccountsModels, accounts.ModelsAsync);
+        router.Register<AccountsUsageParams, AccountsUsageResult>(Methods.AccountsUsage, accounts.UsageAsync); // R0.8c: лимиты плана
 
         // defaults/* — база харнеса (аккаунт и модель для session/start без явных полей)
         router.Register<DefaultsGetParams, HarnessDefault>(Methods.DefaultsGet, accounts.GetDefaultsAsync);
