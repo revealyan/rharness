@@ -28,7 +28,11 @@ public sealed class NullSessionStore : ISessionStore
 
     public SessionRecord? Find(string sessionId) => null;
 
-    public IReadOnlyList<SessionRecord> List() => [];
+    public IReadOnlyList<SessionRecord> List(bool includeArchived = false) => [];
+
+    public void SetArchived(string sessionId, DateTime? archivedAt)
+    {
+    }
 
     public IReadOnlyList<StoredEvent> Events(string sessionId, long afterSeq, int limit) => [];
 

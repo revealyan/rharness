@@ -87,9 +87,24 @@ public sealed partial class ShellViewModel
         item.Title ??= session.Title;
         item.Model = session.Model;
         item.State = session.State;
+        if (item.ParentId != session.ParentId)
+        {
+            item.ParentId = session.ParentId; // продолжение — дочка продолженной сессии (дерево сайдбара, R0.3)
+            GroupOf(item)?.Rebuild();
+        }
+
         _owned[session] = item;
         ActiveSession = session;
         Touch();
+    }
+
+    /// <summary>«Отмена» в режиме возобновления (R0.3): закрытая сессия снова только для чтения, а активной становится новая.</summary>
+    private void OnResumeCancelled(SessionViewModel session)
+    {
+        if (ReferenceEquals(ActiveSession, session))
+        {
+            NewSession();
+        }
     }
 
     private void OnSessionEnded(SessionViewModel session)

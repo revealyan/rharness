@@ -58,7 +58,7 @@ public sealed class ForeignSessions(
         var events = ForeignTranscriptMapper.Map(sessionId, info.ProjectPath, transcript.Records);
         var record = new SessionRecord(
             sessionId, ClaudeNativeSessions.HarnessName, string.Empty, info.ProjectPath, SessionState.Exited, info.StartedAt,
-            info.Title, info.Model, null, events[^1].At, nativeId, null, null, null, SessionSource.Imported);
+            info.Title, info.Model, null, events[^1].At, nativeId, null, null, null, null, null, SessionSource.Imported);
         foreign.Import(record, events);
         return new ForeignImportResult(sessionId, events.Count, transcript.SkippedLines, transcript.Truncated);
     }

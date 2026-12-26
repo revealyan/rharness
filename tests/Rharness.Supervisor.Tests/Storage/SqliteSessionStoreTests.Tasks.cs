@@ -65,8 +65,8 @@ public partial class SqliteSessionStoreTests
             version.ExecuteNonQuery();
         }
 
-        Assert.Equal([1, 12, 13, 14], StorageSchema.Pending(0).Select(s => s.Version).ToArray()); // 13 — source (R0.3b)
-        Assert.Equal([12, 13, 14], StorageSchema.Pending(1).Select(s => s.Version).ToArray()); // 14 — mcp_servers (R0.8b)
+        Assert.Equal([1, 2, 12, 13, 14], StorageSchema.Pending(0).Select(s => s.Version).ToArray()); // 13 — source (R0.3b)
+        Assert.Equal([12, 13, 14], StorageSchema.Pending(2).Select(s => s.Version).ToArray()); // 14 — mcp_servers (R0.8b)
         Assert.Empty(StorageSchema.Pending(StorageSchema.CurrentVersion));
 
         using var store = SqliteSessionStore.Open(paths);

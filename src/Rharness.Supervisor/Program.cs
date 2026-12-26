@@ -85,7 +85,8 @@ var sessions = new SessionManager(
     () => new ClaudeAdapter(new SystemProcessLauncher()),
     outbound,
     store,
-    keyAccounts: keyAccounts);
+    keyAccounts: keyAccounts,
+    projects: store); // проекты сайдбара (R0.3) — та же база, отдельным интерфейсом IProjectStore
 
 // Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
 var accountCache = new AccountCache();

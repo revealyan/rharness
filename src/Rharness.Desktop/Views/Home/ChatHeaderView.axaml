@@ -10,13 +10,17 @@
     <conv:ProjectName x:Key="ProjectName" />
   </UserControl.Resources>
 
-  <!-- Шапка чата (кадр H, feature 10.3): поверх транскрипта — имя сессии, чип проекта, точка и текст статуса; отступ сверху 36 —
-       под полосой рамки окна 32 (TitleBarView);
+  <!-- Шапка чата (кадр H, feature 10.3, 1.11): поверх транскрипта — имя сессии (правка имени — поле вместо заголовка: Enter —
+       сохранить, Esc — отмена, R0.3), чип проекта, точка и текст статуса; отступ сверху 36 — под полосой рамки окна 32 (TitleBarView);
        справа «Normal ▾» (режим транскрипта — SessionViewModel.Mode: Normal / Thinking / Verbose) и две иконки-кнопки
        (заглушки — панели позже). Титлбар чат не отрезает: транскрипт идёт под шапкой до верха. DataContext — SessionViewModel. -->
   <Grid ColumnDefinitions="*,Auto" Margin="24,36,16,8">
     <StackPanel Orientation="Horizontal" Spacing="10">
-      <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title, Converter={StaticResource SessionTitle}}" />
+      <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title, Converter={StaticResource SessionTitle}}"
+                 IsVisible="{Binding !IsRenaming}" />
+      <TextBox x:Name="TitleBox" Classes="title" MinHeight="28" Padding="6,2" Width="360" VerticalContentAlignment="Center"
+               Text="{Binding TitleEditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsVisible="{Binding IsRenaming}"
+               ToolTip.Tip="Enter — сохранить, Esc — отмена" KeyDown="OnTitleKeyDown" />
       <ctl:Chip Label="Проект" VerticalAlignment="Center" ToolTip.Tip="{Binding Composer.Project.ValueText}"
                 DisplayText="{Binding Composer.Project.ValueText, Converter={StaticResource ProjectName}}" />
       <ctl:StatusDot VerticalAlignment="Center" Margin="6,0,0,0"

@@ -32,9 +32,15 @@
 
   <!-- Рамка окна «Стекла» (кадр H, v2 «Окно 1440×900, светофоры 32»): системной полосы нет (MainWindow: ExtendClientAreaToDecorationsHint,
        NoChrome) — полоса 32 поверх колонок: слева имя приложения, вся полоса — зона перетаскивания (двойной клик — развернуть), справа
-       свернуть · развернуть/восстановить · закрыть. Колонки под ней начинаются с отступом 40. -->
-  <Grid ColumnDefinitions="Auto,*" Name="Root">
-    <TextBlock Classes="caption" Text="rharness" Margin="16,0,0,0" VerticalAlignment="Center"
+       свернуть · развернуть/восстановить · закрыть. Слева «☰» (сайдбар, R0.3) и имя приложения. Колонки под ней начинаются
+       с отступом 40. -->
+  <Grid ColumnDefinitions="Auto,Auto,*" Name="Root">
+    <!-- «☰»: свернуть/развернуть сайдбар (R0.3); не подключены — кнопка выключена -->
+    <Button Classes="caption" Width="28" Height="28" Margin="6,0,0,0" ToolTip.Tip="Сайдбар"
+            Command="{Binding Shell.ToggleSidebarCommand}" Name="ToggleSidebar">
+      <ctl:StekloIcon Data="{StaticResource IconMenu}" Size="14" />
+    </Button>
+    <TextBlock Grid.Column="1" Classes="caption" Text="rharness" Margin="8,0,0,0" VerticalAlignment="Center"
                Foreground="{DynamicResource StekloDimBrush}" />
     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
       <Button Classes="caption" Click="OnMinimize" ToolTip.Tip="Свернуть">

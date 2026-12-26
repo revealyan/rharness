@@ -96,7 +96,7 @@ public sealed class StorageAdmin(SqliteSessionStore store, string dataDir, IFile
     {
         var session = new SessionInfo(
             record.Id, record.Harness, record.AccountId, record.ProjectPath, record.Model, record.State, null, record.LastEventAt,
-            WaitingForApproval: false, record.CreatedAt, record.Title, record.ParentId, record.EndReason, record.Source ?? SessionSource.Live);
+            WaitingForApproval: false, record.CreatedAt, record.Title, record.ParentId, record.EndReason, Archived: false, ProjectId: null, Source: record.Source ?? SessionSource.Live);
         var builder = new StringBuilder(256 + events.Count * 128);
         builder.Append("{\"type\":\"session\",\"exportedAt\":\"");
         builder.Append(DbFormat.Time(exportedAt));

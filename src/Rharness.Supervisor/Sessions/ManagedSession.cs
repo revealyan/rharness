@@ -26,13 +26,15 @@ public sealed partial class ManagedSession : IAsyncDisposable
     private string? _title;
 
     /// <param name="title">Имя при старте: первая строка промпта или унаследованное от продолжаемой сессии; null — имени нет.</param>
+    /// <param name="projectId">Проект сайдбара, найденный по <c>projectPath</c> (R0.3); null — «прочая папка».</param>
     public ManagedSession(
         string sessionId,
         SessionStartParams parms,
         IHarnessAdapter adapter,
         HarnessRun run,
         DateTime createdAt,
-        string? title = null)
+        string? title = null,
+        string? projectId = null)
     {
         SessionId = sessionId;
         Harness = parms.Harness;
@@ -47,6 +49,7 @@ public sealed partial class ManagedSession : IAsyncDisposable
 
         ParentId = parms.ResumeSessionId;
         _title = title;
+        ProjectId = projectId;
         Adapter = adapter;
         Run = run;
         CreatedAt = createdAt;
@@ -64,6 +67,9 @@ public sealed partial class ManagedSession : IAsyncDisposable
 
     /// <summary>Чья это продолжение (<c>resumeSessionId</c> из спеки); null — новая сессия.</summary>
     public string? ParentId { get; }
+
+    /// <summary>Проект сайдбара, к которому привязана при старте (R0.3); null — «прочая папка». Убранный проект отвязывает строку только в базе.</summary>
+    public string? ProjectId { get; }
 
     /// <summary>Адаптер харнеса; освобождение убивает дерево процесса.</summary>
     public IHarnessAdapter Adapter { get; }

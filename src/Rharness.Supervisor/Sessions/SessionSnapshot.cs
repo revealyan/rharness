@@ -28,6 +28,8 @@ public enum SessionPhase
 /// <param name="PermissionMode">Режим прав из init; у строки хранилища — из сохранённой спеки.</param>
 /// <param name="SilentFor">Сколько прошло с последнего события, пока идёт ход; null — ход не идёт или сессия умерла.</param>
 /// <param name="IsSilent">«Молчит N мин»: ход идёт, а событий не было дольше порога <see cref="SessionManagerOptions.SilentAfter"/>.</param>
+/// <param name="Archived">R0.3: строка в архиве (скрыта из списка без <c>includeArchived</c>); у живой всегда false.</param>
+/// <param name="ProjectId">R0.3: проект сайдбара, к которому привязана строка; null — «прочая папка».</param>
 /// <param name="Source">Откуда строка: <c>live</c> — в памяти или закрытая после нашей сессии, <c>imported</c> — импортирована из родного
 /// хранилища харнеса (R0.3b).</param>
 public sealed record SessionSnapshot(
@@ -50,6 +52,8 @@ public sealed record SessionSnapshot(
     string? Title = null,
     string? ParentId = null,
     PermissionMode? PermissionMode = null,
+    bool Archived = false,
+    string? ProjectId = null,
     SessionSource Source = SessionSource.Live)
 {
     /// <summary>Состояние на проводе; <c>starting</c> в список не попадает, но отображается как <c>running</c>.</summary>
@@ -66,7 +70,7 @@ public sealed record SessionSnapshot(
 
     /// <summary>Строка <c>session/list</c> по протоколу (раздел 3): без внутренних полей здоровья.</summary>
     public SessionInfo ToInfo() =>
-        new(SessionId, Harness, AccountId, ProjectPath, Model, State, Pid, LastEventAt, WaitingForApproval, CreatedAt, Title, ParentId, EndReason, Source);
+        new(SessionId, Harness, AccountId, ProjectPath, Model, State, Pid, LastEventAt, WaitingForApproval, CreatedAt, Title, ParentId, EndReason, Archived, ProjectId, Source);
 
     /// <summary>
     /// Строка хранилища → снимок. Состояние всегда <c>exited</c>: раз строки нет среди живых, её процесс умер
@@ -77,5 +81,5 @@ public sealed record SessionSnapshot(
         record.Id, record.Harness, record.AccountId, record.ProjectPath, record.Model, SessionPhase.Exited,
         null, record.ExitCode, null, record.EndReason ?? (record.Source == SessionSource.Imported ? null : SessionEndReason.ProcessExited),
         record.CreatedAt, record.LastEventAt, false, false, null, false, record.Title, record.ParentId, record.PermissionMode,
-        record.Source ?? SessionSource.Live);
+        record.ArchivedAt is not null, record.ProjectId, record.Source ?? SessionSource.Live);
 }

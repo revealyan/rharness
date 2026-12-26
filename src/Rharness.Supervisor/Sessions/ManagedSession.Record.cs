@@ -56,7 +56,7 @@ public sealed partial class ManagedSession
         {
             return new SessionRecord(
                 SessionId, Harness, AccountId, ProjectPath, State, CreatedAt, _title, _lifecycle.Model, _lifecycle.PermissionMode,
-                _health.LastEventAt, HarnessSessionId, ParentId, _health.ExitCode, _lifecycle.EndReason);
+                _health.LastEventAt, HarnessSessionId, ParentId, _health.ExitCode, _lifecycle.EndReason, null, ProjectId);
         }
     }
 

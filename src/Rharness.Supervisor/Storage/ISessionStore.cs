@@ -26,8 +26,11 @@ public interface ISessionStore
 
     SessionRecord? Find(string sessionId);
 
-    /// <summary>Все сессии, последние сверху (по последнему событию или созданию).</summary>
-    IReadOnlyList<SessionRecord> List();
+    /// <summary>Сессии, последние сверху (по последнему событию или созданию); архивные (<c>archived_at</c>) — только с <paramref name="includeArchived"/> (R0.3).</summary>
+    IReadOnlyList<SessionRecord> List(bool includeArchived = false);
+
+    /// <summary>R0.3: в архив (<paramref name="archivedAt"/> задано — скрыта из списка, история читается) или из архива (null).</summary>
+    void SetArchived(string sessionId, DateTime? archivedAt);
 
     /// <summary>События с <c>seq &gt; afterSeq</c> по возрастанию, не больше <paramref name="limit"/>.</summary>
     IReadOnlyList<StoredEvent> Events(string sessionId, long afterSeq, int limit);

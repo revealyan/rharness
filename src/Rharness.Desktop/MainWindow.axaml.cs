@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Rharness.Desktop.Layout;
+using Rharness.Desktop.Updates;
 using Rharness.Presentation;
 #if DEBUG
 // DevTools (пакет Avalonia.Diagnostics): расширение AttachDevTools в 11.x живёт в пространстве имён Avalonia
@@ -18,9 +20,12 @@ public partial class MainWindow : Window
 #endif
     }
 
-    /// <summary>Окно с корнем приложения: MainView наследует DataContext и биндится к AppViewModel.</summary>
+    /// <summary>Окно с корнем приложения: MainView наследует DataContext и биндится к AppViewModel. Здесь же — сервисы
+    /// Desktop для сайдбара (R0.3): системный диалог папки для «+ Проект» и файл раскладки в каталоге данных (свёртка
+    /// переживает перезапуск); composition root приложения правит другая задача, поэтому точка проводки — окно.</summary>
     public MainWindow(AppViewModel app) : this()
     {
+        app.UseDesktopServices(new StorageProviderFolderPicker(), new FileShellLayoutStore(RharnessData.ShellLayoutPath));
         DataContext = app;
     }
 

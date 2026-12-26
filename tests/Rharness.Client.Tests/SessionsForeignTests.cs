@@ -44,7 +44,7 @@ public class SessionsForeignTests
         await using var client = new SupervisorClient(supervisor.Transport);
         await client.ConnectAsync(ClientTest.Ct);
 
-        var sessions = (await client.Sessions.ListAsync(ClientTest.Ct)).Sessions;
+        var sessions = (await client.Sessions.ListAsync(ct: ClientTest.Ct)).Sessions;
         Assert.Equal(SessionSource.Imported, sessions[0].Source);
         Assert.Null(sessions[1].Source);
     }

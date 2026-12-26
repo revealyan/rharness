@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.SidebarGroupView"
+             IsVisible="{Binding IsVisible}">
+  <!-- Группа сайдбара (кадр H; R0.3): проект с именем или «прочая папка»; шапка — папка · имя · количество, сворачивается (Expander);
+       «⋯» — меню группы: Новая сессия здесь · Переименовать · Убрать из списка (проекты) / Сделать проектом (папка);
+       правка имени — поле вместо заголовка (Enter — сохранить, Esc — отмена). Строки — SidebarRowView (дерево: дочки под родителем).
+       Команды — через ссылку Shell на группе. DataContext — ProjectGroupViewModel. -->
+  <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,4">
+    <Expander.Header>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding !IsRenaming}">
+          <ctl:StekloIcon Data="{StaticResource IconFolder}" Size="14" VerticalAlignment="Center"
+                          Foreground="{DynamicResource StekloDimBrush}" />
+          <TextBlock Grid.Column="1" Classes="group" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Classes="meta dim" Text="{Binding Sessions.Count}" VerticalAlignment="Center" Margin="8,0,6,0" />
+        </Grid>
+        <TextBox x:Name="RenameBox" Grid.Column="0" IsVisible="{Binding IsRenaming}" Text="{Binding RenameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 MinHeight="26" Padding="6,2" FontSize="13" ToolTip.Tip="Enter — сохранить, Esc — отмена"
+                 KeyDown="OnRenameKeyDown" />
+        <Button Grid.Column="1" Classes="ghost icon" Width="22" Height="22" MinHeight="0" Padding="0" VerticalAlignment="Center"
+                ToolTip.Tip="Действия группы" Name="More">
+          <ctl:StekloIcon Data="{StaticResource IconMore}" Size="14" Foreground="{DynamicResource StekloDimBrush}" />
+          <Button.Flyout>
+            <home:CardsMenuFlyout Placement="Bottom">
+              <MenuItem Header="Новая сессия здесь" Command="{Binding Shell.NewSessionInGroupCommand}" CommandParameter="{Binding}" />
+              <MenuItem Header="Переименовать" Command="{Binding Shell.RenameProjectCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsProject}" />
+              <MenuItem Header="Убрать из списка" Command="{Binding Shell.RemoveProjectCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsProject}" />
+              <MenuItem Header="Сделать проектом" Command="{Binding Shell.MakeProjectCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsProject}" />
+            </home:CardsMenuFlyout>
+          </Button.Flyout>
+        </Button>
+      </Grid>
+    </Expander.Header>
+    <ItemsControl ItemsSource="{Binding Sessions}" Margin="0,2,0,4">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <home:SidebarRowView />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Expander>
+</UserControl>

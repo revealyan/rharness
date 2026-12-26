@@ -13,7 +13,7 @@ namespace Rharness.Supervisor.Storage;
 /// ? решение дочки: <c>journal_mode=WAL</c> + <c>synchronous=NORMAL</c> — коммит не делает fsync на каждом событии
 /// (стрим дельт — десятки событий в секунду); потерять последние транзакции можно только с падением ОС, не процесса.
 /// </summary>
-public sealed partial class SqliteSessionStore : ISessionStore, IForeignSessionStore, IDisposable
+public sealed partial class SqliteSessionStore : ISessionStore, IForeignSessionStore, IProjectStore, IDisposable
 {
     public const string DatabaseFileName = "rharness.db";
 

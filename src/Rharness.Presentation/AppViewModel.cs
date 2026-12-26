@@ -1,4 +1,5 @@
 using Rharness.Presentation.Settings;
+using Rharness.Presentation.Shell;
 using Rharness.Presentation.Updates;
 
 namespace Rharness.Presentation;
@@ -15,12 +16,22 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     private readonly ISupervisorFactory _factory;
     private readonly IUiDispatcher _dispatcher;
     private Task _readinessRefresh = Task.CompletedTask;
+    private IFolderPicker? _folderPicker;
+    private IShellLayoutStore? _layoutStore;
 
-    public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher, IUpdater? updater = null, IUpdateCheckStamp? stamp = null, IClientSettingsStore? settings = null)
+    /// <param name="stamp">Метка ежедневной проверки обновлений; null — в памяти.</param>
+    /// <param name="settings">Настройки клиента (автопроверка обновлений, пропущенная версия); null — в памяти.</param>
+    /// <param name="folderPicker">Диалог выбора папки для «+ Проект» (сайдбар, R0.3); null — <see cref="UseDesktopServices"/>, иначе недоступен.</param>
+    /// <param name="layoutStore">Хранилище раскладки (свёртка сайдбара); null — <see cref="UseDesktopServices"/>, иначе в памяти.</param>
+    public AppViewModel(ISupervisorFactory factory, IUiDispatcher dispatcher, IUpdater? updater = null, IUpdateCheckStamp? stamp = null,
+        IClientSettingsStore? settings = null, IFolderPicker? folderPicker = null, IShellLayoutStore? layoutStore = null)
     {
         _factory = factory;
         _dispatcher = dispatcher;
-        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.LiveSessionCount ?? 0, stamp ?? new MemoryUpdateCheckStamp(), settings ?? new MemoryClientSettingsStore());
+        _folderPicker = folderPicker;
+        _layoutStore = layoutStore;
+        Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.LiveSessionCount ?? 0, stamp ?? new MemoryUpdateCheckStamp(),
+            settings ?? new MemoryClientSettingsStore());
         ConnectCommand = new RharnessCommand(() => ConnectAsync(), dispatcher: dispatcher);
         ReconnectCommand = new RharnessCommand(ReconnectAsync, dispatcher: dispatcher);
         OpenSettingsCommand = new RharnessCommand(OpenSettings, dispatcher: dispatcher);
@@ -79,5 +90,16 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         }
 
         return OpenSettings();
+    }
+
+    /// <summary>
+    /// Сервисы Desktop для сайдбара (R0.3): выбор папки системным диалогом и файл раскладки в каталоге данных. Ставит то,
+    /// что не передали конструктору (тесты передают своё — файл не трогается); вызывать до <see cref="ConnectAsync"/>.
+    /// ? решение дочки: точка проводки — окно (MainWindow), потому что composition root приложения правит другая задача.
+    /// </summary>
+    public void UseDesktopServices(IFolderPicker? folderPicker = null, IShellLayoutStore? layoutStore = null)
+    {
+        _folderPicker ??= folderPicker;
+        _layoutStore ??= layoutStore;
     }
 }

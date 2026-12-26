@@ -90,9 +90,10 @@ public sealed partial class SessionManager
         }
 
         // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт;
+        // проект сайдбара — по пути (R0.3): папка, добавленная в список, становится группой с именем
         // задачи стикера продолженной — тоже от родителя (R0.6): у харнеса при --resume те же id задач
         var title = resume?.Title ?? SessionTitles.FromPrompt(parms.Prompt);
-        var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title);
+        var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title, Projects.FindProjectByPath(parms.ProjectPath)?.Id);
         if (parms.ResumeSessionId is { } parentId)
         {
             session.Tasks.Inherit(store.LoadTasks(parentId));

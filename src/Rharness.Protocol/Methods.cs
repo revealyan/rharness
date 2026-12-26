@@ -44,6 +44,7 @@ public static class Methods
     public const string SessionClose = "session/close";
     public const string SessionHistory = "session/history";
     public const string SessionRename = "session/rename";
+    public const string SessionArchive = "session/archive";
     public const string SessionEvent = "session/event";
 
     // foreign/* — чужие сессии харнеса в его родном хранилище (R0.3b): список, импорт в нашу базу, забыть
@@ -62,6 +63,11 @@ public static class Methods
     public const string ProcessWatch = "process/watch";
     public const string ProcessUnwatch = "process/unwatch";
     public const string ProcessSnapshot = "process/snapshot";
+    // project/* — проекты сайдбара (R0.3)
+    public const string ProjectList = "project/list";
+    public const string ProjectCreate = "project/create";
+    public const string ProjectRename = "project/rename";
+    public const string ProjectRemove = "project/remove";
 
     // approval/* — запрос прав (супервизор → оболочка) и ответ (оболочка → супервизор)
     public const string ApprovalRequest = "approval/request";

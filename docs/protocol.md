@@ -33,6 +33,7 @@
 | `encoding` | пока только `"json"` (АДР-003) |
 | `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`) · `supervisor.lifecycle` (R0.8c: `supervisor/status|shutdown|restart|logs/tail`) · `storage.admin` (R0.8c: `storage/stats|prune|export|vacuum|clear`) · `accounts.usage` (R0.8c: `accounts/usage` + уведомление `accounts/usageChanged`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
 | `clientInfo` | имя и версия оболочки, только для лога |
+| `supervisorName` | R0.3: имя машины, на которой работает супервизор — таб «Машины» в сайдбаре (features 2.1); null — «Этот компьютер» (до удалённых супервизоров, R0.10) |
 
 Повторный `initialize` на открытом канале допустим, ответ тот же (идемпотентен). `? решение дочери: повторный initialize идемпотентен — проще для переподключения в standalone`
 
@@ -107,13 +108,14 @@
 | `session/start` | спека запуска (ниже) | `{sessionId, model, cwd, permissionMode, capabilities, commands}` — `commands` (R0.6) — id команд меню, тот же список, что `session/commands` | `HARNESS_NOT_INSTALLED`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID`, `PROJECT_NOT_FOUND`, `HARNESS_START_FAILED`, `HANDSHAKE_TIMEOUT`, `NOT_SUPPORTED`, `SUPERVISOR_BUSY` |
 | `session/sendMessage` | `{sessionId, text}` | `{}` | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED` |
 | `session/interrupt` | `{sessionId}` | `{}` — эффект виден событием `turnEnd` с `stopReason: "interrupted"` | `SESSION_NOT_FOUND`, `NOT_SUPPORTED`, `PROCESS_DIED` |
-| `session/list` | `{}` | `{sessions: SessionInfo[]}` — живые (по времени старта), затем закрытые и умершие из хранилища (R0.5, раздел 10; `state: exited`, переживают перезапуск супервизора), последние сверху | — |
+| `session/list` | `{includeArchived?}` | `{sessions: SessionInfo[]}` — живые (по времени старта), затем закрытые и умершие из хранилища (R0.5, раздел 10; `state: exited`, переживают перезапуск супервизора), последние сверху. R0.3: архивные (`archived: true`) не возвращаются, пока не попросили `includeArchived: true` — так их запрашивает сайдбар для переключателя «Архив (N)» | — |
 | `session/close` | `{sessionId}` | `{}` — kill-tree; события `processState` и `sessionEnd` уходят **до** ответа; строка в списке остаётся с `state: exited`, `endReason: closed` | `SESSION_NOT_FOUND` |
 | `session/history` | `{sessionId, afterSeq?}` | `{events: SessionEvent[], nextAfterSeq?}` — события сессии из нашего хранилища (раздел 10) в порядке `seq`, страницами **по 500** после `afterSeq` (нет — с начала); `nextAfterSeq` — есть ещё, передать в следующий вызов; null — последняя. Нагрузка — те же конверты, что `session/event`; работает и для закрытых сессий | `SESSION_NOT_FOUND`, -32602 (`afterSeq < 0`) |
 | `session/rename` | `{sessionId, title}` | `{}` — ручное имя (features 2.7): обрезается края и до 200 символов; хранится у нас, переживёт перезапуск; живой сессии — тоже сразу | `SESSION_NOT_FOUND`, -32602 (`title` пуст) |
 | `session/tasks` | `{sessionId}` | `{tasks: SessionTask[], updatedAt?, source?}` — задачи стикера (features 3.4, R0.6; раздел 11): живой сессии из памяти, закрытой — из хранилища | `SESSION_NOT_FOUND`, -32602 |
 | `session/commands` | `{sessionId}` | `{commands: SessionCommandInfo[]}` — меню команд сессии по capabilities харнеса (раздел 11) | `SESSION_NOT_FOUND`, -32602 |
 | `session/command` | `{sessionId, command, args?}` | `{}` — команда из меню: `interrupt` = `session/interrupt`; slash-команда уходит харнесу сообщением (один ход) | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED`, `NOT_SUPPORTED` (`slashCommands` без cap, `command:rename`/`command:resume`), -32602 (`command` не из списка, `args` длиннее 2000) |
+| `session/archive` | `{sessionId, archived}` | `{}` — R0.3 (features 2.12, 4.40): `archived: true` прячет закрытую или умершую строку из `session/list` (история остаётся, `session/history` читается), `false` — возвращает. Живую не берём — сначала закрыть | `SESSION_NOT_FOUND`, -32602 (`{field: "sessionId", reason: "live"}`) |
 
 Спека запуска = ряд чипов композера (features 10.1):
 
@@ -154,6 +156,20 @@
 Лимиты импорта: больше **50 МБ** или **20 000 строк** → читаются только последние 2 000 записей, `truncated: true`; строки не JSON / без `type` пропускаются и считаются в `skippedLines`. Маппинг записей jsonl → события (раздел 4), в порядке файла, `seq` с 1: реплика человека (`user`, не meta, не сводка компакции, не `tool_result`) → `userMessage`; блоки `text` / `thinking` ассистента → `textDelta` / `thinkingDelta` целым куском (стриминга в файле нет); `tool_use` → `toolStart` (+ `command` для Bash); `tool_result` → `toolEnd` (`durationMs` — от `tool_use` до результата, `exitCode` — из `toolUseResult`); успешный Edit/Write → `fileEdit`; перед следующей репликой и в конце файла → `turnEnd`. Записи `isSidechain: true` (внутренний диалог сабагента внутри файла), meta, сводки компакции и служебные типы (`queue-operation`, `attachment`, `file-history-snapshot`…) не переносятся.
 
 `? решение дочки (R0.3b): импортированная строка — обычная строка хранилища с source = imported, отдельного вида «чужой сессии» в протоколе нет: открывается, переименовывается и продолжается (resumeSessionId → --resume <nativeId>, родной jsonl дописывает сам Claude Code) как закрытая своя. Конвертов assistantMessage / toolResult нет — текст ассистента это textDelta, результат инструмента toolEnd, поэтому SessionViewModel открывает историю без правок Desktop.`
+`SessionInfo`: `{sessionId, harness, accountId, projectPath, model?, state: "idle"|"running"|"waiting"|"exited", pid?, lastEventAt?, waitingForApproval, createdAt, title?, parentId?, endReason?, archived?, projectId?}`; `waiting` = есть ожидающий апрув; `title` — первый промпт (первая строка до 60 симв.), унаследованное при resume или ручное; `parentId` — чья продолжение (или чья дочка — дерево сайдбара, 2.6); `endReason` (`closed` · `processExited` · `error`) — чем кончилась, у живой пуст; у строк из хранилища `pid` пуст, `state` всегда `exited`; R0.3: `archived` — строка в архиве (у живой всегда `false`, в JSON не пишется), `projectId` — проект сайдбара (ниже), к которому супервизор привязал сессию по `projectPath` при старте; null — «прочая папка». Необязательные поля не пишутся, ответы старого супервизора читаются.
+
+### projects/* — проекты сайдбара (R0.3)
+
+Проект — папка, которую человек добавил в список явно («+ Проект»): группа сайдбара с именем (по умолчанию — имя папки, features 2.2, 2.4). Сессии привязываются к проекту по `projectPath` при старте (`SessionInfo.projectId`); сессии вне проектов оболочка группирует по папке сама.
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `project/list` | `{}` | `{projects: ProjectInfo[]}` — только проекты в списке (не убранные), порядок добавления | — |
+| `project/create` | `{path, name?}` | `{project: ProjectInfo}` — папка должна существовать; `name` нет — имя папки (обрезается, до 200 симв.). Путь уже в списке — отдаётся существующий проект (идемпотентно); убранный ранее — возвращается в список | `PROJECT_NOT_FOUND`, -32602 (`path` пуст) |
+| `project/rename` | `{projectId, name}` | `{}` | `PROJECT_UNKNOWN`, -32602 (`name` пуст) |
+| `project/remove` | `{projectId}` | `{}` — проект убирается из списка, его сессии отвязываются (`projectId` → null), строки и истории остаются | `PROJECT_UNKNOWN` |
+
+`ProjectInfo`: `{id, name, path, createdAt, archivedAt?}` — `id` непрозрачный, вида `p_7f3a…`; `path` нормализован, сравнение без учёта регистра (Windows); `archivedAt` — когда убрали из списка (в `project/list` таких нет, поле только при возврате существующего убранного). Хранение — раздел 10. Оболочка на `-32601` для `project/*` (старый супервизор) группирует по папкам, как раньше.
 
 ### approval/respond — ответ на запрос прав
 
@@ -274,6 +290,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | -32044 | `SKILL_INSTALL_FAILED` | `{id, reason, detail?}` | установка не удалась, файлы откатаны: `invalidArchive` (нет `SKILL.md`, выход за каталог, больше 50 МБ), `network`, `timeout`, `noSource`, `invalidId`, `accessDenied`, `io` (R0.8b) |
 
 Для `-32602` у файлов и git `reason` бывает `missing` (нет обязательного поля), `invalid` (путь не разбирается, `hash`/`cursor` не hex), `outsideProject` (путь наружу корня), `isDirectory` (метод ждал файл). У методов раздела 13 — `missing` (`accountId`, `sessionId`), `outOfRange` (`lines` 1–2000, `olderThanDays` 1–3650), `negative` (`graceMs`), `notConfirmed` (`storage/clear` без `confirm: true`). Новых кодов R0.8c не вводил: незнакомая сессия экспорта — `-32010`, всё остальное — `-32602`/`-32003`.
+| -32017 | `PROJECT_UNKNOWN` | `{projectId}` | R0.3: `project/rename` / `project/remove` с id, которого нет в списке |
 
 Диапазон `-32000…-32099` — определённые реализацией коды JSON-RPC; новые добавляются в конец, номера занятые не переиспользуются.
 
@@ -323,6 +340,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 ## 9. За горизонтом
 
 «Перевод» сессии в другой харнес (саммари, 7.3), `--fork-session`, фоновый микрозапрос имени (ai-title — часть b R0.5), несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+Echo сообщений пользователя (сейчас ход человека в транскрипт ставит оболочка — в базе его нет), «перевод» сессии в другой харнес (саммари, 7.3), `--fork-session`, фоновый микрозапрос имени (ai-title — часть b R0.5), несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($).
 
 ## 10. Хранилище (R0.5, АДР-006)
 
@@ -571,3 +589,9 @@ Slash-команда — обычный ход: пока ход идёт → `SE
 **Материализация skills.** Каталог `%LOCALAPPDATA%\rharness-data\skills` подаётся флагом `--add-dir` — «Additional directory» документации Claude Code: навыки из `.claude\skills\` добавленного каталога грузятся наравне с личными (`~/.claude` не трогаем — работает и для родных аккаунтов, и для apiKey). Флаг ставится только пока есть включённый навык. Живая проверка (CLI 2.1.229, сессия через супервизор): на вопрос «какие навыки доступны?» модель первой называет наш `rh-test`; `system/init.skills` содержит его.
 
 ? решение дочки: (1) `--add-dir skills` вместо копирования или junction в `~/.claude/skills` и в конфиг-каталог apiKey-аккаунтов — так `~/.claude` не трогаем вовсе, а для apiKey и родных аккаунтов поведение одинаковое; цена — вложенный каталог `.claude\skills` внутри нашего `skills`, поэтому навыки лежат в `skills\.claude\skills\<id>`, а не `skills\<id>`, и каталог `skills` становится рабочей директорией сессии (в нём только наши файлы). (2) Выключенный навык — архивом, а не переименованием `SKILL.md`: `IFileSystem` не умеет переносить каталоги, а архив уже есть. (3) skills.sh — индекс по умолчанию: единственного «официального» индекса нет, у skills.sh есть открытый JSON-поиск; установка — zipball репозитория (GitHub, лимит 60 запросов в час без токена). (4) Все значения env и headers — секреты и маскируются целиком, даже не похожие на ключи: не угадываем, что секретно. (5) oci-пакеты — `docker run -i --rm`, аргументы рантайма до образа; у npm/pypi аргументы рантайма не бывают — берём только аргументы пакета. Откат — убрать флаги из `RunSpecBuilder` (доп. аргументы) и блоки из composition root; таблица `mcp_servers` остаётся (номер 14 закреплён).
+- Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS`, версия — `PRAGMA user_version` (сейчас **2**); база от более новой сборки не открывается. Миграции — по одному шагу на версию (`StorageSchema.Migrate`), повтор шага безопасен: R0.3 — 1 → 2 (`ALTER TABLE sessions ADD COLUMN archived_at`, `ADD COLUMN project_id`, таблица `projects`).
+- `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, archived_at, project_id)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`. R0.3: `archived_at` — когда строка ушла в архив (`session/archive`; null — в списке), `project_id` → `projects(id)` (`ON DELETE SET NULL` — проект убрали, сессия осталась «прочей папкой»); привязка — по `project_path` при старте сессии.
+- `projects(id, name, path UNIQUE COLLATE NOCASE, created_at, archived_at)` — R0.3: проекты сайдбара (`project/*`); `archived_at` — убран из списка (такой путь можно добавить снова — запись возвращается).
+- `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase.
+- Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
+- `session/list` = живые из памяти + строки хранилища, которых нет в памяти (архивные — только с `includeArchived`). Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.

@@ -21,9 +21,10 @@ public sealed partial class SessionsApi(RpcConnection connection)
     public Task InterruptAsync(string sessionId, CancellationToken ct = default) =>
         connection.CallAsync<EmptyResult>(Methods.SessionInterrupt, new SessionInterruptParams(sessionId).ToJson(), ct);
 
-    /// <summary>Живые и закрытые (из хранилища, <c>state: exited</c>) сессии — новые сверху.</summary>
-    public Task<SessionListResult> ListAsync(CancellationToken ct = default) =>
-        connection.CallAsync<SessionListResult>(Methods.SessionList, ct);
+    /// <summary>Живые и закрытые (из хранилища, <c>state: exited</c>) сессии — новые сверху; <paramref name="includeArchived"/> —
+    /// вместе с архивными (<c>archived: true</c>, R0.3) — их список отдаёт только по явному запросу.</summary>
+    public Task<SessionListResult> ListAsync(bool includeArchived = false, CancellationToken ct = default) =>
+        connection.CallAsync<SessionListResult>(Methods.SessionList, new SessionListParams(includeArchived).ToJson(), ct);
 
     /// <summary>Kill-tree; события <c>processState</c> и <c>sessionEnd</c> уходят до ответа. Строка в списке остаётся закрытой.</summary>
     public Task CloseAsync(string sessionId, CancellationToken ct = default) =>
@@ -63,4 +64,7 @@ public sealed partial class SessionsApi(RpcConnection connection)
     /// </summary>
     public Task CommandAsync(string sessionId, string command, string? args = null, CancellationToken ct = default) =>
         connection.CallAsync<EmptyResult>(Methods.SessionCommand, new SessionCommandParams(sessionId, command, args).ToJson(), ct);
+    /// <summary>В архив (<c>archived: true</c> — скрыта из списка, история читается) или из архива; живую не берёт (-32602 <c>reason: live</c>).</summary>
+    public Task ArchiveAsync(string sessionId, bool archived, CancellationToken ct = default) =>
+        connection.CallAsync<EmptyResult>(Methods.SessionArchive, new SessionArchiveParams(sessionId, archived).ToJson(), ct);
 }

@@ -8,8 +8,8 @@ namespace Rharness.Supervisor.Storage;
 /// недостающие. База новее нашей (<c>user_version</c> больше <see cref="CurrentVersion"/>) не открывается: откат
 /// программы по Velopack сохранит файл, но работать с ним не будет.
 /// Номера версий закреплены за релизами (2026-12-26): 1 — таблицы R0.5 (АДР-006), 2 — R0.3a (<c>projects</c>,
-/// <c>archived_at</c>; заполняется при слиянии), 3–11 — свободны, 12 — R0.6a (<c>session_tasks</c>),
-/// 13 — R0.3b (<c>source</c>: live · imported), 14 — R0.8b (<c>mcp_servers</c>), 15 — lifecycle (зарезервирован).
+/// <c>archived_at</c>, <c>project_id</c>), 3–11 — свободны, 12 — R0.6a (<c>session_tasks</c>),
+/// 13 — R0.3b (<c>source</c>: live · imported), 14 — R0.8b (<c>mcp_servers</c>), 15 — lifecycle (зарезервирован); 2 — R0.3a применён.
 /// </summary>
 public static class StorageSchema
 {
@@ -24,6 +24,19 @@ public static class StorageSchema
     public const string SourceColumn = "source";
 
     public const string McpServersTable = "mcp_servers";
+
+    public const string ProjectsTable = "projects";
+
+    /// <summary>Таблица проектов сайдбара (R0.3): папка уникальна без учёта регистра (Windows); убранный из списка проект — archived_at.</summary>
+    public const string ProjectsStatement = """
+        CREATE TABLE IF NOT EXISTS projects (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            path TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            created_at TEXT NOT NULL,
+            archived_at TEXT
+        )
+        """;
 
     /// <summary>Схема версии 1 (R0.5, АДР-006) — как написана в АДР; свежая база получает её, затем шаги добавляют остальное.</summary>
     public static readonly string[] CreateStatements =
@@ -56,6 +69,7 @@ public static class StorageSchema
             PRIMARY KEY (session_id, seq)
         )
         """,
+        ProjectsStatement,
     ];
 
     /// <summary>Один шаг миграции: с какой версии схемы появляются эти операторы.</summary>
@@ -65,6 +79,13 @@ public static class StorageSchema
     public static readonly Step[] Steps =
     [
         new(1, CreateStatements),
+        // R0.3a: проекты сайдбара и привязка/архив сессий (ALTER идёт один раз — благодаря номеру версии)
+        new(2,
+        [
+            ProjectsStatement,
+            "ALTER TABLE sessions ADD COLUMN archived_at TEXT",
+            "ALTER TABLE sessions ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL",
+        ]),
         // задачи стикера (features 3.4): весь список сессии перезаписывается при каждом изменении, порядок — position
         new(12,
         [

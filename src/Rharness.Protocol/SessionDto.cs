@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Rharness.Protocol;
 
 /// <summary>Режим прав харнеса — чип композера <c>permissionMode</c>; нет — <see cref="Default"/>.</summary>
@@ -60,6 +62,8 @@ public sealed record SessionListResult(SessionInfo[] Sessions);
 /// <param name="Title">Имя: первая строка промпта, унаследованное при resume или ручное (<c>session/rename</c>); null — имени нет.</param>
 /// <param name="ParentId">Чья это продолжение (наш id сессии, которую продолжили через <c>resumeSessionId</c>).</param>
 /// <param name="EndReason">Чем кончилась: <c>closed</c> (закрыли) · <c>processExited</c> (процесс умер) · <c>error</c>; null — жива.</param>
+/// <param name="Archived">R0.3: строка в архиве — скрыта, пока список не запросили с <c>includeArchived</c>; у живой всегда false.</param>
+/// <param name="ProjectId">R0.3: проект сайдбара, к которому привязана (по <c>projectPath</c> при старте); null — «прочая папка».</param>
 /// <param name="Source">Откуда строка: <c>live</c> — запущена у нас, <c>imported</c> — импортирована из родного хранилища харнеса
 /// (R0.3b, <c>foreign/import</c>: состояние <c>exited</c> без <c>endReason</c>, продолжается как обычная). Необязательное: ответ
 /// старого супервизора читается.</param>
@@ -77,10 +81,12 @@ public sealed record SessionInfo(
     string? Title = null,
     string? ParentId = null,
     SessionEndReason? EndReason = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Archived = false,
+    string? ProjectId = null,
     SessionSource? Source = null);
 
 /// <summary>Откуда сессия в нашей базе: запущена у нас (<see cref="Live"/>) или импортирована из родного хранилища харнеса (<see cref="Imported"/>).</summary>
 public enum SessionSource { Live, Imported }
 
-/// <summary>Пустой объект <c>{}</c> — <c>params</c> и <c>result</c> методов, которым нечего передавать (<c>session/list</c>, <c>sendMessage</c>, <c>interrupt</c>, <c>close</c>, <c>approval/respond</c>).</summary>
+/// <summary>Пустой объект <c>{}</c> — <c>params</c> и <c>result</c> методов, которым нечего передавать (<c>sendMessage</c>, <c>interrupt</c>, <c>close</c>, <c>approval/respond</c>, <c>project/*</c>).</summary>
 public sealed record EmptyResult;

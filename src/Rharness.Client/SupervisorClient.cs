@@ -41,6 +41,7 @@ public sealed partial class SupervisorClient : IAsyncDisposable
         Processes = new ProcessesApi(_connection);
         Mcp = new McpApi(_connection);
         Skills = new SkillsApi(_connection);
+        Projects = new ProjectsApi(_connection);
     }
 
     /// <summary>Имя и версия оболочки — ушли в <c>initialize</c>.</summary>
@@ -95,6 +96,8 @@ public sealed partial class SupervisorClient : IAsyncDisposable
 
     /// <summary><c>skills/*</c> — индекс навыков и установленные (R0.8b).</summary>
     public SkillsApi Skills { get; }
+    /// <summary><c>project/*</c> — проекты сайдбара (R0.3).</summary>
+    public ProjectsApi Projects { get; }
 
     /// <summary>Спавнит rharness-supervisor как потомка (режим child, АДР-002) там, где его нашёл локатор.</summary>
     /// <exception cref="SupervisorNotFoundException">Ни настройка, ни папка оболочки не дали exe.</exception>

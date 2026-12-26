@@ -32,7 +32,8 @@ public static partial class SupervisorMethods
         Git.GitMethods? git = null,
         SupervisorServices? services = null,
         Mcp.McpMethods? mcp = null,
-        Skills.SkillsMethods? skills = null)
+        Skills.SkillsMethods? skills = null,
+        ProjectMethods? projects = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
         services ??= SupervisorServices.Default(sessions);
@@ -61,16 +62,26 @@ public static partial class SupervisorMethods
         router.Register<EmptyResult, EnvDetectResult>(Methods.EnvDetect, async (_, ct) =>
             new EnvDetectResult((await detector.DetectAsync(ct)).Select(ToEnvTool).ToArray()));
 
-        // session/* — блок Sessions; список включает закрытые из хранилища, история и имя — тоже оттуда (R0.5)
+        // session/* — блок Sessions; список включает закрытые из хранилища, история и имя — тоже оттуда (R0.5);
+        // архив — R0.3: по умолчанию скрыт, с includeArchived — в списке с archived: true
         router.Register<SessionStartParams, SessionStartResult>(Methods.SessionStart, (parms, ct) => sessions.StartAsync(parms, ct));
         router.Register<SessionSendMessageParams, EmptyResult>(Methods.SessionSendMessage, sessions.SendMessageAsync);
         router.Register<SessionInterruptParams, EmptyResult>(Methods.SessionInterrupt, sessions.InterruptAsync);
-        router.Register<EmptyResult, SessionListResult>(Methods.SessionList, _ => ToList(sessions));
+        router.Register<SessionListParams, SessionListResult>(Methods.SessionList, parms => ToList(sessions, parms.IncludeArchived));
         router.Register<SessionCloseParams, EmptyResult>(Methods.SessionClose, sessions.CloseAsync);
         router.Register<SessionHistoryParams, SessionHistoryResult>(Methods.SessionHistory, sessions.HistoryAsync);
         router.Register<SessionRenameParams, EmptyResult>(Methods.SessionRename, sessions.RenameAsync);
         router.RegisterTasks(sessions); // R0.6: session/tasks, session/commands, session/command
         router.RegisterProcesses(sessions); // R0.6: process/list, ports/list, process/watch, process/unwatch
+
+        router.Register<SessionArchiveParams, EmptyResult>(Methods.SessionArchive, sessions.ArchiveAsync);
+
+        // project/* — проекты сайдбара (R0.3): та же база, что у сессий; проверка папки — файловая система блока Sessions
+        projects ??= new ProjectMethods(sessions.Projects, sessions.FileSystem);
+        router.Register<EmptyResult, ProjectListResult>(Methods.ProjectList, projects.ListAsync);
+        router.Register<ProjectCreateParams, ProjectInfo>(Methods.ProjectCreate, projects.CreateAsync);
+        router.Register<ProjectRenameParams, EmptyResult>(Methods.ProjectRename, projects.RenameAsync);
+        router.Register<ProjectRemoveParams, EmptyResult>(Methods.ProjectRemove, projects.RemoveAsync);
 
         // approval/respond — низкоуровневая регистрация: обязательность decision проверяем сами
         router.Register(Methods.ApprovalRespond, (request, ct) => RespondAsync(sessions, request, ct));
@@ -123,8 +134,8 @@ public static partial class SupervisorMethods
     private static EnvTool ToEnvTool(ToolInfo tool) =>
         new(tool.Name, tool.Found, tool.Version, tool.Path, tool.Purpose, tool.InstallHint);
 
-    private static SessionListResult ToList(SessionManager sessions) =>
-        new(sessions.List().Select(s => s.ToInfo()).ToArray());
+    private static SessionListResult ToList(SessionManager sessions, bool includeArchived) =>
+        new(sessions.List(includeArchived).Select(s => s.ToInfo()).ToArray());
 
     /// <summary>
     /// ? решение дочки: <c>decision</c> обязателен и должен быть строкой. STJ читает отсутствующий enum как

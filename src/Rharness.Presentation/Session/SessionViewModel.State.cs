@@ -20,7 +20,7 @@ public sealed partial class SessionViewModel
         {
             if (Set(ref _state, value))
             {
-                RaiseChanged(nameof(StateText));
+                RaiseChanged(nameof(StateText), nameof(CanResume)); // CanResume: баннер «Продолжить» только у закрытой
                 RaiseCommands();
             }
         }

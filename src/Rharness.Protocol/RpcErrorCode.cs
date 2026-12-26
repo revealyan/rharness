@@ -46,4 +46,5 @@ public enum RpcErrorCode
     McpInvalidSpec = -32042,
     SkillsRegistryUnavailable = -32043,
     SkillInstallFailed = -32044,
+    ProjectUnknown = -32017,
 }

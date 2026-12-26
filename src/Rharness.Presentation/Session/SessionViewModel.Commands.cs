@@ -84,6 +84,7 @@ public sealed partial class SessionViewModel
     /// <summary>Init-сообщение харнеса применено: id, модель, права, capabilities; чипы закреплены; продолжение закрыто.</summary>
     private void ApplyStarted(SessionStartResult start, SessionStartParams spec)
     {
+        ParentId = spec.ResumeSessionId ?? ParentId; // продолжение — дочка продолженной сессии (дерево сайдбара, R0.3)
         _resumeId = null;
         IsResuming = false;
         ResetSeq();

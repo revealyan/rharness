@@ -26,6 +26,9 @@ internal static class RharnessData
 
     /// <summary>Настройки клиента (<see cref="FileClientSettingsStore"/>): автопроверка обновлений, пропущенная версия и т. п.</summary>
     public static string ClientSettingsPath => Path.Combine(Root, "client-settings.json");
+
+    /// <summary>Раскладка оболочки (<c>FileShellLayoutStore</c>, R0.3): свёрнут ли сайдбар.</summary>
+    public static string ShellLayoutPath => Path.Combine(Root, "shell-layout.json");
 }
 
 /// <summary>

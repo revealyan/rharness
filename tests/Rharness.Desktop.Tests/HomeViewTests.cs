@@ -9,8 +9,9 @@ using Rharness.Protocol;
 
 namespace Rharness.Desktop.Tests;
 
-/// <summary>Главное окно «Стекло» (кадр H): три колонки, пустое состояние, новая сессия → композер, сайдбар «проект › сессии».</summary>
-public sealed class HomeViewTests : HeadlessTest
+/// <summary>Главное окно «Стекло» (кадр H): три колонки, пустое состояние, новая сессия → композер, сайдбар «проект › сессии»;
+/// сайдбар R0.3 — <c>.Sidebar</c> (дерево, архив, поиск, рейка) и <c>.SidebarActions</c> (переименование, возобновление, меню группы).</summary>
+public sealed partial class HomeViewTests : HeadlessTest
 {
     [Fact]
     public async Task Home_renders_sidebar_and_empty_state_without_sessions()
