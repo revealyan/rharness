@@ -42,7 +42,7 @@
     </Button>
     <TextBlock Grid.Column="1" Classes="caption" Text="rharness" Margin="8,0,0,0" VerticalAlignment="Center"
                Foreground="{DynamicResource StekloDimBrush}" />
-    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
       <Button Classes="caption" Click="OnMinimize" ToolTip.Tip="Свернуть">
         <ctl:StekloIcon Data="{StaticResource IconDash}" Size="14" />
       </Button>
