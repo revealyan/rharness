@@ -5,27 +5,46 @@ using Rharness.Protocol;
 namespace Rharness.Supervisor.Tests.Host;
 
 /// <summary>
-/// Клиент именованного пайпа для тестов standalone (R0.5b): подключение с таймаутом (нет пайпа или занято → <see cref="TimeoutException"/>),
-/// кадр туда, кадр обратно — та же рамка, что у оболочки (строка UTF-8, конец <c>\n</c>). Отключение — <see cref="Dispose"/>.
+/// Клиент пары именованных пайпов для тестов standalone (R0.5b): как оболочка — открывает <c>.in</c> (клиент → сервер,
+/// <see cref="PipeDirection.Out"/>), затем <c>.out</c> (сервер → клиент, <see cref="PipeDirection.In"/>), с таймаутом
+/// (нет пайпа — сразу <see cref="IOException"/>, занят другим клиентом — <see cref="TimeoutException"/>). Кадр туда, кадр
+/// обратно — та же рамка, что у оболочки (строка UTF-8, конец <c>\n</c>). Отключение — <see cref="Dispose"/>.
 /// </summary>
 internal sealed class PipeTestClient : IDisposable
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly NamedPipeClientStream _pipe;
-    private readonly StreamReader _reader;
+    private readonly NamedPipeClientStream _inbound;
+    private readonly NamedPipeClientStream? _outbound;
+    private readonly StreamReader? _reader;
     private readonly StreamWriter _writer;
 
     /// <param name="timeoutMs">Сколько ждать подключения: сервер слушает — сразу; занят другим клиентом или нет — таймаут.</param>
-    public PipeTestClient(string pipeName, int timeoutMs = 5000)
+    /// <param name="openOutbound">false — открыть только <c>.in</c>: клиент, который не открыл <c>.out</c> (проверка сброса пары).</param>
+    public PipeTestClient(string pipeName, int timeoutMs = 5000, bool openOutbound = true)
     {
-        _pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-        _pipe.Connect(timeoutMs);
-        _reader = new StreamReader(_pipe, Utf8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
-        _writer = new StreamWriter(_pipe, Utf8, bufferSize: 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+        _inbound = new NamedPipeClientStream(".", SupervisorPipeName.Inbound(pipeName), PipeDirection.Out, PipeOptions.Asynchronous);
+        _inbound.Connect(timeoutMs);
+        try
+        {
+            if (openOutbound)
+            {
+                _outbound = new NamedPipeClientStream(".", SupervisorPipeName.Outbound(pipeName), PipeDirection.In, PipeOptions.Asynchronous);
+                _outbound.Connect(timeoutMs);
+                _reader = new StreamReader(_outbound, Utf8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
+            }
+
+            _writer = new StreamWriter(_inbound, Utf8, bufferSize: 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+        }
+        catch
+        {
+            _inbound.Dispose();
+            _outbound?.Dispose();
+            throw;
+        }
     }
 
-    public bool IsConnected => _pipe.IsConnected;
+    public bool IsConnected => _inbound.IsConnected;
 
     /// <summary>Кадр (JSON-строка) серверу; конечный <c>\n</c> добавляется при необходимости.</summary>
     public void Send(string json)
@@ -38,7 +57,7 @@ internal sealed class PipeTestClient : IDisposable
 
     /// <summary>Строка без <c>\n</c>; null — сервер закрыл соединение (EOF).</summary>
     public async Task<string?> ReadLineAsync(TimeSpan? timeout = null) =>
-        await _reader.ReadLineAsync().WaitAsync(timeout ?? TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken).ConfigureAwait(false);
+        await (_reader ?? throw new InvalidOperationException("клиент без .out")).ReadLineAsync().WaitAsync(timeout ?? TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken).ConfigureAwait(false);
 
     /// <summary>Следующий кадр сервера; EOF — <see cref="IOException"/> (тест ждал ответ, а канал закрылся).</summary>
     public async Task<RpcMessage> ReceiveAsync(TimeSpan? timeout = null) =>
@@ -55,7 +74,7 @@ internal sealed class PipeTestClient : IDisposable
     public Task<RpcMessage> InitializeAsync(long id = 1) =>
         CallAsync(id, Methods.Initialize, """{"protocolVersion":"1","clientInfo":{"name":"tests","version":"0"}}""");
 
-    /// <summary>Отключение; сервер мог закрыть пайп раньше (shutdown, несовпадение версии) — сброс буфера тогда обрывается, это не ошибка.</summary>
+    /// <summary>Отключение; сервер мог закрыть пайпы раньше (shutdown, несовпадение версии, сброс) — сброс буфера тогда обрывается, это не ошибка.</summary>
     public void Dispose()
     {
         try
@@ -67,7 +86,8 @@ internal sealed class PipeTestClient : IDisposable
             // труба уже оборвана
         }
 
-        _reader.Dispose();
-        _pipe.Dispose();
+        _reader?.Dispose();
+        _inbound.Dispose();
+        _outbound?.Dispose();
     }
 }

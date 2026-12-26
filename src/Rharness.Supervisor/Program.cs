@@ -32,6 +32,22 @@ using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encodin
 };
 var log = new RingTextWriter(stderr, RingTextWriter.DefaultCapacity);
 
+// standalone: пару пайпов (.in/.out) занимаем до всего остального — второй экземпляр с тем же именем видит занятые имена
+// и выходит с кодом 0, не тронув базу (MarkAllExited ниже пометил бы живые сессии первого экземпляра умершими)
+NamedPipeServer.Pipes? claimed = null;
+if (mode == SupervisorMode.Standalone)
+{
+    try
+    {
+        claimed = NamedPipeServer.Listen(arguments.EffectivePipeName);
+    }
+    catch (Exception e) when (NamedPipeServer.IsAlreadyRunning(e))
+    {
+        log.WriteLine($"rharness-supervisor: пайпы {arguments.EffectivePipeName}{SupervisorPipeName.InboundSuffix}/{SupervisorPipeName.OutboundSuffix} заняты — уже работает; выходим с кодом 0");
+        return RpcHost.ExitCodeEof;
+    }
+}
+
 // Harnesses: каталог, версии, приватный Node, установщик, локатор — настоящая файловая система и процессы
 var environment = new SystemEnvironmentProvider();
 // --root > RHARNESS_DATA_DIR (изолированный запуск оболочки живыми проверками, чтобы не трогать базу владельца) > %LOCALAPPDATA%
@@ -129,17 +145,9 @@ usage.Start();
 int code;
 if (mode == SupervisorMode.Standalone)
 {
-    var server = new NamedPipeServer(arguments.EffectivePipeName, BuildRouter, writer, outbound, output, shutdown,
+    var server = new NamedPipeServer(claimed!, BuildRouter, writer, outbound, output, shutdown,
         () => SupervisorLifecycle.LiveSessions(sessions), arguments.IdleTimeout, log);
-    try
-    {
-        code = await server.RunAsync();
-    }
-    catch (Exception e) when (NamedPipeServer.IsAlreadyRunning(e))
-    {
-        log.WriteLine($"rharness-supervisor: пайп {arguments.EffectivePipeName} занят — уже работает; выходим с кодом 0");
-        code = RpcHost.ExitCodeEof;
-    }
+    code = await server.RunAsync();
 }
 else
 {

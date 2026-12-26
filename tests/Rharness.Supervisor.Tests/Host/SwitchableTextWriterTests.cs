@@ -5,7 +5,10 @@ using Rharness.Supervisor.Host;
 
 namespace Rharness.Supervisor.Tests.Host;
 
-/// <summary><see cref="SwitchableTextWriter"/> (R0.5b): кадры идут текущей цели, без цели — отбрасываются, обрыв трубы — в лог, не наружу; через <see cref="RpcWriter"/> — без перемешивания.</summary>
+/// <summary>
+/// <see cref="SwitchableTextWriter"/> (R0.5b): кадры идут текущей цели, без цели — отбрасываются, обрыв трубы — в лог, не наружу
+/// (и в асинхронной записи); через <see cref="RpcWriter"/> — без перемешивания.
+/// </summary>
 public class SwitchableTextWriterTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -14,7 +17,10 @@ public class SwitchableTextWriterTests
     {
         public override Encoding Encoding => Encoding.UTF8;
 
-        public override void Write(ReadOnlySpan<char> value) => throw new IOException("труба оборвана");
+        public override Task WriteAsync(ReadOnlyMemory<char> value, CancellationToken ct = default) =>
+            Task.FromException(new IOException("труба оборвана"));
+
+        public override Task FlushAsync() => Task.CompletedTask;
     }
 
     [Fact]
@@ -50,7 +56,7 @@ public class SwitchableTextWriterTests
         var output = new SwitchableTextWriter(log) { Target = new BrokenWriter() };
         var writer = new RpcWriter(output);
 
-        await writer.WriteAsync(RpcMessage.Request(1, Methods.SessionList, RpcMessage.EmptyObject), Ct); // не бросает
+        await writer.WriteAsync(RpcMessage.Request(1, Methods.SessionList, RpcMessage.EmptyObject), Ct).WaitAsync(TimeSpan.FromSeconds(5), Ct); // не бросает и не висит
         Assert.Contains("канал закрыт", log.ToString());
     }
 }

@@ -5,10 +5,11 @@ using Rharness.Supervisor.Host;
 namespace Rharness.Supervisor.Tests.Host;
 
 /// <summary>
-/// <see cref="NamedPipeServer"/> (R0.5b) на временном имени пайпа, с реестром методов на фейках: подключение и рукопожатие,
-/// запрос-ответ, уведомление в поток текущего клиента, отключение клиента не роняет процесс (следующий подключается),
-/// второй клиент ждёт первого, имя занято другим сервером — «уже работает», shutdown по пайпу — код 0 и EOF у клиента,
-/// несовпадение версии закрывает только клиента, простой: без клиентов код 0, живая сессия держит, подключённый клиент — не простой.
+/// <see cref="NamedPipeServer"/> (R0.5b) на временном имени пайпа, с реестром методов на фейках: подключение пары и рукопожатие,
+/// запрос-ответ, уведомление в поток текущего клиента, уведомления во время висящего чтения не блокируют канал, отключение
+/// клиента не роняет процесс (следующий подключается), второй клиент ждёт первого, клиент без <c>.out</c> — сброс пары,
+/// имя занято другим сервером — «уже работает», shutdown по пайпу — код 0 и EOF у клиента, несовпадение версии закрывает
+/// только клиента, простой: без клиентов код 0, живая сессия держит, подключённый клиент — не простой.
 /// </summary>
 public class NamedPipeServerTests
 {
@@ -18,7 +19,8 @@ public class NamedPipeServerTests
 
     private sealed record Running(NamedPipeServer Pipe, Task<int> Run, ShutdownSignal Shutdown, OutboundCalls Outbound, SwitchableTextWriter Output, StringWriter Log);
 
-    private static Running Start(string pipeName, Func<int>? liveSessions = null, TimeSpan? idleTimeout = null)
+    /// <summary>Пайпы занимает сразу (как Program — до базы): второй сервер с тем же именем падает здесь, а не в RunAsync.</summary>
+    private static Running Start(string pipeName, Func<int>? liveSessions = null, TimeSpan? idleTimeout = null, TimeSpan? pairTimeout = null)
     {
         var log = new StringWriter();
         var output = new SwitchableTextWriter(log);
@@ -28,10 +30,10 @@ public class NamedPipeServerTests
         var setup = new ResourcesTestSetup();
         var live = liveSessions ?? (() => 0);
         var lifecycle = new SupervisorLifecycle(SupervisorMode.Standalone, 1, DateTime.UtcNow, "d", "db", live, null, shutdown);
-        var server = new NamedPipeServer(pipeName,
+        var server = new NamedPipeServer(NamedPipeServer.Listen(pipeName),
             () => SupervisorMethods.CreateRouter(setup.Sessions.Manager, setup.Accounts, setup.HarnessMethods, setup.Detector.Detector, null,
                 services: new SupervisorServices(lifecycle)),
-            writer, outbound, output, shutdown, live, idleTimeout ?? TimeSpan.FromMinutes(5), log);
+            writer, outbound, output, shutdown, live, idleTimeout ?? TimeSpan.FromMinutes(5), log, pairTimeout);
         return new Running(server, server.RunAsync(TestContext.Current.CancellationToken), shutdown, outbound, output, log);
     }
 
@@ -107,12 +109,51 @@ public class NamedPipeServerTests
     {
         var name = NewName();
         var server = Start(name);
-        var second = Start(name);
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => second.Run.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        var error = Assert.ThrowsAny<Exception>(() => Start(name)); // второй экземпляр падает на Listen — до базы
         Assert.True(NamedPipeServer.IsAlreadyRunning(error), error.GetType().Name + ": " + error.Message);
         Assert.False(server.Run.IsCompleted); // первый продолжает слушать
         using var client = new PipeTestClient(name);
         Assert.Equal(ProtocolInfo.Version, (await client.InitializeAsync()).Result(ProtocolJson.Wire.InitializeResult).ProtocolVersion);
+        await StopAsync(server);
+    }
+
+    [Fact]
+    public async Task УведомленияВоВремяВисящегоЧтения_ДоходятСерией_КаналНеБлокируется()
+    {
+        // живьём запись в серверный пайп не завершалась, пока клиент не прочтёт (буфер по умолчанию 0 — см. PipeBufferBytes):
+        // RpcHost ждёт строку на .in, а серия уведомлений в .out без единого чтения клиента должна и завершиться, и дойти целиком
+        var name = NewName();
+        var server = Start(name);
+        using var client = new PipeTestClient(name);
+        await client.InitializeAsync();
+        for (var i = 1; i <= 20; i++)
+        {
+            await server.Outbound.NotifyTasksChangedAsync(new("s_" + i), TestContext.Current.CancellationToken).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        }
+
+        for (var i = 1; i <= 20; i++)
+        {
+            var notification = await client.ReceiveAsync();
+            Assert.Equal(Methods.SessionTasksChanged, notification.Method);
+            Assert.Equal("s_" + i, notification.Params(ProtocolJson.Wire.SessionTasksChangedNotification).SessionId);
+        }
+
+        await StopAsync(server);
+    }
+
+    [Fact]
+    public async Task КлиентБезOut_СбросПары_СледующийКлиентПодключается()
+    {
+        var name = NewName();
+        var server = Start(name, pairTimeout: TimeSpan.FromMilliseconds(200));
+        var half = new PipeTestClient(name, openOutbound: false); // только .in — как клиент, оборвавшийся между открытиями
+        await UntilAsync(() => server.Log.ToString().Contains("сброс"));
+        Assert.False(server.Run.IsCompleted);
+        half.Dispose();
+
+        using var full = new PipeTestClient(name);
+        Assert.Equal(ProtocolInfo.Version, (await full.InitializeAsync()).Result(ProtocolJson.Wire.InitializeResult).ProtocolVersion);
+        Assert.True(server.Pipe.ClientConnected);
         await StopAsync(server);
     }
 

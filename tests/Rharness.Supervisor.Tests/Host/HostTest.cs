@@ -38,4 +38,8 @@ internal static class HostTest
 
     public static T Result<T>(this RpcMessage response, JsonTypeInfo<T> typeInfo) =>
         JsonSerializer.Deserialize(response.Result!.Value, typeInfo)!;
+
+    /// <summary>params уведомления/запроса супервизора (исходящие вызовы в тестах канала).</summary>
+    public static T Params<T>(this RpcMessage notification, JsonTypeInfo<T> typeInfo) =>
+        JsonSerializer.Deserialize(notification.Params!.Value, typeInfo)!;
 }
