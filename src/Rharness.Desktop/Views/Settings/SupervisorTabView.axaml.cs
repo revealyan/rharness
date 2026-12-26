@@ -59,7 +59,7 @@ public partial class SupervisorTabView : UserControl
         Resubscribe(); // вернулись в дерево с прежним DataContext — подписка снова
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeDetachmentEventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         if (_subscribed is not null)
