@@ -18,7 +18,7 @@ public sealed partial class SupervisorTabViewModel
         {
             IsConfirmingShutdown = true;
             return Task.CompletedTask;
-        }, () => Status is not null && ShutdownText is null, dispatcher);
+        }, () => Status is not null && ShutdownText is null && !IsConfirmingShutdown, dispatcher);
         ConfirmShutdownCommand = new RharnessCommand(ShutdownAsync, () => IsConfirmingShutdown, dispatcher);
         CancelShutdownCommand = new RharnessCommand(() =>
         {
@@ -31,7 +31,14 @@ public sealed partial class SupervisorTabViewModel
     public bool IsConfirmingShutdown
     {
         get => _isConfirmingShutdown;
-        private set => Set(ref _isConfirmingShutdown, value);
+        private set
+        {
+            if (Set(ref _isConfirmingShutdown, value))
+            {
+                ConfirmShutdownCommand.RaiseCanExecuteChanged(); // кнопка «Завершить» оживает вместе с подтверждением
+                BeginShutdownCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
 
     /// <summary>«Супервизор завершается: закрыто сессий — N, код выхода 0. Переподключитесь на главной.»</summary>

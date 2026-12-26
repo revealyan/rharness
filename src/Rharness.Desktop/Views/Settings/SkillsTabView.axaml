@@ -75,19 +75,19 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Classes="tile">
-                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Spacing="3">
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
-                        <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
-                        <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
-                        <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding VersionText}" />
-                        <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StateText}" />
-                      </StackPanel>
+                  <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
+                      <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
+                      <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
+                      <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding VersionText}" />
+                      <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+                    </StackPanel>
+                    <StackPanel Spacing="2">
                       <TextBlock Classes="caption dim mono" Text="{Binding Id}" />
                       <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                       <Button Classes="ghost" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
                       <Button Classes="ghost" Content="Удалить" Command="{Binding RemoveCommand}" />
                     </StackPanel>

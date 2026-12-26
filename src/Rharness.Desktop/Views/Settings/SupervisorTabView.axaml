@@ -16,7 +16,7 @@
     <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
     <ScrollViewer>
-      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left">
       <Border Classes="card">
         <StackPanel Spacing="10">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Статус" />

@@ -112,7 +112,13 @@ public sealed partial class SupervisorTabViewModel
     public bool IsClearConfirming
     {
         get => _isClearConfirming;
-        private set => Set(ref _isClearConfirming, value);
+        private set
+        {
+            if (Set(ref _isClearConfirming, value))
+            {
+                ConfirmClearCommand.RaiseCanExecuteChanged(); // кнопка «Удалить всё» оживает вместе с подтверждением
+            }
+        }
     }
 
     public const string ClearPrompt = "Удалить всё, кроме живых сессий, вместе с историей? Экспортируйте нужное заранее — отменить будет нельзя.";
