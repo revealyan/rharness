@@ -8,18 +8,21 @@ namespace Rharness.Supervisor.Host;
 /// <summary>
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
-/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5).
+/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5),
+/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED).
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
-public static class SupervisorMethods
+public static partial class SupervisorMethods
 {
-    /// <summary>Роутер со всеми методами сборки 1; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
+    /// <summary>Роутер со всеми методами; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
     public static MethodRouter CreateRouter(
         SessionManager sessions,
         AccountsMethods accounts,
         HarnessesMethods harnesses,
         EnvironmentDetector detector,
-        Action<ClientInfo?>? onInitialized = null)
+        Action<ClientInfo?>? onInitialized = null,
+        Files.FilesMethods? files = null,
+        Git.GitMethods? git = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
 
@@ -49,6 +52,25 @@ public static class SupervisorMethods
 
         // approval/respond — низкоуровневая регистрация: обязательность decision проверяем сами
         router.Register(Methods.ApprovalRespond, (request, ct) => RespondAsync(sessions, request, ct));
+
+        // files/* и git/* (R0.7) — блоки подключены composition root'ом или нет
+        if (files is null)
+        {
+            router.RegisterFilesStubs();
+        }
+        else
+        {
+            router.RegisterFiles(files);
+        }
+
+        if (git is null)
+        {
+            router.RegisterGitStubs();
+        }
+        else
+        {
+            router.RegisterGit(git);
+        }
 
         return router;
     }

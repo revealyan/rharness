@@ -7,7 +7,7 @@ namespace Rharness.Supervisor.Tests.Files;
 /// Временный проект в %TEMP%\rharness-files\&lt;guid&gt;: настоящие файлы и каталоги (блоки Files и Git работают с диском
 /// напрямую), файлы — UTF-8 без BOM, джанкшн через <c>mklink /J</c> (прав не нужно, в отличие от симлинка). Dispose удаляет всё.
 /// </summary>
-internal sealed class TempProject : IDisposable
+internal class TempProject : IDisposable
 {
     public TempProject(string prefix = "rharness-files")
     {
@@ -58,9 +58,15 @@ internal sealed class TempProject : IDisposable
     {
         try
         {
+            // объекты git лежат с атрибутом «только чтение» — без его снятия удаление падает
+            foreach (var file in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
+            {
+                System.IO.File.SetAttributes(file, FileAttributes.Normal);
+            }
+
             Directory.Delete(Root, recursive: true);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // занят чем-то ещё — останется во %TEMP%, не мешает
         }

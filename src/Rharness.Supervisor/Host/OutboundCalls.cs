@@ -119,6 +119,10 @@ public sealed class OutboundCalls(RpcWriter writer)
     public Task NotifyLoginFinishedAsync(LoginFinishedNotification n, CancellationToken ct) =>
         NotifyAsync(Methods.AccountsLoginFinished, n, ProtocolJson.Wire.LoginFinishedNotification, ct);
 
+    /// <summary>Изменения в файлах проекта (R0.7): <c>files/changed</c> — пока проект под <c>files/watch</c>.</summary>
+    public Task NotifyFilesChangedAsync(FilesChangedNotification n, CancellationToken ct) =>
+        NotifyAsync(Methods.FilesChanged, n, ProtocolJson.Wire.FilesChangedNotification, ct);
+
     private Task NotifyAsync<T>(string method, T payload, JsonTypeInfo<T> typeInfo, CancellationToken ct) =>
         writer.WriteAsync(RpcMessage.Notification(method, JsonSerializer.SerializeToElement(payload, typeInfo)), ct);
 }
