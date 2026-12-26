@@ -48,7 +48,7 @@ public class GitMethodsTests
                 ("untracked.txt", FileStatus.Untracked, false, null),
             ],
             status.Changes.Select(c => (c.Path, c.Status, c.Staged, c.OldPath)));
-        Assert.Equal("## main\n M a.txt\nD  del.txt\nA  new.txt\nRM r2.txt\n?? untracked.txt\n", repo.Git("status", "--porcelain=v1").Replace("R  r2.txt\n", "RM r2.txt\n")); // сверка с самим git
+        Assert.Equal(" M a.txt\nD  del.txt\nA  new.txt\nRM r1.txt -> r2.txt\n?? untracked.txt\n", repo.Git("status", "--porcelain=v1")); // сверка с самим git
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class GitMethodsTests
         var file = Assert.Single(byFile.Files);
         Assert.Equal(("a.txt", "a.txt", false), (file.OldPath, file.NewPath, file.Binary));
         var hunk = Assert.Single(file.Hunks);
-        Assert.Equal((2, 3, 2, 3), (hunk.OldStart, hunk.OldCount, hunk.NewStart, hunk.NewCount));
+        Assert.Equal((1, 3, 1, 3), (hunk.OldStart, hunk.OldCount, hunk.NewStart, hunk.NewCount)); // файл из трёх строк — хунок целиком
         Assert.Equal([("ctx", "1"), ("del", "2"), ("add", "2 changed"), ("ctx", "3")], hunk.Lines.Select(l => (l.Kind.ToString().ToLowerInvariant(), l.Text)));
         Assert.Equal((1, 1, false), (byFile.Additions, byFile.Deletions, byFile.Truncated));
 
@@ -80,7 +80,7 @@ public class GitMethodsTests
         var staged = await methods.DiffAsync(new GitDiffParams(repo.Root, Staged: true), Ct);
         var added = Assert.Single(staged.Files);
         Assert.Equal(((string?)null, "new.txt", 2), (added.OldPath, added.NewPath, added.Hunks[0].Lines.Length));
-        Assert.Equal(1, added.Hunks[0].Lines[1].NewNumber);
+        Assert.Equal(1, added.Hunks[0].Lines[0].NewNumber); // нумерация новых строк с 1
 
         var all = await methods.DiffAsync(new GitDiffParams(repo.Root), Ct);
         Assert.Equal(["a.txt"], all.Files.Select(f => f.NewPath)); // new.txt в индексе, untracked git не видит
@@ -131,6 +131,13 @@ public class GitMethodsTests
         var all = await methods.LogAsync(new GitLogParams(repo.Root), Ct);
         Assert.Equal(3, all.Commits.Length);
         Assert.Null(all.NextCursor); // меньше лимита — страницы кончились
+
+        var full = await methods.LogAsync(new GitLogParams(repo.Root, Limit: 3), Ct);
+        Assert.Null(full.NextCursor); // страница заполнена, но последний коммит — корневой: дальше истории нет
+
+        var beyond = await methods.LogAsync(new GitLogParams(repo.Root, Limit: 2, Cursor: first), Ct);
+        Assert.Empty(beyond.Commits); // курсор — корневой коммит: родителей нет, пустая страница, не ошибка
+        Assert.Null(beyond.NextCursor);
     }
 
     [Fact]
@@ -151,7 +158,7 @@ public class GitMethodsTests
         var methods = repo.Methods();
 
         var rootShow = await methods.ShowAsync(new GitShowParams(repo.Root, root), Ct);
-        Assert.Equal(("root", 1, 0, 1), (rootShow.Commit.Subject, rootShow.Commit.Stats.Additions, rootShow.Diff.Additions, rootShow.Diff.Files.Length));
+        Assert.Equal(("root", 1, 1, 0, 1), (rootShow.Commit.Subject, rootShow.Commit.Stats.Additions, rootShow.Diff.Additions, rootShow.Diff.Deletions, rootShow.Diff.Files.Length));
         Assert.Equal(((string?)null, "a.txt"), (rootShow.Diff.Files[0].OldPath, rootShow.Diff.Files[0].NewPath));
 
         var mergeShow = await methods.ShowAsync(new GitShowParams(repo.Root, merge), Ct);
@@ -171,6 +178,9 @@ public class GitMethodsTests
         repo.File("a.txt", "1\n");
         repo.Commit("one");
         repo.Git("update-ref", "refs/remotes/origin/main", "HEAD");
+        // чтобы git считал origin/main remote-tracking веткой, remote должен знать свой fetch-refspec
+        repo.Git("config", "remote.origin.url", "https://example.com/invalid.git");
+        repo.Git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
         repo.Git("branch", "--set-upstream-to=origin/main", "main");
         repo.File("b.txt", "2\n");
         repo.Commit("two");
@@ -186,7 +196,7 @@ public class GitMethodsTests
         Assert.NotNull(main.Tip);
         Assert.NotNull(main.LastCommitAt);
         var feature = branches.Branches[0];
-        Assert.Equal(((string?)null, (int?)null, false, "one"), (feature.Upstream, feature.Ahead, feature.Current, feature.Subject));
+        Assert.Equal(((string?)null, (int?)null, false, "two"), (feature.Upstream, feature.Ahead, feature.Current, feature.Subject)); // ветка создана после «two»
 
         var status = await methods.StatusAsync(new GitStatusParams(repo.Root), Ct);
         Assert.Equal(("main", "origin/main", 1, 0), (status.Branch, status.Upstream, status.Ahead, status.Behind));
@@ -196,6 +206,10 @@ public class GitMethodsTests
         Assert.Equal(("HEAD", true), (detached.Current, detached.Detached));
         Assert.DoesNotContain(detached.Branches, b => b.Current);
         Assert.Equal("HEAD", (await methods.StatusAsync(new GitStatusParams(repo.Root), Ct)).Branch);
+
+        repo.Git("update-ref", "-d", "refs/remotes/origin/main"); // upstream настроен, но ссылки больше нет
+        var gone = (await methods.BranchesAsync(new GitBranchesParams(repo.Root), Ct)).Branches.Single(b => b.Name == "main");
+        Assert.Equal(("origin/main", (int?)null, (int?)null), (gone.Upstream, gone.Ahead, gone.Behind));
     }
 
     [Fact]

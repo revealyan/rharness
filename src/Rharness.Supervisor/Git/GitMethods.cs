@@ -38,7 +38,7 @@ public sealed partial class GitMethods(GitRunner git)
         if (parms.Cursor is { } cursor)
         {
             RequireRevision(cursor, "cursor");
-            args.Add(cursor + "..HEAD"); // страница после курсора — коммиты, недостижимые из него
+            args.Add(cursor + "^@"); // страница старше курсора: все родители курсора и их предки (диапазон «cursor..HEAD» — наоборот, уже показанное)
         }
 
         AddPath(args, path);
@@ -50,7 +50,9 @@ public sealed partial class GitMethods(GitRunner git)
 
         EnsureSuccess(output, parms.ProjectPath, "log");
         var commits = GitLogParser.Parse(output.StdOut);
-        return new GitLogResult(commits, commits.Length == limit ? commits[^1].Hash : null);
+        // страница заполнена и последний коммит не корневой — есть что листать дальше
+        var next = commits.Length == limit && commits[^1].Parents.Length > 0 ? commits[^1].Hash : null;
+        return new GitLogResult(commits, next);
     }
 
     public async Task<GitShowResult> ShowAsync(GitShowParams parms, CancellationToken ct)
@@ -87,10 +89,11 @@ public sealed partial class GitMethods(GitRunner git)
     private static BranchInfo ParseBranch(string line)
     {
         var f = line.Split('\0');
-        var (ahead, behind) = Track(f.Length > 2 ? f[2] : string.Empty);
+        var upstream = f.Length > 1 && f[1].Length > 0 ? f[1] : null;
+        var (ahead, behind) = Track(upstream, f.Length > 2 ? f[2] : string.Empty);
         return new BranchInfo(
             f[0],
-            f.Length > 1 && f[1].Length > 0 ? f[1] : null,
+            upstream,
             ahead,
             behind,
             Current: false,
@@ -99,11 +102,19 @@ public sealed partial class GitMethods(GitRunner git)
             Subject: f.Length > 5 && f[5].Length > 0 ? f[5] : null);
     }
 
-    /// <summary><c>[ahead 1, behind 2]</c> · <c>[ahead 1]</c> · <c>[gone]</c> · пусто → (null, null).</summary>
-    private static (int? Ahead, int? Behind) Track(string track)
+    /// <summary>
+    /// Расхождение с upstream: upstream нет — (null, null); <c>[ahead 1, behind 2]</c> · <c>[ahead 1]</c> — числа (не названное — 0);
+    /// пусто при живом upstream — в синхроне, (0, 0); <c>[gone]</c> — upstream настроен, но ссылки в репозитории уже нет, (null, null).
+    /// </summary>
+    private static (int? Ahead, int? Behind) Track(string? upstream, string track)
     {
-        var ahead = (int?)null;
-        var behind = (int?)null;
+        if (upstream is null || track.Contains("gone", StringComparison.Ordinal))
+        {
+            return (null, null);
+        }
+
+        var ahead = 0;
+        var behind = 0;
         foreach (var part in track.Trim('[', ']').Split(", ", StringSplitOptions.RemoveEmptyEntries))
         {
             if (part.StartsWith("ahead ", StringComparison.Ordinal))
