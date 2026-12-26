@@ -113,16 +113,13 @@ public sealed class SettingsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Реестр MCP / индекс навыков — по первому заходу на вкладку (не при каждом подключении: внешний сервис).</summary>
+    /// <summary>Реестр MCP — по первому заходу на вкладку (не при каждом подключении: внешний сервис); навыки — только по запросу
+    /// (skills.sh без <c>q</c> отвечает 400 — найдено живьём); супервизор — статус заново.</summary>
     private void OnTabActivated(SettingsTabViewModel? tab)
     {
         if (tab == Mcp)
         {
             _ = Mcp.EnsureRegistryAsync();
-        }
-        else if (tab == Skills)
-        {
-            _ = Skills.EnsureRegistryAsync();
         }
         else if (tab == Supervisor)
         {

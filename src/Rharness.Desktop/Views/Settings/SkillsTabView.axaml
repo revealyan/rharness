@@ -31,7 +31,7 @@
             </TextBox.KeyBindings>
           </TextBox>
           <TextBlock Classes="caption dim" Text="{Binding RegistryStatusText}" TextWrapping="Wrap" />
-          <TextBlock Classes="caption dim" Text="Введите запрос или нажмите «Найти» — покажем популярное из skills.sh."
+          <TextBlock Classes="caption dim" Text="Введите запрос — индекс skills.sh ищет только по слову (без запроса отвечает 400)."
                      TextWrapping="Wrap" IsVisible="{Binding RegistryHintVisible}" />
           <ItemsControl ItemsSource="{Binding Registry}">
             <ItemsControl.ItemsPanel>
@@ -83,7 +83,7 @@
                       <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding VersionText}" />
                       <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StateText}" />
                     </StackPanel>
-                    <StackPanel Spacing="2">
+                    <StackPanel Grid.Row="1" Spacing="2">
                       <TextBlock Classes="caption dim mono" Text="{Binding Id}" />
                       <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
                     </StackPanel>

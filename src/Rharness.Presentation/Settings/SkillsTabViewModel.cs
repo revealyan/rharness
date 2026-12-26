@@ -8,7 +8,7 @@ namespace Rharness.Presentation.Settings;
 /// <summary>
 /// Вкладка «Навыки» (features 4.35): индекс (skills.sh по умолчанию) — поиск, «Установить» (<c>skills/install</c> по id);
 /// «Мои» (<c>skills/list</c>) — вкл/выкл (<c>skills/toggle</c>: включённый лежит распакованным и подаётся сессиям через
-/// <c>--add-dir</c>), «Удалить». При открытии — только свой список; индекс — по заходу на вкладку или запросу.
+/// <c>--add-dir</c>), «Удалить». При открытии — только свой список; индекс — по запросу (skills.sh без запроса отвечает 400 — живьём).
 /// </summary>
 public sealed partial class SkillsTabViewModel : SettingsTabViewModel
 {
@@ -132,6 +132,4 @@ public sealed partial class SkillsTabViewModel : SettingsTabViewModel
         }
     }
 
-    /// <summary>Первый заход на вкладку — популярное из индекса; повторно — ничего.</summary>
-    public Task EnsureRegistryAsync() => IsRegistryLoaded || IsRegistryBusy ? Task.CompletedTask : SearchRegistryAsync();
 }

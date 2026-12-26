@@ -5,7 +5,7 @@ using Rharness.Protocol;
 
 namespace Rharness.Desktop.Tests;
 
-/// <summary>R0.8d: настройки · Навыки — индекс по заходу на вкладку, «Установить», «Мои» (вкл/выкл, удалить); снимок r08-settings-skills.</summary>
+/// <summary>R0.8d: настройки · Навыки — индекс по запросу, «Установить», «Мои» (вкл/выкл, удалить); снимок r08-settings-skills.</summary>
 public sealed partial class SettingsViewTests
 {
     [Fact]
@@ -27,14 +27,16 @@ public sealed partial class SettingsViewTests
         await SettingsAsync(supervisor, async (app, window) =>
         {
             var skills = app.Settings!.Skills;
-            await app.OpenSettings(skills); // заход на вкладку — индекс сам
-            await Ui.UntilAsync(() => skills.IsRegistryLoaded && !skills.IsRegistryBusy);
+            await app.OpenSettings(skills);
+            skills.Search = "pdf"; // индекс — по запросу (skills.sh без запроса отвечает 400)
+            await skills.SearchCommand.ExecuteAsync();
+            await Ui.UntilAsync(() => skills.IsRegistryLoaded && !skills.IsRegistryBusy); // результат применяется через Post в UI-поток
             window.UpdateLayout();
             Assert.True(window.Find<SkillsTabView>()!.IsEffectivelyVisible);
             Assert.NotNull(window.VisibleText("Навыки"));
             Assert.NotNull(window.VisibleText("anthropics/skills · pdf"));
             Assert.NotNull(window.VisibleText("react-best-practices"));
-            Assert.NotNull(window.VisibleText("Найдено: 2 навыка · популярное"));
+            Assert.NotNull(window.VisibleText("Найдено: 2 навыка по запросу «pdf»"));
             Assert.NotNull(window.VisibleText("Навыков нет — установите из реестра слева."));
 
             var pdf = skills.Registry[0];

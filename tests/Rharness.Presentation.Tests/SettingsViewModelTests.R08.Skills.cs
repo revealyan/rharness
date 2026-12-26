@@ -10,7 +10,7 @@ public partial class SettingsViewModelTests
         """{"id":"anthropics/skills/pdf","name":"pdf","enabled":false,"description":"PDF processing","source":"anthropics/skills"}""";
 
     [Fact]
-    public async Task Навыки_ИндексПоЗаходу_Установить_ВклВыкл_Удалить()
+    public async Task Навыки_ИндексПоЗапросу_Установить_ВклВыкл_Удалить()
     {
         await using var supervisor = R08Supervisor(s =>
         {
@@ -25,13 +25,17 @@ public partial class SettingsViewModelTests
         Assert.Equal(1, supervisor.Count(Methods.SkillsList));
         Assert.True(skills.RegistryHintVisible);
 
-        app.Settings.SelectedTab = skills;
-        await PresentationTest.UntilAsync(() => skills.IsRegistryLoaded && !skills.IsRegistryBusy); // запрос уходит из обработчика выделения — ждём загрузку
-        Assert.Equal(1, supervisor.Count(Methods.SkillsRegistry));
+        app.Settings.SelectedTab = skills; // заход на вкладку индекс не спрашивает: skills.sh без запроса отвечает 400 (живьём)
+        await PresentationTest.BarrierAsync(app.Client!);
+        Assert.Equal(0, supervisor.Count(Methods.SkillsRegistry));
+
+        skills.Search = "pdf";
+        await skills.SearchCommand.ExecuteAsync();
+        Assert.Equal("pdf", PresentationTest.Params(supervisor.Request(Methods.SkillsRegistry), ProtocolJson.Wire.SkillsRegistryParams).Query);
         Assert.Equal(2, skills.Registry.Count);
         var pdf = skills.Registry[0];
         Assert.Equal(("anthropics/skills · pdf", "pdf", "Установить"), (pdf.SourceText, pdf.Name, pdf.InstallText));
-        Assert.Equal("Найдено: 2 навыка · популярное", skills.RegistryStatusText);
+        Assert.Equal("Найдено: 2 навыка по запросу «pdf»", skills.RegistryStatusText);
         Assert.False(skills.HasSkills);
 
         skills.InstallCommand.Execute(pdf);
