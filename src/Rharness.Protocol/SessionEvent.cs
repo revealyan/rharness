@@ -32,6 +32,7 @@ namespace Rharness.Protocol;
 [JsonDerivedType(typeof(UsageEvent), Kinds.Usage)]
 [JsonDerivedType(typeof(ErrorEvent), Kinds.Error)]
 [JsonDerivedType(typeof(TurnEndEvent), Kinds.TurnEnd)]
+[JsonDerivedType(typeof(CompactBoundaryEvent), Kinds.CompactBoundary)]
 [JsonDerivedType(typeof(ProcessStateEvent), Kinds.ProcessState)]
 [JsonDerivedType(typeof(SessionEndEvent), Kinds.SessionEnd)]
 public abstract record SessionEvent(string SessionId, long Seq, DateTime At)

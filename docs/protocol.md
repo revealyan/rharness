@@ -8,6 +8,7 @@
 - Кадрирование: **одна JSON-строка (UTF-8 без BOM, конец `\n`) — одно сообщение**. Переводы строк внутри строк JSON экранируются (`\n`); сырых `\n` внутри сообщения нет. Пустые строки игнорируются.
 - JSON-RPC 2.0: каждый объект несёт `"jsonrpc":"2.0"`. Четыре вида объекта: запрос (`id` + `method` + `params`), уведомление (`method` + `params`, без `id`), результат (`id` + `result`), ошибка (`id` + `error`).
 - Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`, `files/*`, `git/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`). Диспетчер входящих запросов есть у обеих сторон.
+- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `process/*`, `ports/*`, `approval/respond`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `session/tasksChanged`, `process/snapshot`, `harnesses/installProgress`, `accounts/loginFinished`). Диспетчер входящих запросов есть у обеих сторон.
 - `id` — целое число, уникальное среди незакрытых запросов отправителя; счётчики сторон независимы, ответ сопоставляется только со своими исходящими запросами. `? решение дочери: числа, не строки — проще логировать и сравнивать`
 - **Batch запрещён**: массив вместо объекта → `-32600`. **Порядок ответов не гарантировен** — долгий `harnesses/install` не блокирует `session/sendMessage`. Единственная гарантия порядка — уведомления `session/event` одной сессии идут по возрастанию `seq` без пропусков (пропуск = потеря транспортом, оболочка переподключается).
 - Время — строки ISO-8601 UTC (`2026-12-21T14:00:00.123Z`); длительности — целые мс; размеры — целые байты.
@@ -102,13 +103,16 @@
 
 | метод | params | result | ошибки |
 |---|---|---|---|
-| `session/start` | спека запуска (ниже) | `{sessionId, model, cwd, permissionMode, capabilities}` | `HARNESS_NOT_INSTALLED`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID`, `PROJECT_NOT_FOUND`, `HARNESS_START_FAILED`, `HANDSHAKE_TIMEOUT`, `NOT_SUPPORTED`, `SUPERVISOR_BUSY` |
+| `session/start` | спека запуска (ниже) | `{sessionId, model, cwd, permissionMode, capabilities, commands}` — `commands` (R0.6) — id команд меню, тот же список, что `session/commands` | `HARNESS_NOT_INSTALLED`, `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID`, `PROJECT_NOT_FOUND`, `HARNESS_START_FAILED`, `HANDSHAKE_TIMEOUT`, `NOT_SUPPORTED`, `SUPERVISOR_BUSY` |
 | `session/sendMessage` | `{sessionId, text}` | `{}` | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED` |
 | `session/interrupt` | `{sessionId}` | `{}` — эффект виден событием `turnEnd` с `stopReason: "interrupted"` | `SESSION_NOT_FOUND`, `NOT_SUPPORTED`, `PROCESS_DIED` |
 | `session/list` | `{}` | `{sessions: SessionInfo[]}` — живые (по времени старта), затем закрытые и умершие из хранилища (R0.5, раздел 10; `state: exited`, переживают перезапуск супервизора), последние сверху | — |
 | `session/close` | `{sessionId}` | `{}` — kill-tree; события `processState` и `sessionEnd` уходят **до** ответа; строка в списке остаётся с `state: exited`, `endReason: closed` | `SESSION_NOT_FOUND` |
 | `session/history` | `{sessionId, afterSeq?}` | `{events: SessionEvent[], nextAfterSeq?}` — события сессии из нашего хранилища (раздел 10) в порядке `seq`, страницами **по 500** после `afterSeq` (нет — с начала); `nextAfterSeq` — есть ещё, передать в следующий вызов; null — последняя. Нагрузка — те же конверты, что `session/event`; работает и для закрытых сессий | `SESSION_NOT_FOUND`, -32602 (`afterSeq < 0`) |
 | `session/rename` | `{sessionId, title}` | `{}` — ручное имя (features 2.7): обрезается края и до 200 символов; хранится у нас, переживёт перезапуск; живой сессии — тоже сразу | `SESSION_NOT_FOUND`, -32602 (`title` пуст) |
+| `session/tasks` | `{sessionId}` | `{tasks: SessionTask[], updatedAt?, source?}` — задачи стикера (features 3.4, R0.6; раздел 11): живой сессии из памяти, закрытой — из хранилища | `SESSION_NOT_FOUND`, -32602 |
+| `session/commands` | `{sessionId}` | `{commands: SessionCommandInfo[]}` — меню команд сессии по capabilities харнеса (раздел 11) | `SESSION_NOT_FOUND`, -32602 |
+| `session/command` | `{sessionId, command, args?}` | `{}` — команда из меню: `interrupt` = `session/interrupt`; slash-команда уходит харнесу сообщением (один ход) | `SESSION_NOT_FOUND`, `SESSION_BUSY`, `PROCESS_DIED`, `NOT_SUPPORTED` (`slashCommands` без cap, `command:rename`/`command:resume`), -32602 (`command` не из списка, `args` длиннее 2000) |
 
 Спека запуска = ряд чипов композера (features 10.1):
 
@@ -176,6 +180,7 @@
 | `usage` | `inputTokens, outputTokens, cacheReadTokens?, cacheWriteTokens?, contextUsedTokens?, contextWindowTokens?` | `usage` | токены хода; ctx% = `contextUsedTokens / contextWindowTokens` |
 | `error` | `code?, message, recoverable, detail?` | — | ошибка харнеса/адаптера (лимит, API); `recoverable: false` → сессия закрывается |
 | `turnEnd` | `durationMs, stopReason` | — | конец хода (одно `sendMessage` → один ход); `stopReason`: `endTurn` · `maxTokens` · `interrupted` · `error` |
+| `compactBoundary` | `trigger, preTokens?, postTokens?, durationMs?` | — | R0.6: контекст сжат (`/compact` — `trigger: "manual"`, автокомпакт — `"auto"`); `system/compact_boundary` Claude Code; счётчик контекста пересчитывается из следующего `usage` |
 | `processState` | `state: "running"|"exited", pid?, exitCode?, reason?, stderrTail?` | — | состояние процесса харнеса (карточка «Процесс»): жив / умер, код, хвост stderr |
 | `sessionEnd` | `reason: "closed"|"processExited"|"error"` | — | последнее событие сессии; после него событий нет |
 
@@ -279,11 +284,14 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | harnesses | `HarnessesCatalogResult(Harnesses)`, `CatalogEntry(Name, Title, Version, SizeBytes?)`, `HarnessesStatusResult(Harnesses)`, `HarnessStatus(Name, State, InstalledVersion?, Path?, Capabilities)`, `HarnessesInstallParams(Harness)`, `HarnessesInstallResult(Harness)`, `InstallProgressNotification(Harness, Phase, ReceivedBytes?, TotalBytes?, Message?)`; `enum HarnessState { NotInstalled, Installed, InstalledOutdated }`, `enum InstallPhase { Download, Verify, Unpack, Runtime }` |
 | env | `EnvDetectResult(Tools)`, `EnvTool(Name, Found, Version?, Path?, Purpose, InstallHint?)` |
 | session | `SessionStartParams(Harness, ProjectPath, AccountId, Model?, PermissionMode?, Prompt?, Branch?, Worktree?, ResumeSessionId?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt, Title?, ParentId?, EndReason?)`, `SessionHistoryParams(SessionId, AfterSeq?)`, `SessionHistoryResult(Events: SessionEvent[], NextAfterSeq?)`, `SessionRenameParams(SessionId, Title)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
-| session | `SessionStartParams(Harness, ProjectPath, AccountId?, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
+| session | `SessionStartParams(Harness, ProjectPath, AccountId?, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities, Commands?)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
+| задачи и команды (R0.6) | `SessionTasksParams(SessionId)`, `SessionTasksResult(Tasks, UpdatedAt?, Source?)`, `SessionTask(Id, Content, Status, UpdatedAt, ActiveForm?)`, `SessionTasksChangedNotification(SessionId)`, `SessionCommandsParams(SessionId)`, `SessionCommandsResult(Commands)`, `SessionCommandInfo(Id, Title, Kind, Args?)`, `SessionCommandParams(SessionId, Command, Args?)`; `enum TaskStatus { Pending, InProgress, Completed }`, `enum TaskSource { Todo, Task }`, `enum SessionCommandKind { Method, Slash }` |
+| процессы и порты (R0.6) | `SessionFilterParams(SessionId?)`, `ProcessListResult(Processes)`, `ProcessInfo(Pid, ParentPid?, Name, SessionId, StartTime?, CpuMs?, WorkingSetMb?)`, `PortsListResult(Ports)`, `PortInfo(Protocol, Address, Port, Pid, SessionId, Name?)`, `ProcessWatchParams(SessionId, IntervalMs?)`, `ProcessUnwatchParams(SessionId)`, `ProcessSnapshotNotification(SessionId, At, Processes, Ports)`; `enum PortProtocol { Tcp, Udp }` |
 | approval | `ApprovalRequestParams(ApprovalId, SessionId, Tool, Input: JsonElement?, Description, TimeoutMs)`, `ApprovalRespondParams(ApprovalId, Decision)`; `enum ApprovalDecision { Allow, Deny, AllowForSession, AllowAlways }`, `enum ApprovalStatus { Pending, Resolved }` |
 | события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }` |
 | files (R0.7) | `FilesTreeParams(ProjectPath, Depth?)`, `FilesTreeResult(Root, Entries: FileEntry[], Truncated)`, `FileEntry(Path, Kind, Size?, ModifiedAt?, Ignored)`, `FilesReadParams(ProjectPath, Path, MaxBytes?)`, `FilesReadResult(Path, Size, Binary, Content?, Encoding?, Truncated, Language?, Mime?)`, `FilesImageParams(ProjectPath, Path, MaxWidth?)`, `FilesImageResult(Mime, Base64, Width?, Height?)`, `FilesWatchParams(ProjectPath)`, `FilesUnwatchParams(ProjectPath)`, `FilesChangedNotification(ProjectPath, Paths)`; `enum FileKind { Dir, File }`, `enum FileEncoding { Utf8, Utf8Bom, Utf16, Latin1 }`; `static UnifiedDiff.Parse(patch) → GitDiffResult` |
 | git (R0.7) | `GitStatusParams(ProjectPath)`, `GitStatusResult(Branch, Upstream?, Ahead, Behind, Changes: FileChange[])`, `FileChange(Path, Status, Staged, OldPath?)`, `GitDiffParams(ProjectPath, Path?, Staged, ContextLines?)`, `GitDiffResult(Files: FileDiff[], Additions, Deletions, Truncated)`, `FileDiff(OldPath?, NewPath?, Binary, Hunks: DiffHunk[])`, `DiffHunk(OldStart, OldCount, NewStart, NewCount, Lines: DiffLine[])`, `DiffLine(Kind, Text, OldNumber?, NewNumber?)`, `GitLogParams(ProjectPath, Limit?, Path?, Cursor?)`, `GitLogResult(Commits: CommitInfo[], NextCursor?)`, `CommitInfo(Hash, ShortHash, Parents, Author, AuthoredAt, Subject, Body?, Stats)`, `CommitStats(Additions, Deletions, Files)`, `GitShowParams(ProjectPath, Hash, Path?)`, `GitShowResult(Commit, Diff)`, `GitBranchesParams(ProjectPath)`, `GitBranchesResult(Current, Detached, Branches: BranchInfo[])`, `BranchInfo(Name, Upstream?, Ahead?, Behind?, Current, Tip, LastCommitAt?, Subject?)`; `enum FileStatus { Modified, Added, Deleted, Renamed, Copied, Untracked, Ignored, Unmerged }`, `enum DiffLineKind { Add, Del, Ctx, NoNewline }` |
+| события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `CompactBoundaryEvent(Trigger, PreTokens?, PostTokens?, DurationMs?)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }`, `enum CompactTrigger { Manual, Auto }` |
 
 События сериализуются как union: `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` на `SessionEvent`, `[JsonDerivedType(typeof(TextDeltaEvent), "textDelta")]` на каждом наследнике. `SessionEvent` в `RpcMessage.Params` читается как `SessionEvent` (базовый тип) — source-gen сам подставит наследника по `kind`.
 
@@ -303,7 +311,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | control_request `interrupt` | `session/interrupt` → `turnEnd` `stopReason: "interrupted"` |
 | процесс умер, stderr | `processState` (`exited`, `exitCode`, `stderrTail`) + `sessionEnd` |
 
-Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume` (R0.5 — не событие, а умение продолжить сессию: по нему супервизор пускает `resumeSessionId`). Дрейф флагов между версиями — проба при старте (АДР-001).
+Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume` (R0.5 — не событие, а умение продолжить сессию: по нему супервизор пускает `resumeSessionId`), `slashCommands` (R0.6 — CLI исполняет `/compact`, `/cost`, `/model` из stdin без модели; проверено на 2.1.229). Дрейф флагов между версиями — проба при старте (АДР-001).
 
 ## 9. За горизонтом
 
@@ -316,6 +324,10 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 - Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS` версии 1, дальше — шаги миграций: шаг N поднимает базу с версии N−1 на N (`StorageSchema.Steps`, индекс = N−1), при открытии недостающие шаги применяются **по возрастанию** 1 → 2 → … → `CurrentVersion`, номер — `PRAGMA user_version` (сейчас 13). Номера закреплены за релизами (2 — R0.3a `projects`, 12 — задачи R0.6a, 13 — R0.3b `source`; 14, 15 — MCP, lifecycle), чужие номера до их слияния — пустые заглушки, при слиянии заполняются на своих местах. База от более новой сборки не открывается.
 - `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, source)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`. `source` (шаг 13) — null = запущена у нас (`live`), `imported` — пришла из `foreign/import`.
 - `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase. Реплики человека (`userMessage`) пишутся насосом вместе с событиями харнеса — в общем порядке `seq`.
+- Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — шаги `CREATE TABLE IF NOT EXISTS` по возрастанию версий (`StorageSchema.Steps`: 1 — R0.5a `sessions`/`events`, 12 — R0.6a `session_tasks`; номера 2–11, 13–15 зарезервированы за параллельными ветками, при слиянии выстраиваются подряд), версия — `PRAGMA user_version` (сейчас 12); база от более новой сборки не открывается.
+- `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`.
+- `session_tasks(session_id, position, id, content, active_form, status, updated_at, source)` — задачи стикера (features 3.4, R0.6): весь список сессии перезаписывается при каждом изменении насосом, `position` — порядок харнеса, `source` — `todo`/`task`; читает `session/tasks` закрытой сессии и продолжение при resume (раздел 11).
+- `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase.
 - Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
 - `session/list` = живые из памяти + строки хранилища, которых нет в памяти. Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.
 - Импорт чужой сессии (R0.3b, `foreign/import`) — строка и события одной транзакцией (`IForeignSessionStore`): прежний импорт того же `harness_session_id` удаляется (события — каскадом, `foreign_keys=ON`), `foreign/forget` — удаляет строку с `source = imported` и её события.
@@ -372,3 +384,82 @@ git ищется в PATH на каждый вызов и запускается 
 ```
 
 ? решение дочки: (1) для картинок больше 10 МБ своя ошибка `-32023 FILE_TOO_LARGE` вместо `-32602 {reason:"tooLarge"}` — по коду виджет выбирает текст, не разбирая `data`; (2) `git/diff` и `fileEdit` — один DTO через `UnifiedDiff.Parse`, строка `diff` в событии не менялась (её уже показывает транскрипт); (3) `git/log` листает `cursor^@` — строго старше курсора, после корневого коммита страниц нет; (4) `hash`/`cursor` — только hex: в аргументы git нельзя пропустить своё `--option`.
+## 12. Задачи, команды, процессы и порты (R0.6)
+
+Виджеты панели сессии (features 3.4 задачи-стикер, 3.10 команды, 3.8 процессы и порты). Всё проверено живьём на Claude Code 2.1.229 (`--harness-exe claude.exe`); что не подтвердилось — отмечено.
+
+### Задачи стикера
+
+Задачи ведёт сам харнес инструментами; супервизор играет ленту событий сессии и держит состояние в памяти (`SessionTaskTracker`) и в таблице `session_tasks` (раздел 10) — закрытая сессия открывается со стикером. Инструменты (references-2/tasks-and-sessions.md):
+
+| инструмент | что делает трекер |
+|---|---|
+| `TodoWrite {todos:[{content, status, activeForm?}]}` | весь список целиком, id — номер строки; источник `source: "todo"` (старые модели; в 2.1.229 возвращается только с `CLAUDE_CODE_ENABLE_TASKS=0`) |
+| `TaskCreate {subject, description?, activeForm?}` | задача появляется **после** `toolEnd` — id только в тексте результата «Task #N created successfully: …»; без текста вида `#N` id синтетический `c<toolCallId>`; статус `pending`; ошибка результата — задача не добавляется |
+| `TaskUpdate {taskId, status?, subject?, activeForm?}` | статус (`pending` · `in_progress` · `completed`), текст, подсказка; `status: "deleted"` удаляет; незнакомый id — пропуск |
+| `TaskList` | результат-JSON (`{"tasks":[…]}` / массив) — снимок: обновляет известные, добавляет новые; человекочитаемая таблица не разбирается |
+
+Спека запуска Claude ставит `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` — иначе Task*-инструменты достаются только старым моделям (проверено). Источник `source: "task"` — как только прозвучал любой Task*-инструмент.
+
+| метод | params | result |
+|---|---|---|
+| `session/tasks` | `{sessionId}` | `{tasks: SessionTask[], updatedAt?, source?}` — живой сессии из памяти, закрытой — из хранилища; задач не было — `tasks: []`, `updatedAt`/`source` отсутствуют |
+
+`SessionTask {id, content, status: "pending"|"inProgress"|"completed", updatedAt, activeForm?}` — `content` это `content` (TodoWrite) или `subject` (Task*), `updatedAt` — момент последнего изменения задачи. `updatedAt` результата — максимум по строкам. Продолжение (`resumeSessionId`) наследует список родителя — у харнеса при `--resume` те же id задач.
+
+Уведомление `session/tasksChanged {sessionId}` — после каждого изменения списка (события `toolStart`/`toolEnd` задач, дошедшие до канала); за свежим списком — `session/tasks`. Живьём: 3× `TaskCreate` → 3 уведомления, `TaskUpdate completed` / `in_progress` → ещё два; `session/tasks` отдал `1 completed`, `2 inProgress`, `3 pending`, `source: "task"`.
+
+```json
+{"jsonrpc":"2.0","id":5,"method":"session/tasks","params":{"sessionId":"s_3c2dcf3a2e93"}}
+{"jsonrpc":"2.0","id":5,"result":{"tasks":[{"id":"1","content":"Первая","status":"completed","updatedAt":"2026-12-26T09:35:00.829Z"},{"id":"2","content":"Вторая","status":"inProgress","updatedAt":"2026-12-26T09:35:01.491Z"}],"updatedAt":"2026-12-26T09:35:01.491Z","source":"task"}}
+{"jsonrpc":"2.0","method":"session/tasksChanged","params":{"sessionId":"s_3c2dcf3a2e93"}}
+```
+
+? решение дочки: `TaskUpdate` применяется по `toolStart` (аргументы известны сразу), `TaskCreate` — только по `toolEnd` (id в результате); `TaskList` без JSON игнорируется — таблицу не парсим. Оболочке считать ✓/◌/○ сама: завершённые остаются в списке.
+
+### Команды сессии (меню «⋯»)
+
+| метод | params | result |
+|---|---|---|
+| `session/commands` | `{sessionId}` | `{commands: SessionCommandInfo[]}` — по capabilities адаптера, в порядке меню |
+| `session/command` | `{sessionId, command, args?}` | `{}` — выполнение; эффект — событиями |
+
+`SessionCommandInfo {id, title, kind: "method"|"slash", args?}` — `args` — подсказка аргумента (`instructions`, `model`); тот же список идёт `commands` в результате `session/start`. Состав:
+
+| id | kind | cap | что делает |
+|---|---|---|---|
+| `interrupt` | method | `interrupt` | то же, что `session/interrupt` |
+| `compact` | slash | `slashCommands` | `/compact [instructions]` харнесу сообщением → событие `compactBoundary` (`trigger: "manual"`, pre/post tokens, `durationMs`) |
+| `context` | slash | `slashCommands` | `/context` — текст ответа ассистента (модель исполняет встроенную команду) |
+| `cost` | slash | `slashCommands` | `/cost` — CLI исполняет сам, без модели: живьём `textDelta` с таблицей стоимости, `usage` всеми нулями (`contextWindowTokens` из init), `turnEnd` за 17 мс, `num_turns: 0` |
+| `model` | slash | `slashCommands` | `/model [name]` — CLI меняет модель и шлёт init с ней; наш `session/list` модель пока не обновляет |
+| `rename` | method | — | только через `session/rename` (`session/command` → `NOT_SUPPORTED {feature: "command:rename"}`) |
+| `resume` | method | `resume` | только через `session/start` с `resumeSessionId` (`NOT_SUPPORTED {feature: "command:resume"}`) |
+
+Slash-команда — обычный ход: пока ход идёт → `SESSION_BUSY`; ответ — событиями (`textDelta`, при `/compact` ещё `compactBoundary`). `command` не из списка сессии → -32602 `{field: "command", reason: "unknown"}`; харнес без `slashCommands` → `NOT_SUPPORTED {feature: "slashCommands"}`; `args` длиннее 2000 → -32602. `/clear` в меню нет: новая сессия — действие оболочки. `/cost` после `/compact` живьём повторил таблицу стоимости текстом — так CLI и делает; отдельного события для `/cost`/`/context` нет и не выдумываем.
+
+### Процессы и порты
+
+Дерево одной сессии — процесс харнеса и все его потомки по `th32ParentProcessID` (ToolHelp): bash-обёртки, PowerShell, dev-серверы, git; родительство сверяется по времени старта (ребёнок не старше родителя — иначе чужой процесс с переиспользованным pid). Порты — `GetExtendedTcpTable`/`GetExtendedUdpTable` (TCP только LISTEN, UDP — привязки), только владельцы из деревьев. Только Windows: иначе `NOT_SUPPORTED`.
+
+| метод | params | result |
+|---|---|---|
+| `process/list` | `{sessionId?}` | `{processes: ProcessInfo[]}` — плоский список (дерево строит оболочка по `parentPid`); без `sessionId` — все живые сессии, каждая строка несёт `sessionId` |
+| `ports/list` | `{sessionId?}` | `{ports: PortInfo[]}` |
+| `process/watch` | `{sessionId, intervalMs?}` | `{}` — снимки уведомлениями `process/snapshot` каждые `intervalMs` (минимум 1000, по умолчанию 2000, максимум 60000 — значения вне диапазона обрезаются); повторный вызов меняет интервал |
+| `process/unwatch` | `{sessionId}` | `{}` — идемпотентно |
+
+`ProcessInfo {pid, parentPid?, name, sessionId, startTime?, cpuMs?, workingSetMb?}`: `name` — имя exe как в таблице процессов (`claude.exe`, `bash.exe`, `PING.EXE` — регистр как у файла); `parentPid` — родитель по ОС (у корня это супервизор); `startTime` (UTC) null, если ОС не дала (процесс ушёл); `workingSetMb` — рабочий набор с одним знаком; `cpuMs` — прирост процессорного времени за окно 10 с по двум замерам: первый замер null, дальше — разница с самым старым замером в окне (при подписке с интервалом 2 с — стабильная «цифра за ~10 с»; разовые вызовы делят окно между собой). `PortInfo {protocol: "tcp"|"udp", address, port, pid, sessionId, name?}` — `address` как у ОС (`0.0.0.0`, `127.0.0.1`, `::`, `::1`), `name` — имя процесса-владельца.
+
+Уведомление `process/snapshot {sessionId, at, processes, ports}` — тот же состав, что разовые методы. Подписка гаснет сама при смерти харнеса (оболочка узнаёт из `processState`/`sessionEnd`), `process/unwatch`, закрытии сессии и обрыве канала; без подписок в супервизоре нет ни одного таймера (бюджет АДР-004). Ошибка: `sessionId` незнакомый → `SESSION_NOT_FOUND`; процесс умер → `PROCESS_DIED`. До первого `processState` опубликованной сессии методы ждут его (насос применяет событие асинхронно).
+
+Живьём (сессия с `claude.exe` 44128, агент запустил `Start-Sleep 40` и `node http.createServer().listen(18765)`):
+
+```json
+{"processes":[{"pid":44128,"parentPid":51580,"name":"claude.exe","sessionId":"s_3c2dcf3a2e93","startTime":"2026-12-26T09:34:53.218Z","workingSetMb":368.9},{"pid":14376,"parentPid":44128,"name":"conhost.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":9.7},{"pid":41976,"parentPid":44128,"name":"bash.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":7},{"pid":35572,"parentPid":41976,"name":"bash.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":12.5},{"pid":44252,"parentPid":35572,"name":"bash.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":10.1},{"pid":32956,"parentPid":44252,"name":"powershell.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":72.5},{"pid":38332,"parentPid":732,"name":"bash.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":10.1},{"pid":33364,"parentPid":38332,"name":"node.exe","sessionId":"s_3c2dcf3a2e93","workingSetMb":56.3}]}
+{"ports":[{"protocol":"tcp","address":"0.0.0.0","port":18765,"pid":33364,"sessionId":"s_3c2dcf3a2e93","name":"node.exe"},{"protocol":"tcp","address":"::","port":18765,"pid":33364,"sessionId":"s_3c2dcf3a2e93","name":"node.exe"}]}
+```
+
+Второй снимок подписки: `cpuMs` claude.exe 93 за окно, у детей 0. Git Bash оборачивает каждую команду в два `bash.exe` + `conhost.exe` — это дерево харнеса, а не наши артефакты.
+
+? решение дочки: `process/list` — плоский список с `sessionId` в строке (а не `{sessions:[{sessionId, processes}]}`): оболочке всё равно строить дерево по `parentPid`, а фильтр по сессии — одна проверка. Интервал подписки обрезается, а не отвергается — оболочке не нужно ветвление на ошибку.

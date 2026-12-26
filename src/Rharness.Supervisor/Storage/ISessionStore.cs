@@ -31,4 +31,13 @@ public interface ISessionStore
 
     /// <summary>События с <c>seq &gt; afterSeq</c> по возрастанию, не больше <paramref name="limit"/>.</summary>
     IReadOnlyList<StoredEvent> Events(string sessionId, long afterSeq, int limit);
+
+    /// <summary>
+    /// Задачи стикера (features 3.4): весь список сессии заменяется (пустой — строки удаляются); порядок — как у харнеса.
+    /// Строка сессии к этому моменту уже есть (после init).
+    /// </summary>
+    void SaveTasks(string sessionId, IReadOnlyList<SessionTask> tasks, TaskSource source, DateTime? updatedAt);
+
+    /// <summary>Задачи закрытой сессии; пусто и без источника — стикера не было.</summary>
+    SessionTasksState LoadTasks(string sessionId);
 }

@@ -18,6 +18,10 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
 
     public Capabilities Capabilities { get; set; } = new(Thinking: true, Usage: true, FileEdit: true, Command: true, Approval: true, Interrupt: true, Resume: true);
 
+    /// <summary>Pid в событии <c>processState running</c>; по умолчанию выдуманный — дереву процессов сессии нечего показать.
+    /// Тестам процессов ставят pid настоящего процесса (тест-хоста).</summary>
+    public int Pid { get; set; } = 4242;
+
     public RunSpec? Spec { get; private set; }
 
     /// <summary>Бросить при StartAsync (как IProcessLauncher без exe).</summary>
@@ -44,7 +48,7 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
         }
 
         Spec = spec;
-        Emit(new ProcessStateEvent(spec.SessionId, 0, default, ProcessState.Running, 4242));
+        Emit(new ProcessStateEvent(spec.SessionId, 0, default, ProcessState.Running, Pid));
         return Task.FromResult(new HarnessRun(_init.Task, _events.Reader.ReadAllAsync(ct)));
     }
 

@@ -17,6 +17,7 @@ internal static class ClaudeProtocol
 
     // поле subtype у system и control-запросов
     public const string Init = "init";
+    public const string CompactBoundary = "compact_boundary";
     public const string CanUseTool = "can_use_tool";
     public const string Interrupt = "interrupt";
     public const string Success = "success";

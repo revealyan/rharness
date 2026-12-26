@@ -39,13 +39,15 @@ public static class SessionPump
                     }
                 }
 
-                // реплика человека — до Apply: пока ход предыдущего не закрыт, EnterTurn новую не пустит, значит порядок верный
+                // реплика человека — до Apply: пока ход предыдущего не закрыт, EnterTurn новую не пустит, значит порядок сохранён
                 if (forward)
                 {
                     seq = await EmitUserMessagesAsync(session, store, outbound, seq);
                 }
 
                 session.Apply(evt);
+                // стикер «Задачи» (features 3.4): состояние считается всегда, в базу и в канал — после публикации
+                var tasksChanged = session.Tasks.Apply(evt);
                 if (!forward)
                 {
                     continue;
@@ -53,7 +55,17 @@ public static class SessionPump
 
                 evt = ++seq == evt.Seq ? evt : evt with { Seq = seq };
                 Persist(store, session, evt);
+                if (tasksChanged)
+                {
+                    session.PersistTasks(store);
+                }
+
                 await outbound.NotifySessionEventAsync(evt, CancellationToken.None);
+                if (tasksChanged)
+                {
+                    await outbound.NotifyTasksChangedAsync(new SessionTasksChangedNotification(session.SessionId), CancellationToken.None);
+                }
+
                 if (evt is ApprovalEvent approvalEvent)
                 {
                     await broker.ObserveAsync(session, approvalEvent);

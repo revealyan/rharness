@@ -18,6 +18,7 @@ public static class Kinds
     public const string Usage = "usage";
     public const string Error = "error";
     public const string TurnEnd = "turnEnd";
+    public const string CompactBoundary = "compactBoundary";
     public const string ProcessState = "processState";
     public const string SessionEnd = "sessionEnd";
 }
