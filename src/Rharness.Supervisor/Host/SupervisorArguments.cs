@@ -79,8 +79,8 @@ public sealed record SupervisorArguments(
         return new SupervisorArguments(root, harnessExe, standalone, pipeName, idleTimeout);
     }
 
-    /// <summary>Имя пайпа standalone-режима: <c>--pipe</c> или один на пользователя.</summary>
-    public string EffectivePipeName => SupervisorPipeName.FromOverride(PipeName);
+    /// <summary>Имя пайпа standalone-режима: <c>--pipe</c>, иначе <c>RHARNESS_PIPE</c>, иначе один на пользователя.</summary>
+    public string EffectivePipeName => SupervisorPipeName.Resolve(PipeName);
 
     /// <summary>Простой до выхода в standalone-режиме.</summary>
     public TimeSpan IdleTimeout => TimeSpan.FromMinutes(IdleTimeoutMinutes ?? DefaultIdleTimeoutMinutes);

@@ -32,10 +32,30 @@ public static class SupervisorPipeName
     public const int MaxLength = 256;
 
     /// <summary>Базовое имя по умолчанию: переменная окружения, иначе префикс + идентификатор пользователя.</summary>
-    public static string Default => FromOverride(Environment.GetEnvironmentVariable(OverrideVariable));
+    public static string Default => Resolve(null);
 
-    /// <summary><paramref name="name"/> — если задано (не пусто), иначе имя по умолчанию для текущего пользователя.</summary>
-    public static string FromOverride(string? name) => string.IsNullOrWhiteSpace(name) ? Prefix + UserSuffix() : name;
+    /// <summary>
+    /// Адрес канала: явное <paramref name="name"/> (<c>--pipe</c>), иначе переменная окружения <see cref="OverrideVariable"/>,
+    /// иначе один на пользователя. Так и супервизор, и оболочка (подключение, запуск) приходят к одному имени; негодное значение
+    /// переменной — ошибка, а не тихой откат на пользовательский пайп (иначе живая проверка цеплялась бы к настоящему супервизору).
+    /// </summary>
+    public static string Resolve(string? name)
+    {
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            return name;
+        }
+
+        var environment = Environment.GetEnvironmentVariable(OverrideVariable);
+        if (string.IsNullOrWhiteSpace(environment))
+        {
+            return Prefix + UserSuffix();
+        }
+
+        return IsValid(environment)
+            ? environment
+            : throw new ArgumentException($"Недопустимое имя пайпа в {OverrideVariable}: {environment}", nameof(name));
+    }
 
     /// <summary>Пайп «оболочка → супервизор».</summary>
     public static string Inbound(string baseName) => baseName + InboundSuffix;

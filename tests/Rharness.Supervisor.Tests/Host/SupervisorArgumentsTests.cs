@@ -29,6 +29,25 @@ public class SupervisorArgumentsTests
         Assert.Equal("C:/r", arguments.Root);
     }
 
+    [Fact]
+    public void ПеременнаяОкруженияПереопределяетИмя_НегоднаяЗначениеОшибка_ЯвноеИмяВажнее()
+    {
+        var saved = Environment.GetEnvironmentVariable(SupervisorPipeName.OverrideVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(SupervisorPipeName.OverrideVariable, "rharness-tests-env");
+            Assert.Equal("rharness-tests-env", SupervisorArguments.Parse(["--standalone"]).EffectivePipeName);
+            Assert.Equal("explicit", SupervisorArguments.Parse(["--standalone", "--pipe", "explicit"]).EffectivePipeName);
+
+            Environment.SetEnvironmentVariable(SupervisorPipeName.OverrideVariable, "a\\b"); // не тихой откат на пользовательский пайп
+            Assert.Throws<ArgumentException>(() => SupervisorArguments.Parse(["--standalone"]).EffectivePipeName);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(SupervisorPipeName.OverrideVariable, saved);
+        }
+    }
+
     [Theory]
     [InlineData("--pipe")]
     [InlineData("--pipe", "a\\b")]

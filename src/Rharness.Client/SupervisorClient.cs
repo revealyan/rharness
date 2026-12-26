@@ -129,7 +129,7 @@ public sealed partial class SupervisorClient : IAsyncDisposable
     public static async Task<SupervisorClient> AttachAsync(string? pipeName = null, ClientInfo? clientInfo = null, TimeSpan? defaultTimeout = null,
         TimeSpan? connectTimeout = null, CancellationToken ct = default)
     {
-        var transport = await NamedPipeTransport.ConnectAsync(SupervisorPipeName.FromOverride(pipeName), connectTimeout, ct).ConfigureAwait(false);
+        var transport = await NamedPipeTransport.ConnectAsync(SupervisorPipeName.Resolve(pipeName), connectTimeout, ct).ConfigureAwait(false);
         var client = new SupervisorClient(transport, clientInfo, defaultTimeout);
         try
         {
