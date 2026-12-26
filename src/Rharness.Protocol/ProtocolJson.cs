@@ -112,6 +112,32 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(GitBranchesResult))]
 [JsonSerializable(typeof(BranchInfo))]
 
+// mcp/* — публичный реестр и наши серверы (R0.8b)
+[JsonSerializable(typeof(McpRegistryParams))]
+[JsonSerializable(typeof(McpRegistryResult))]
+[JsonSerializable(typeof(McpRegistryEntry))]
+[JsonSerializable(typeof(McpRepositoryInfo))]
+[JsonSerializable(typeof(McpRegistryRemote))]
+[JsonSerializable(typeof(McpRegistryHeader))]
+[JsonSerializable(typeof(McpRegistryPackage))]
+[JsonSerializable(typeof(McpRegistryVariable))]
+[JsonSerializable(typeof(McpRegistryArgument))]
+[JsonSerializable(typeof(McpListResult))]
+[JsonSerializable(typeof(McpServerInfo))]
+[JsonSerializable(typeof(McpServerSpec))]
+[JsonSerializable(typeof(McpAddParams))]
+[JsonSerializable(typeof(McpUpdateParams))]
+[JsonSerializable(typeof(McpIdParams))]
+[JsonSerializable(typeof(McpToggleParams))]
+
+// skills/* — индекс и установленные навыки (R0.8b)
+[JsonSerializable(typeof(SkillsRegistryParams))]
+[JsonSerializable(typeof(SkillRegistryEntry[]))]
+[JsonSerializable(typeof(SkillsListResult))]
+[JsonSerializable(typeof(SkillInfo))]
+[JsonSerializable(typeof(SkillIdParams))]
+[JsonSerializable(typeof(SkillsToggleParams))]
+
 // события session/event — union по kind
 [JsonSerializable(typeof(SessionEvent))]
 public sealed partial class ProtocolJson : JsonSerializerContext;
