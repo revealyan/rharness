@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Rharness.Protocol;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Mcp;
@@ -23,9 +22,9 @@ internal sealed record IndexedSkill(SkillRegistryEntry Entry, string? SkillId, s
 /// <summary>
 /// Индекс навыков. Единого публичного индекса нет (ни в Perimeter, ни в Claude Code) — поэтому источник настраиваемый:
 /// <c>skills\registry.json</c> <c>{"url": "шаблон с {query}"}</c>, по умолчанию поиск skills.sh
-/// (<c>https://skills.sh/api/search?q={query}</c>: <c>{"skills":[{id:"owner/repo/skill", source:"owner/repo", skillId, name, installs}]}</c>);
-/// навык оттуда — zipball репозитория на GitHub. Собственный индекс — тот же JSON, но <c>source</c> записи — адрес zip или
-/// локальный путь. Кэш 5 минут, таймаут 10 с, любая неудача — -32043 <c>{reason, detail}</c>; незнакомый id — -32041.
+/// (<c>https://skills.sh/api/search?q={query}</c>); навык оттуда — zipball репозитория на GitHub. Собственный индекс — тот же
+/// JSON, но <c>source</c> записи — адрес zip или локальный путь (разбор — <see cref="SkillsRegistryParser"/>). Кэш ответа
+/// 5 минут, таймаут 10 с; любая неудача — -32043 <c>{reason, detail}</c>, незнакомый id — -32041.
 /// </summary>
 public sealed class SkillsRegistryClient(IFileSystem fileSystem, IPathProvider paths, Func<HttpClient> http, TimeSpan? timeout = null, Func<DateTimeOffset>? clock = null)
 {
@@ -38,8 +37,6 @@ public sealed class SkillsRegistryClient(IFileSystem fileSystem, IPathProvider p
     public const string GitHubZipball = "https://api.github.com/repos/{0}/{1}/zipball";
 
     public static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
-
-    private static readonly Regex OwnerRepo = new(@"^(?<owner>[A-Za-z0-9_.-]+)/(?<repo>[A-Za-z0-9_.-]+)$", RegexOptions.Compiled);
 
     private readonly TimeSpan timeout = timeout ?? TimeSpan.FromSeconds(10);
 
@@ -60,7 +57,7 @@ public sealed class SkillsRegistryClient(IFileSystem fileSystem, IPathProvider p
         var (url, skills) = await FetchAsync(IndexUrl, query, ct);
         IndexedSkill[] filtered = url.Contains(QueryPlaceholder, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(query)
             ? skills
-            : skills.Where(skill => Matches(skill.Entry, query!)).ToArray(); // индекс без поиска — фильтруем сами
+            : skills.Where(skill => SkillsRegistryParser.Matches(skill.Entry, query!)).ToArray(); // индекс без поиска — фильтруем сами
         return filtered.Select(skill => skill.Entry).ToArray();
     }
 
@@ -69,36 +66,8 @@ public sealed class SkillsRegistryClient(IFileSystem fileSystem, IPathProvider p
     {
         var (_, skills) = await FetchAsync(IndexUrl, id.Split('/')[^1], ct);
         var found = skills.FirstOrDefault(skill => skill.Entry.Id == id) ?? throw RegistryErrors.NotFound(id, RegistryErrors.Skill);
-        return (found.Entry, SourceOf(found));
+        return (found.Entry, SkillsRegistryParser.SourceOf(fileSystem, found));
     }
-
-    internal SkillSource SourceOf(IndexedSkill skill)
-    {
-        if (skill.RawSource is { } source)
-        {
-            if (source.Contains("://", StringComparison.Ordinal))
-            {
-                return new SkillSource(SkillSource.HttpZip, source);
-            }
-
-            if (source.Contains('\\') || source.StartsWith('/') || source.StartsWith('.') || Path.IsPathRooted(source))
-            {
-                return fileSystem.DirectoryExists(source) ? new SkillSource(SkillSource.Directory, source) : new SkillSource(SkillSource.FileZip, source);
-            }
-        }
-
-        if (skill.SkillId is { Length: > 0 } skillId && OwnerRepo.Match(skill.RawSource ?? string.Empty) is { Success: true } match)
-        {
-            return new SkillSource(SkillSource.HttpZip, string.Format(GitHubZipball, match.Groups["owner"].Value, match.Groups["repo"].Value), skillId);
-        }
-
-        throw RegistryErrors.SkillInstallFailed(skill.Entry.Id, "noSource", "в индексе нет адреса архива");
-    }
-
-    private static bool Matches(SkillRegistryEntry entry, string query) =>
-        entry.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
-        || (entry.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-        || (entry.Description?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
 
     private async Task<(string Url, IndexedSkill[] Skills)> FetchAsync(string template, string? query, CancellationToken ct)
     {
@@ -128,7 +97,7 @@ public sealed class SkillsRegistryClient(IFileSystem fileSystem, IPathProvider p
 
             await using var stream = await response.Content.ReadAsStreamAsync(limited.Token);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: limited.Token);
-            skills = Parse(document);
+            skills = SkillsRegistryParser.Parse(document);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -150,36 +119,4 @@ public sealed class SkillsRegistryClient(IFileSystem fileSystem, IPathProvider p
 
         return (url, skills);
     }
-
-    /// <summary>Разбор индекса: объект с <c>skills[]</c>; имя — <c>name</c> или <c>skillId</c>; без id запись пропускается.</summary>
-    internal static IndexedSkill[] Parse(JsonDocument document)
-    {
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("skills", out var items) || items.ValueKind != JsonValueKind.Array)
-        {
-            return [];
-        }
-
-        List<IndexedSkill> skills = [];
-        foreach (var item in items.EnumerateArray())
-        {
-            var id = Text(item, "id");
-            if (id is null)
-            {
-                continue;
-            }
-
-            var skillId = Text(item, "skillId");
-            var source = Text(item, "source");
-            skills.Add(new IndexedSkill(
-                new SkillRegistryEntry(id, Text(item, "name") ?? skillId ?? id, Text(item, "description"), Text(item, "version"), Text(item, "author") ?? source?.Split('/')[0], source),
-                skillId,
-                source));
-        }
-
-        return skills.ToArray();
-    }
-
-    private static string? Text(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

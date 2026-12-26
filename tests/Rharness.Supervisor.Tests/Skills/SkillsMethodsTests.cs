@@ -95,10 +95,10 @@ public class SkillsMethodsTests
         Assert.False(setup.Exists(archive));
         Assert.Empty((await setup.Methods.ListAsync(new EmptyResult(), Ct)).Skills);
 
-        await AssertError(() => setup.Methods.RemoveAsync(new SkillIdParams("anthropics/skills/nope"), Ct), RpcErrorCode.RegistryItemNotFound, kind: "skill");
-        await AssertError(() => setup.Methods.ToggleAsync(new SkillsToggleParams("anthropics/skills/pdf"), Ct), RpcErrorCode.InvalidParams, field: "enabled");
-        await AssertError(() => setup.Methods.InstallAsync(new SkillIdParams(""), Ct), RpcErrorCode.InvalidParams, field: "id");
-        await AssertError(() => setup.Methods.InstallAsync(new SkillIdParams("bad id"), Ct), RpcErrorCode.SkillInstallFailed, reason: "invalidId");
+        await RegistryAssert.ErrorAsync(() => setup.Methods.RemoveAsync(new SkillIdParams("anthropics/skills/nope"), Ct), RpcErrorCode.RegistryItemNotFound, kind: "skill");
+        await RegistryAssert.ErrorAsync(() => setup.Methods.ToggleAsync(new SkillsToggleParams("anthropics/skills/pdf"), Ct), RpcErrorCode.InvalidParams, field: "enabled");
+        await RegistryAssert.ErrorAsync(() => setup.Methods.InstallAsync(new SkillIdParams(""), Ct), RpcErrorCode.InvalidParams, field: "id");
+        await RegistryAssert.ErrorAsync(() => setup.Methods.InstallAsync(new SkillIdParams("bad id"), Ct), RpcErrorCode.SkillInstallFailed, reason: "invalidId");
     }
 
     [Fact]
@@ -130,66 +130,5 @@ public class SkillsMethodsTests
         Assert.Equal("https://example.com/skills/rh-http.zip", setup.Http.Requests[^1].Uri);
         Assert.Equal(setup.SkillsRoot, setup.Block.AddDirPathIfEnabled());
         Assert.Equal(3, (await setup.Methods.ListAsync(new EmptyResult(), Ct)).Skills.Count);
-    }
-
-    [Fact]
-    public async Task Неудачи_ОткатываютФайлы_ИндексНедоступен_Таймаут()
-    {
-        // zipball без SKILL.md: ничего не остаётся — ни витрины, ни архива, ни installed.json
-        var badZip = new SkillsTestSetup(request => request.RequestUri!.AbsoluteUri == Zipball ? Bytes(Zip(("repo-1/README.md", "no skill here"))) : Respond(request));
-        await AssertError(() => badZip.Methods.InstallAsync(new SkillIdParams("anthropics/skills/pdf"), Ct), RpcErrorCode.SkillInstallFailed, reason: "invalidArchive");
-        Assert.False(badZip.Exists(Path.Combine(badZip.SkillsRoot, "installed.json")));
-        Assert.DoesNotContain(badZip.FileSystem.Files.Keys, path => path.StartsWith(badZip.SkillsRoot, StringComparison.OrdinalIgnoreCase));
-
-        // запись архива выходит за каталог навыка (..) — архив бракуется, файл снаружи не появляется
-        const string evilSkill = "---\nname: evil\n---\nx";
-        var evil = OwnIndexSetup(
-            """{"skills":[{"id":"evil","name":"evil","source":"https://example.com/e.zip"}]}""",
-            Bytes(Zip(("evil/SKILL.md", evilSkill), ("evil/../../outside.txt", "pwn"))));
-        await AssertError(() => evil.Methods.InstallAsync(new SkillIdParams("evil"), Ct), RpcErrorCode.SkillInstallFailed, reason: "invalidArchive");
-        Assert.DoesNotContain(evil.FileSystem.Files.Keys, path => path.EndsWith("outside.txt"));
-
-        // источник — ни адрес, ни путь, ни owner/repo: качать нечего
-        var weird = OwnIndexSetup(
-            """{"skills":[{"id":"weird","name":"weird","source":"просто текст"}]}""",
-            Bytes(ZipSkill("---\nname: weird\n---\n")));
-        await AssertError(() => weird.Methods.InstallAsync(new SkillIdParams("weird"), Ct), RpcErrorCode.SkillInstallFailed, reason: "noSource");
-
-        var down = new SkillsTestSetup(_ => new(HttpStatusCode.InternalServerError) { Content = new StringContent("boom") });
-        await AssertError(() => down.Methods.RegistryAsync(new SkillsRegistryParams("x"), Ct), RpcErrorCode.SkillsRegistryUnavailable, reason: "http500");
-
-        var hanging = new SkillsTestSetup(new McpTestSetup.HangingHandler(), timeout: TimeSpan.FromMilliseconds(30));
-        await AssertError(() => hanging.Methods.RegistryAsync(new SkillsRegistryParams("x"), Ct), RpcErrorCode.SkillsRegistryUnavailable, reason: "timeout");
-    }
-
-    /// <summary>Свой индекс (index.json) и один ответ на все остальные адреса (архивы).</summary>
-    private static SkillsTestSetup OwnIndexSetup(string indexJson, HttpResponseMessage archive)
-    {
-        var setup = new SkillsTestSetup(request => request.RequestUri!.AbsoluteUri == OwnIndex
-            ? new(HttpStatusCode.OK) { Content = new StringContent(indexJson, Encoding.UTF8, "application/json") }
-            : archive);
-        setup.RegistryJson = """{"url":"https://example.com/skills/index.json"}""";
-        return setup;
-    }
-
-    private static async Task AssertError(Func<Task> call, RpcErrorCode code, string? reason = null, string? field = null, string? kind = null)
-    {
-        var error = await Assert.ThrowsAsync<RpcException>(call);
-        Assert.Equal((int)code, error.Error.Code);
-        var data = error.Error.Data!.Value.GetRawText();
-        if (reason is not null)
-        {
-            Assert.Contains($"\"reason\":\"{reason}\"", data);
-        }
-
-        if (field is not null)
-        {
-            Assert.Contains($"\"field\":\"{field}\"", data);
-        }
-
-        if (kind is not null)
-        {
-            Assert.Contains($"\"kind\":\"{kind}\"", data);
-        }
     }
 }

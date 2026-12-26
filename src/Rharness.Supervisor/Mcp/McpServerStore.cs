@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Rharness.Protocol;
 using Rharness.Supervisor.Harnesses;
@@ -13,9 +12,9 @@ public sealed record McpServerRecord(string Id, string Name, McpSpecDocument Spe
 /// <summary>
 /// Свой реестр MCP-серверов — таблица <c>mcp_servers</c> (схема 14) в общей базе данных. Своя связь с тем же файлом
 /// (WAL допускает несколько читателей и писателя по очереди), запись под замком; миграции идемпотентны —
-/// <see cref="StorageSchema.Migrate"/> ничего не делает, если база уже актуальна.
+/// <see cref="StorageSchema.Migrate"/> ничего не делает, если база уже актуальна. SQL — <c>McpServerStore.Sql.cs</c>.
 /// </summary>
-public sealed class McpServerStore : IDisposable
+public sealed partial class McpServerStore : IDisposable
 {
     private readonly SqliteConnection connection;
 
@@ -31,10 +30,10 @@ public sealed class McpServerStore : IDisposable
         connection.Open();
         try
         {
-            Execute(connection, null, "PRAGMA journal_mode=WAL");
-            Execute(connection, null, "PRAGMA synchronous=NORMAL");
-            var version = Convert.ToInt32(Execute(connection, null, "PRAGMA user_version"), CultureInfo.InvariantCulture);
-            StorageSchema.Migrate(version, statement => Execute(connection, null, statement));
+            Execute(connection, "PRAGMA journal_mode=WAL");
+            Execute(connection, "PRAGMA synchronous=NORMAL");
+            var version = Convert.ToInt32(Execute(connection, "PRAGMA user_version"), CultureInfo.InvariantCulture);
+            StorageSchema.Migrate(version, statement => Execute(connection, statement));
             return new McpServerStore(connection);
         }
         catch
@@ -99,58 +98,4 @@ public sealed class McpServerStore : IDisposable
     }
 
     public void Dispose() => connection.Dispose();
-
-    private const string Columns = "id, name, spec, enabled, created_at";
-
-    private McpServerRecord? Query(string column, string value)
-    {
-        lock (gate)
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = $"SELECT {Columns} FROM {StorageSchema.McpServersTable} WHERE {column} = $value";
-            command.Parameters.AddWithValue("$value", value);
-            using var reader = command.ExecuteReader();
-            return reader.Read() ? Read(reader) : null;
-        }
-    }
-
-    private long Scalar(string sql)
-    {
-        lock (gate)
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-        }
-    }
-
-    private void Write(string sql, McpServerRecord record)
-    {
-        lock (gate)
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.Parameters.AddWithValue("$id", record.Id);
-            command.Parameters.AddWithValue("$name", record.Name);
-            command.Parameters.AddWithValue("$spec", JsonSerializer.Serialize(record.Spec, McpJson.Files.McpSpecDocument));
-            command.Parameters.AddWithValue("$enabled", record.Enabled ? 1 : 0);
-            command.Parameters.AddWithValue("$createdAt", record.CreatedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
-            command.ExecuteNonQuery();
-        }
-    }
-
-    private static McpServerRecord Read(SqliteDataReader reader) => new(
-        reader.GetString(0),
-        reader.GetString(1),
-        JsonSerializer.Deserialize(reader.GetString(2), McpJson.Files.McpSpecDocument)!,
-        reader.GetInt64(3) != 0,
-        DateTime.Parse(reader.GetString(4), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal));
-
-    private static object? Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = sql;
-        return command.ExecuteScalar();
-    }
 }
