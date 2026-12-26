@@ -70,6 +70,7 @@ public sealed partial class HomeViewTests
             window.Click(resume);
             Assert.True(session.IsResuming);
             window.UpdateLayout();
+            Assert.False(resume.IsEffectivelyVisible); // баннер «Сессия закрыта → Продолжить» ушёл (CanResume уведомляется)
             Assert.NotNull(window.VisibleText("Продолжить сессию: первое сообщение уйдёт как продолжение"));
             Assert.True(window.Find<TextBox>(box => box.Watermark == "Написать агенту…")!.IsEffectivelyVisible); // ввод открыт
             var cancel = window.Button(session.CancelResumeCommand);

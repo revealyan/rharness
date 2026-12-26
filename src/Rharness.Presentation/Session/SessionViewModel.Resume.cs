@@ -23,13 +23,15 @@ public sealed partial class SessionViewModel
         {
             if (Set(ref _isResuming, value))
             {
+                OnPropertyChanged(nameof(CanResume)); // баннер «Сессия закрыта» в композере уходит
                 RaiseCommands();
                 CancelResumeCommand.RaiseCanExecuteChanged();
             }
         }
     }
 
-    /// <summary>Продолжить можно закрытую или умершую сессию с id; черновик и живая — нет.</summary>
+    /// <summary>Продолжить можно закрытую или умершую сессию с id; черновик и живая — нет. Уведомляется при смене
+    /// <see cref="State"/> и <see cref="IsResuming"/>: композер по нему показывает баннер «Сессия закрыта → Продолжить».</summary>
     public bool CanResume => !IsDraft && !IsResuming && State == SessionState.Exited;
 
     /// <summary>Отмена возобновления: режим выключен, сессия вернулась в закрытое состояние.</summary>
