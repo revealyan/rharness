@@ -107,9 +107,10 @@ public sealed partial class SessionManager
         }
     }
 
-    /// <summary>Закрыть сессию: снять апрувы, убить дерево, дождаться насоса — последние события уже в канале.</summary>
+    /// <summary>Закрыть сессию: снять апрувы, остановить подписку на процессы, убить дерево, дождаться насоса — последние события уже в канале.</summary>
     private async Task TearDownAsync(ManagedSession session)
     {
+        StopWatch(session.SessionId);
         try
         {
             await session.DisposeAsync();

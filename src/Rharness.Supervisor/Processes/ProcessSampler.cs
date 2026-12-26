@@ -12,9 +12,10 @@ public sealed class ProcessSampler(IProcessTable processes, IPortTable ports)
 {
     private readonly CpuWindow _cpu = new();
 
-    /// <summary>Windows: настоящий ToolHelp + IpHelper; вызывающие проверяют <c>OperatingSystem.IsWindows()</c>.</summary>
+    /// <summary>Windows: настоящий ToolHelp + IpHelper; по экземпляру на SessionManager — окно CPU не делится между менеджерами.
+    /// Вызывающие проверяют <c>OperatingSystem.IsWindows()</c>.</summary>
     [SupportedOSPlatform("windows")]
-    public static ProcessSampler System { get; } = new(new SystemProcessTable(), new SystemPortTable());
+    public static ProcessSampler CreateSystem() => new(new SystemProcessTable(), new SystemPortTable());
 
     /// <summary>Дерево <paramref name="rootPid"/> (процесс харнеса) и порты его процессов на момент <paramref name="at"/>.</summary>
     public (ProcessInfo[] Processes, PortInfo[] Ports) Sample(string sessionId, int rootPid, DateTime at)

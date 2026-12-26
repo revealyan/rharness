@@ -30,9 +30,11 @@ public sealed class SystemPortTable : IPortTable
     /// <summary>Раскладка строки таблицы: где в ней адрес (0 — 16 байт IPv6, иначе DWORD), порт, pid и состояние (-1 — нет).</summary>
     private sealed record Layout(int Size, int Address, int Port, int Pid, int State);
 
-    private static readonly Layout TcpV4 = new(16, 4, 8, 12, 0);
+    // MIB_TCPROW_OWNER_PID { dwState, dwLocalAddr, dwLocalPort, dwRemoteAddr, dwRemotePort, dwOwningPid } — раскладка сверена по сырым данным 11-й Windows
+    private static readonly Layout TcpV4 = new(24, 4, 8, 20, 0);
 
-    private static readonly Layout TcpV6 = new(32, 0, 20, 28, 24);
+    // MIB_TCP6ROW_OWNER_PID { ucLocalAddr[16], dwLocalScopeId, dwLocalPort, ucRemoteAddr[16], dwRemoteScopeId, dwRemotePort, dwState, dwOwningPid }
+    private static readonly Layout TcpV6 = new(56, 0, 20, 52, 48);
 
     private static readonly Layout UdpV4 = new(12, 0, 4, 8, -1);
 
