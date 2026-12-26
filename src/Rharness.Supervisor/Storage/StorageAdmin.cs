@@ -98,7 +98,7 @@ public sealed class StorageAdmin(SqliteSessionStore store, string dataDir, IFile
             record.Id, record.Harness, record.AccountId, record.ProjectPath, record.Model, record.State, null, record.LastEventAt,
             WaitingForApproval: false, record.CreatedAt, record.Title, record.ParentId, record.EndReason, record.Source ?? SessionSource.Live);
         var builder = new StringBuilder(256 + events.Count * 128);
-        builder.Append("""{"type":"session","exportedAt":""");
+        builder.Append("{\"type\":\"session\",\"exportedAt\":\"");
         builder.Append(DbFormat.Time(exportedAt));
         builder.Append("\",\"session\":");
         builder.Append(JsonSerializer.Serialize(session, ProtocolJson.Wire.SessionInfo));

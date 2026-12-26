@@ -13,7 +13,8 @@ public sealed partial class SqliteSessionStore
 {
     private const string ClosedRows = "state = @exited AND COALESCE(last_event_at, created_at) < @cutoff";
 
-    private const string LiveRows = "state <> @exited";
+    /// <summary>Очистка удаляет всё закрытое и умершее; живые строки (процесс ещё может идти) остаются.</summary>
+    private const string NotLiveRows = "state = @exited";
 
     /// <summary>
     /// Строки сессий по состоянию (live — не exited; closed — exited с причиной closed; exited — умершие, в том числе
@@ -54,7 +55,7 @@ public sealed partial class SqliteSessionStore
     public StorageDeletion Clear(bool dryRun = false) => Write(command =>
     {
         command.Parameters.AddWithValue("@exited", DbFormat.Name(SessionState.Exited));
-        return Delete(command, LiveRows, dryRun);
+        return Delete(command, NotLiveRows, dryRun);
     });
 
     /// <summary><c>VACUUM</c> — перестроить файл после удалений; вне транзакции, под замком.</summary>
