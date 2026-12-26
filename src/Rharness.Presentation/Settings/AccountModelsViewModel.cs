@@ -76,11 +76,16 @@ public sealed class AccountModelsViewModel : ViewModelBase
     public IReadOnlyList<ModelItemViewModel> All => _all;
 
     /// <summary>«показать все (N)» / «только известные»: переключатель блока моделей в карточке.</summary>
-    public RharnessCommand ToggleShowAllCommand { get; } = new(() =>
+    public RharnessCommand ToggleShowAllCommand { get; }
+
+    public AccountModelsViewModel()
     {
-        ShowAll = !ShowAll;
-        return Task.CompletedTask;
-    });
+        ToggleShowAllCommand = new RharnessCommand(() =>
+        {
+            ShowAll = !ShowAll;
+            return Task.CompletedTask;
+        });
+    }
 
     /// <summary>Сколько скрыто за «показать все» (без поиска).</summary>
     public int HiddenCount => _all.Count(model => !model.IsKnown);
