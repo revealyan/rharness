@@ -80,6 +80,9 @@ public sealed class KeyAccountsTestSetup
 
     public ProviderClient Providers => Block.Providers;
 
+    /// <summary>Лимиты плана (R0.8c) — тот же http-заглушка, что и модели.</summary>
+    public UsageClient Usage => Block.Usage;
+
     public KeyAccountsTestSetup(CapturingHttpHandler? http = null)
     {
         Http = http ?? CapturingHttpHandler.Json(HttpStatusCode.OK, """{"data":[]}""");

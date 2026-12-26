@@ -9,14 +9,18 @@ namespace Rharness.Supervisor.Host;
 /// Реестр методов супервизора по docs/protocol.md (раздел 3): <c>accounts/*</c> — <see cref="AccountsMethods"/>,
 /// <c>harnesses/*</c> — <see cref="HarnessesMethods"/>, <c>env/detect</c> — <see cref="EnvironmentDetector"/>,
 /// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5),
-/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED).
-/// <c>session/*</c> и <c>approval/respond</c> — блок Sessions (список, история и имя читают хранилище — R0.5);
-/// R0.6 — задачи стикера, меню команд и процессы/порты (SupervisorMethods.Tasks.cs / .Processes.cs).
+/// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED);
+/// R0.6 — задачи стикера, меню команд и процессы/порты (SupervisorMethods.Tasks.cs / .Processes.cs);
+/// <c>supervisor/*</c>, <c>storage/*</c>, <c>accounts/usage</c> — R0.8c (файлы .Supervisor / .Storage / .Usage).
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static partial class SupervisorMethods
 {
-    /// <summary>Роутер со всеми методами; <paramref name="onInitialized"/> получает clientInfo оболочки для лога.</summary>
+    /// <summary>
+    /// Роутер со всеми методами; <paramref name="onInitialized"/> получает clientInfo оболочки для лога,
+    /// <paramref name="services"/> — блоки R0.8c (null → жизненный цикл на дефолтном <see cref="SupervisorLifecycle"/>:
+    /// child, этот процесс, без лога).
+    /// </summary>
     public static MethodRouter CreateRouter(
         SessionManager sessions,
         AccountsMethods accounts,
@@ -24,9 +28,11 @@ public static partial class SupervisorMethods
         EnvironmentDetector detector,
         Action<ClientInfo?>? onInitialized = null,
         Files.FilesMethods? files = null,
-        Git.GitMethods? git = null)
+        Git.GitMethods? git = null,
+        SupervisorServices? services = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
+        services ??= SupervisorServices.Default(sessions);
 
         // accounts/* — блок Accounts + кэш статусов; именованные аккаунты по ключу и база харнеса — R0.8a
         router.Register<AccountsDetectParams, AccountsResult>(Methods.AccountsDetect, accounts.DetectAsync);
@@ -37,6 +43,7 @@ public static partial class SupervisorMethods
         router.Register<AccountsUpdateParams, AccountResult>(Methods.AccountsUpdate, accounts.UpdateAsync);
         router.Register<AccountsDeleteParams, EmptyResult>(Methods.AccountsDelete, accounts.DeleteAsync);
         router.Register<AccountsModelsParams, AccountsModelsResult>(Methods.AccountsModels, accounts.ModelsAsync);
+        router.Register<AccountsUsageParams, AccountsUsageResult>(Methods.AccountsUsage, accounts.UsageAsync); // R0.8c: лимиты плана
 
         // defaults/* — база харнеса (аккаунт и модель для session/start без явных полей)
         router.Register<DefaultsGetParams, HarnessDefault>(Methods.DefaultsGet, accounts.GetDefaultsAsync);
@@ -83,6 +90,10 @@ public static partial class SupervisorMethods
         {
             router.RegisterGit(git);
         }
+
+        // R0.8c: жизненный цикл, архив и хранение
+        RegisterSupervisor(router, sessions, services.Lifecycle);
+        RegisterStorage(router, services.Storage);
 
         return router;
     }

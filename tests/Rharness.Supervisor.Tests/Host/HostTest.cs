@@ -15,12 +15,13 @@ internal static class HostTest
     public static MethodRouter CreateRouter(Action<ClientInfo?>? onInitialized = null) =>
         new ResourcesTestSetup().CreateRouter(onInitialized);
 
-    /// <summary>Прогоняет вход до конца stdin на StringReader/StringWriter; возвращает код выхода и ответы по порядку.</summary>
-    public static async Task<(int ExitCode, List<RpcMessage> Responses)> RunAsync(string input, MethodRouter? router = null)
+    /// <summary>Прогоняет вход до конца stdin на StringReader/StringWriter; возвращает код выхода и ответы по порядку.
+    /// <paramref name="shutdown"/> — общий сигнал выхода хоста и lifecycle реестра (R0.8c).</summary>
+    public static async Task<(int ExitCode, List<RpcMessage> Responses)> RunAsync(string input, MethodRouter? router = null, ShutdownSignal? shutdown = null)
     {
         var output = new StringWriter();
         var writer = new RpcWriter(output);
-        var host = new RpcHost(new StringReader(input), writer, router ?? CreateRouter(), new OutboundCalls(writer));
+        var host = new RpcHost(new StringReader(input), writer, router ?? CreateRouter(), new OutboundCalls(writer), null, shutdown);
         var code = await host.RunAsync();
         return (code, RpcFraming.DecodeAll(output.ToString()).ToList());
     }

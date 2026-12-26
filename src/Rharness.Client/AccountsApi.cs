@@ -40,6 +40,22 @@ public sealed class AccountsApi(RpcConnection connection)
     /// <summary>Модели провайдера аккаунта (features 4.3): отсортированы, кэш 10 минут; <paramref name="refresh"/> — мимо кэша. Ошибки: ACCOUNT_NOT_FOUND, ACCOUNT_INVALID (401/403), NOT_SUPPORTED (native OAuth).</summary>
     public Task<AccountsModelsResult> ModelsAsync(string accountId, bool refresh = false, CancellationToken ct = default) =>
         connection.CallAsync<AccountsModelsResult>(Methods.AccountsModels, new AccountsModelsParams(accountId, refresh).ToJson(), ct);
+
+    /// <summary>
+    /// Лимиты плана аккаунта (features 1.24, R0.8c): окна «5 часов» и «неделя» — <c>usedPct</c> 0–100 и <c>resetsAt</c>; <c>source</c> —
+    /// <c>zai</c> (квота по ключу) · <c>oauth</c> (REST подписки Claude по токену родного конфига) · <c>none</c> (ключ Anthropic API — окон нет);
+    /// <c>error</c> — почему лимитов нет (сеть, 401, протухший токен), без секретов. Кэш 5 минут, <paramref name="refresh"/> — мимо.
+    /// Ошибки: ACCOUNT_NOT_FOUND, INVALID_PARAMS (accountId). Обновления в фоне — <see cref="UsageChanged"/>.
+    /// </summary>
+    public Task<AccountsUsageResult> UsageAsync(string accountId, bool refresh = false, CancellationToken ct = default) =>
+        connection.CallAsync<AccountsUsageResult>(Methods.AccountsUsage, new AccountsUsageParams(accountId, refresh).ToJson(), ct);
+
+    /// <summary>Уведомление <c>accounts/usageChanged</c>: фоновый опрос супервизора (каждые 10 минут, пока у аккаунта есть живая сессия) принёс новые окна. То же, что <see cref="SupervisorClient.UsageChanged"/>.</summary>
+    public event Action<AccountsUsageChangedNotification>? UsageChanged
+    {
+        add => connection.UsageChanged += value;
+        remove => connection.UsageChanged -= value;
+    }
 }
 
 /// <summary>База харнеса (features 4.6): <c>defaults/get | set</c> — аккаунт и модель, которые <c>session/start</c> берёт без явных полей.</summary>

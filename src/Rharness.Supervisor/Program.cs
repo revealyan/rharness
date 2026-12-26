@@ -1,6 +1,7 @@
 using System.Text;
 using Rharness.Adapters;
 using Rharness.Adapters.Claude;
+using Rharness.Protocol;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Env;
 using Rharness.Supervisor.Files;
@@ -13,8 +14,10 @@ using Rharness.Supervisor.Storage;
 // Хост child (АДР-002): канал — stdio; одна JSON-строка (UTF-8, \n) на сообщение (АДР-003).
 // Читаем и пишем сырые потоки, чтобы не зависеть от кодовой страницы консоли Windows; stderr — только лог.
 // Composition root без DI-контейнера: настоящие реализации блоков, один писатель канала, исходящие вызовы,
-// роутер с реестром методов, хост. Конец stdin → убить все сессии (SessionManager.DisposeAsync) → код 0; -32001 → код 3.
+// роутер с реестром методов, хост. Конец stdin → убить все сессии (SessionManager.DisposeAsync) → код 0; -32001 → код 3;
+// supervisor/shutdown (R0.8c) → тот же код 0 по сигналу изнутри.
 var arguments = SupervisorArguments.Parse(args);
+var startedAt = DateTime.UtcNow;
 
 using var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
@@ -23,12 +26,14 @@ using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encodi
     NewLine = "\n",
 };
 
-// stderr — только лог; UTF-8, чтобы кириллица в логе не зависела от кодовой страницы консоли
+// stderr — только лог; UTF-8, чтобы кириллица в логе не зависела от кодовой страницы консоли. Дублируется в кольцевой
+// буфер последних 2000 строк — supervisor/logs/tail (R0.8c); в канал лог не попадает.
 using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
 {
     AutoFlush = true,
     NewLine = "\n",
 };
+var log = new RingTextWriter(stderr, RingTextWriter.DefaultCapacity);
 
 // Harnesses: каталог, версии, приватный Node, установщик, локатор — настоящая файловая система и процессы
 var environment = new SystemEnvironmentProvider();
@@ -75,7 +80,8 @@ var sessions = new SessionManager(
     keyAccounts: keyAccounts);
 
 // Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
-var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound, keyAccounts, environment);
+var accountCache = new AccountCache();
+var accounts = new AccountsMethods(accountProvider, catalog, locator, accountCache, outbound, keyAccounts, environment);
 var harnesses = new HarnessesMethods(catalog, installer, locator, outbound);
 
 // Files и Git (R0.7): git ищется в PATH на каждый вызов тем же локатором, что и в детекторе окружения, запускается через
@@ -84,18 +90,30 @@ var gitLocator = new PathToolLocator(environment, fileSystem);
 var gitRunner = new GitRunner(() => gitLocator.Find("git"), new SystemProcessLauncher());
 var files = new FilesMethods(
     new FileTree(gitRunner),
-    new FileWatchers(outbound.NotifyFilesChangedAsync, onError: e => stderr.WriteLine($"rharness-supervisor: files/changed не отправлено: {e.Message}")));
+    new FileWatchers(outbound.NotifyFilesChangedAsync, onError: e => log.WriteLine($"rharness-supervisor: files/changed не отправлено: {e.Message}")));
 var git = new GitMethods(gitRunner);
 
+// R0.8c: жизненный цикл (status/shutdown/restart/logs), администратор хранилища (storage/*), лимиты аккаунтов (accounts/usage)
+var shutdown = new ShutdownSignal();
+var lifecycle = new SupervisorLifecycle(
+    SupervisorMode.Child, Environment.ProcessId, startedAt, paths.Root, store.DatabaseFile,
+    () => SupervisorLifecycle.LiveSessions(sessions), log, shutdown);
+var services = new SupervisorServices(lifecycle, new StorageAdmin(store, paths.Root, fileSystem));
+
 var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
-    stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git);
+    log.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, services);
 
 // foreign/* — чужие сессии Claude Code в родном ~/.claude/projects (только чтение), импорт в нашу базу (R0.3b)
 var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
 router.RegisterForeign(foreign);
 
-var host = new RpcHost(stdin, writer, router, outbound, stderr);
+// фоновый опрос лимитов: каждые 10 минут для аккаунтов с живой сессией, о которых спрашивали accounts/usage → accounts/usageChanged
+var usage = new UsageMonitor(accounts, () => sessions.List().Where(s => s.State != SessionState.Exited).Select(s => s.AccountId), outbound);
+usage.Start();
+
+var host = new RpcHost(stdin, writer, router, outbound, log, shutdown);
 var code = await host.RunAsync();
+await usage.DisposeAsync();
 await files.DisposeAsync(); // наблюдатели файлов — снять
 await sessions.DisposeAsync();
 await accounts.DisposeAsync();

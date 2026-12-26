@@ -20,6 +20,9 @@ public static class SupervisorInfo
         "harnesses.install", "accounts.login", "env.detect", "approval.interactive",
         "accounts.apiKey", // R0.8a: accounts/create|update|delete|models по ключу провайдера
         "defaults", // R0.8a: defaults/get|set — база харнеса
+        "supervisor.lifecycle", // R0.8c: supervisor/status|shutdown|restart|logs/tail
+        "storage.admin", // R0.8c: storage/stats|prune|export|vacuum|clear
+        "accounts.usage", // R0.8c: accounts/usage + уведомление accounts/usageChanged
     ];
 
     /// <summary>Результат <c>initialize</c> — один и тот же на все повторные вызовы (идемпотентность).</summary>

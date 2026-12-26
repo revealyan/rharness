@@ -48,6 +48,39 @@ public class SupervisorProcessTests
         Assert.Equal(RpcHost.ExitCodeProtocolMismatch, process.ExitCode);
     }
 
+    [Fact]
+    public async Task ЖизненныйЦикл_СтатусХвостЛогаShutdown_Код0()
+    {
+        using var process = Start();
+        await SendAsync(process, """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1","clientInfo":{"name":"tests","version":"0"}}}""");
+        var first = await ReadLineAsync(process);
+        Assert.True(HostTest.Decode(first).Id == 1, first);
+
+        await SendAsync(process, """{"jsonrpc":"2.0","id":2,"method":"supervisor/status"}""");
+        var status = HostTest.Decode(await ReadLineAsync(process)).Result(ProtocolJson.Wire.SupervisorStatusResult);
+        Assert.Equal((SupervisorMode.Child, process.Id, SupervisorInfo.Version, 0), (status.Mode, status.Pid, status.Version, status.SessionsLive));
+        Assert.EndsWith("rharness.db", status.DbPath);
+        Assert.True(status.UptimeMs >= 0);
+
+        await SendAsync(process, """{"jsonrpc":"2.0","id":3,"method":"supervisor/logs/tail","params":{"lines":20}}""");
+        var tail = HostTest.Decode(await ReadLineAsync(process)).Result(ProtocolJson.Wire.SupervisorLogsTailResult);
+        Assert.InRange(tail.Lines.Length, 1, 20); // как минимум строка initialize из Program.cs
+        Assert.Contains(tail.Lines, line => line.Contains("initialize"));
+
+        await SendAsync(process, """{"jsonrpc":"2.0","id":4,"method":"supervisor/restart"}""");
+        Assert.False(HostTest.Decode(await ReadLineAsync(process)).Result(ProtocolJson.Wire.SupervisorRestartResult).RestartSupported);
+
+        // shutdown: ответ уходит до выхода, процесс заканчивается сам — stdin не закрываем
+        await SendAsync(process, """{"jsonrpc":"2.0","id":5,"method":"supervisor/shutdown","params":{"graceMs":2000}}""");
+        var bye = HostTest.Decode(await ReadLineAsync(process));
+        Assert.Equal(5, bye.Id);
+        var shutdown = bye.Result(ProtocolJson.Wire.SupervisorShutdownResult);
+        Assert.Equal((0, RpcHost.ExitCodeEof), (shutdown.ClosedSessions, shutdown.ExitCode));
+
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        Assert.Equal(RpcHost.ExitCodeEof, process.ExitCode);
+    }
+
     /// <summary>Супервизор — с временным каталогом данных: тест не зависит от настоящей базы машины (и её версии схемы).</summary>
     private static Process Start()
     {

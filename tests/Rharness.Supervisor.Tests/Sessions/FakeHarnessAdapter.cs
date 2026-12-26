@@ -100,9 +100,17 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
         return Task.CompletedTask;
     }
 
+    /// <summary>«Процесс не убивается»: освобождение никогда не завершается, поток не закрывается — для проверки graceMs в supervisor/shutdown.</summary>
+    public bool HangOnDispose { get; set; }
+
     public ValueTask DisposeAsync()
     {
         Disposed = true;
+        if (HangOnDispose)
+        {
+            return new ValueTask(new TaskCompletionSource().Task);
+        }
+
         if (Spec is not null && !Ended)
         {
             var sessionId = Spec!.SessionId;

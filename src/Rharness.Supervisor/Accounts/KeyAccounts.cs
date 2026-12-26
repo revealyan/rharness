@@ -20,6 +20,7 @@ public sealed class KeyAccounts
         Store = new AccountStore(fileSystem, Paths);
         Defaults = new HarnessDefaults(fileSystem, Paths);
         Providers = new ProviderClient(httpClientFactory);
+        Usage = new UsageClient(httpClientFactory);
         Materializer = new AccountMaterializer(Store, secrets, Paths, fileSystem);
     }
 
@@ -34,6 +35,9 @@ public sealed class KeyAccounts
     public HarnessDefaults Defaults { get; }
 
     public ProviderClient Providers { get; }
+
+    /// <summary>Лимиты плана по ключу Z.ai (R0.8c); тот же http, свой кэш на 5 минут.</summary>
+    public UsageClient Usage { get; }
 
     public AccountMaterializer Materializer { get; }
 }

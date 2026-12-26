@@ -18,6 +18,24 @@ public class SessionProcessesTests
 
     private static int HostPid => Environment.ProcessId;
 
+    /// <summary>Процесс с таким pid ещё есть в ОС.</summary>
+    private static bool IsAlive(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     [Fact]
     public async Task ProcessList_ДеревоОтPidХарнеса_ИмяРодительСтартПамять()
     {
@@ -35,9 +53,11 @@ public class SessionProcessesTests
         Assert.All(list.Processes, p => Assert.Equal(result.SessionId, p.SessionId));
         Assert.All(list.Processes.Where(p => p.Pid != HostPid), p => Assert.Contains(list.Processes, parent => parent.Pid == p.ParentPid)); // внуки — только через родителя в списке
 
-        // без фильтра — та же живая сессия; незнакомая — SESSION_NOT_FOUND; умершая (ещё в списке) — PROCESS_DIED; закрытая — SESSION_NOT_FOUND
+        // без фильтра — та же живая сессия; незнакомая — SESSION_NOT_FOUND; умершая (ещё в списке) — PROCESS_DIED; закрытая — SESSION_NOT_FOUND.
+        // Параллельные тесты спавнят и убивают детей тест-хоста (например, rharness-supervisor.exe в SupervisorProcessTests) — между двумя
+        // замерами дерево меняется, поэтому сравниваем только тех, кто пережил оба замера (R0.8c: с третьим процессным тестом — мигало)
         var all = await manager.ProcessesAsync(new SessionFilterParams(), Ct);
-        Assert.Equal(list.Processes.Select(p => p.Pid), all.Processes.Select(p => p.Pid));
+        Assert.All(list.Processes.Where(p => IsAlive(p.Pid)), p => Assert.Contains(all.Processes, a => a.Pid == p.Pid));
         var unknown = await SessionAssert.ErrorOf(manager.ProcessesAsync(new SessionFilterParams("s_nope"), Ct));
         Assert.Equal((int)RpcErrorCode.SessionNotFound, unknown.Code);
         adapter.Die();

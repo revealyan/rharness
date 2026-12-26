@@ -49,18 +49,20 @@ public sealed partial class AccountsMethods
         if (parms.ApiKey is not null || updated.BaseUrl != record.BaseUrl)
         {
             keyAccounts.Providers.Forget(record.Id); // другой ключ или шлюз — старый список моделей неверен
+            keyAccounts.Usage.Forget(record.Id); // и лимиты — тоже (R0.8c)
         }
 
         return Task.FromResult(new AccountResult(ToWire(keyAccounts.Store.Update(updated))));
     }
 
-    /// <summary>Метаданные, секрет, кэш моделей, каталог конфига харнеса и база харнесов, указывавшая на аккаунт.</summary>
+    /// <summary>Метаданные, секрет, кэш моделей и лимитов, каталог конфига харнеса и база харнесов, указывавшая на аккаунт.</summary>
     public Task<EmptyResult> DeleteAsync(AccountsDeleteParams parms, CancellationToken ct)
     {
         var record = RequireStored(parms.AccountId);
         keyAccounts.Store.Delete(record.Id);
         keyAccounts.Secrets.Delete(record.Id);
         keyAccounts.Providers.Forget(record.Id);
+        keyAccounts.Usage.Forget(record.Id);
         keyAccounts.Defaults.ForgetAccount(record.Id);
         keyAccounts.FileSystem.DeleteDirectory(keyAccounts.Paths.ConfigDirectory(record.Id));
         return Task.FromResult(new EmptyResult());

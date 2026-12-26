@@ -131,6 +131,10 @@ public sealed class OutboundCalls(RpcWriter writer)
     public Task NotifyFilesChangedAsync(FilesChangedNotification n, CancellationToken ct) =>
         NotifyAsync(Methods.FilesChanged, n, ProtocolJson.Wire.FilesChangedNotification, ct);
 
+    /// <summary>Лимиты аккаунта обновились (R0.8c): <c>accounts/usageChanged</c> — фоновый опрос, пока у аккаунта есть живая сессия.</summary>
+    public Task NotifyUsageChangedAsync(AccountsUsageChangedNotification n, CancellationToken ct) =>
+        NotifyAsync(Methods.AccountsUsageChanged, n, ProtocolJson.Wire.AccountsUsageChangedNotification, ct);
+
     private Task NotifyAsync<T>(string method, T payload, JsonTypeInfo<T> typeInfo, CancellationToken ct) =>
         writer.WriteAsync(RpcMessage.Notification(method, JsonSerializer.SerializeToElement(payload, typeInfo)), ct);
 }
