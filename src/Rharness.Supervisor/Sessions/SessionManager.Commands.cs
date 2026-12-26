@@ -89,7 +89,13 @@ public sealed partial class SessionManager
                 throw SessionErrors.NotSupported("command:" + command);
         }
 
-        var slash = SessionCommands.For(session.Adapter.Capabilities).FirstOrDefault(c => c.Id == command && c.Kind == SessionCommandKind.Slash)
+        var caps = session.Adapter.Capabilities;
+        if (!caps.SlashCommands)
+        {
+            throw SessionErrors.NotSupported(Capabilities.SlashCommandsCap); // харнес не исполняет slash-команды из stdin
+        }
+
+        var slash = SessionCommands.For(caps).FirstOrDefault(c => c.Id == command && c.Kind == SessionCommandKind.Slash)
             ?? throw new RpcException(HostErrors.InvalidParams("command", "unknown"));
         await SendAsTurnAsync(session, "/" + slash.Id + (args.Length > 0 ? " " + args : ""), ct);
         return new EmptyResult();
