@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\Rharness.Protocol\Rharness.Protocol.csproj" />
     <ProjectReference Include="..\..\src\Rharness.Adapters\Rharness.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Rharness.Adapters.Claude\Rharness.Adapters.Claude.csproj" />
+    <ProjectReference Include="..\..\src\Rharness.Adapters.Codex\Rharness.Adapters.Codex.csproj" />
     <ProjectReference Include="..\..\src\Rharness.Supervisor\Rharness.Supervisor.csproj" />
     <ProjectReference Include="..\..\src\Rharness.Client\Rharness.Client.csproj" />
     <ProjectReference Include="..\..\src\Rharness.Presentation\Rharness.Presentation.csproj" />

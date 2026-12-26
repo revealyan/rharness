@@ -15,6 +15,7 @@ public class LayerBoundaryTests
     private static readonly Types Protocol = Load("Rharness.Protocol");
     private static readonly Types Adapters = Load("Rharness.Adapters");
     private static readonly Types AdaptersClaude = Load("Rharness.Adapters.Claude");
+    private static readonly Types AdaptersCodex = Load("Rharness.Adapters.Codex");
     private static readonly Types Supervisor = Load("rharness-supervisor");
     private static readonly Types Client = Load("Rharness.Client");
     private static readonly Types Presentation = Load("Rharness.Presentation");
@@ -33,6 +34,16 @@ public class LayerBoundaryTests
         AssertPass(AdaptersClaude.ShouldNot().HaveDependencyOnAny(
             "Rharness.Supervisor", "Rharness.Client", "Rharness.Presentation", "Rharness.Desktop"));
     }
+
+    /// <summary>R0.11a: нативный адаптер Codex — тот же слой, что и Claude: только ядро адаптеров и Protocol, не sibling-адаптер.</summary>
+    [Fact]
+    public void AdaptersCodex_СсылаетсяТолькоНаAdaptersИProtocol() =>
+        AssertPass(AdaptersCodex.ShouldNot().HaveDependencyOnAny(
+            "Rharness.Adapters.Claude", "Rharness.Supervisor", "Rharness.Client", "Rharness.Presentation", "Rharness.Desktop"));
+
+    [Fact]
+    public void AdaptersCore_НеСсылаетсяНаАдаптерыХарнесов() =>
+        AssertPass(Adapters.ShouldNot().HaveDependencyOnAny("Rharness.Adapters.Codex"));
 
     [Fact]
     public void Supervisor_НеСсылаетсяНаКлиентскуюЧасть() =>
@@ -57,6 +68,7 @@ public class LayerBoundaryTests
         AssertPass(Protocol.ShouldNot().HaveDependencyOnAny("Avalonia"));
         AssertPass(Adapters.ShouldNot().HaveDependencyOnAny("Avalonia"));
         AssertPass(AdaptersClaude.ShouldNot().HaveDependencyOnAny("Avalonia"));
+        AssertPass(AdaptersCodex.ShouldNot().HaveDependencyOnAny("Avalonia"));
         AssertPass(Supervisor.ShouldNot().HaveDependencyOnAny("Avalonia"));
         AssertPass(Client.ShouldNot().HaveDependencyOnAny("Avalonia"));
         AssertPass(Presentation.ShouldNot().HaveDependencyOnAny("Avalonia"));
@@ -69,6 +81,7 @@ public class LayerBoundaryTests
         AssertPass(Protocol.ShouldNot().HaveDependencyOnAny("Velopack"));
         AssertPass(Adapters.ShouldNot().HaveDependencyOnAny("Velopack"));
         AssertPass(AdaptersClaude.ShouldNot().HaveDependencyOnAny("Velopack"));
+        AssertPass(AdaptersCodex.ShouldNot().HaveDependencyOnAny("Velopack"));
         AssertPass(Supervisor.ShouldNot().HaveDependencyOnAny("Velopack"));
         AssertPass(Client.ShouldNot().HaveDependencyOnAny("Velopack"));
         AssertPass(Presentation.ShouldNot().HaveDependencyOnAny("Velopack"));
