@@ -5,32 +5,29 @@ using Rharness.Supervisor.Storage;
 namespace Rharness.Supervisor.Sessions;
 
 /// <summary>
-/// Насос событий одной сессии (задача 8): читает поток адаптера по порядку <c>seq</c>, применяет каждое событие
-/// к фазе и здоровью процесса и — после публикации сессии — записывает в хранилище (R0.5: наша база — источник
-/// правды о транскрипте) и отдаёт в канал уведомлением <c>session/event</c>, обрабатывает апрувы через брокер.
-/// До публикации (init ещё не пришёл) события копятся в канале адаптера: провал старта — они не уходят, оболочка
-/// не слышит о сессии, которую не узнала. Чтение потока и записи в канал — без токена жизни: поток кончается сам
-/// после <c>sessionEnd</c>, а последние события должны дойти до оболочки. Ничего не блокирует: запрос апрува ждёт
-/// решения в фоновой задаче брокера. Ошибка хранилища не рвёт насос — живая сессия важнее истории.
+/// Насос событий одной сессии (задача 8): читает поток адаптера, применяет каждое событие к фазе и здоровью
+/// процесса и — после публикации сессии — записывает в хранилище (R0.5: наша база — источник правды о транскрипте)
+/// и отдаёт в канал уведомлением <c>session/event</c>, обрабатывает апрувы через брокер.
+/// Нумерацию <c>seq</c> ведёт сам насос (R0.3b): реплики человека (<c>userMessage</c> из очереди <see cref="ManagedSession"/>)
+/// встают перед первым событием хода, который они вызвали, — в базе и в канале порядок общий, без пропусков.
+/// До публикации (init ещё не пришёл) события не уходят: провал старта — оболочка не слышит о сессии, которую не узнала.
+/// Чтение потока и записи в канал — без токена жизни: поток кончается сам после <c>sessionEnd</c>, а последние события
+/// должны дойти до оболочки. Ничего не блокирует: запрос апрува ждёт решения в фоновой задаче брокера.
+/// Ошибка хранилища не рвёт насос — живая сессия важнее истории.
 /// </summary>
 public static class SessionPump
 {
     public static async Task RunAsync(ManagedSession session, ApprovalBroker broker, OutboundCalls outbound, ISessionStore store)
     {
         var forward = true;
+        long seq = 0;
         try
         {
             await foreach (var raw in session.Run.Events)
             {
                 // resolved после таймаута получает reason timeout — и в состояние, и в канал
                 var evt = raw is ApprovalEvent approval ? broker.Annotate(approval) : raw;
-                session.Apply(evt);
-                if (!forward)
-                {
-                    continue;
-                }
-
-                if (!session.IsPublished)
+                if (forward && !session.IsPublished)
                 {
                     try
                     {
@@ -39,10 +36,22 @@ public static class SessionPump
                     catch (OperationCanceledException)
                     {
                         forward = false; // старт провалился: дальнейшие события только в состояние (stderrTail для ошибки)
-                        continue;
                     }
                 }
 
+                // реплика человека — до Apply: пока ход предыдущего не закрыт, EnterTurn новую не пустит, значит порядок верный
+                if (forward)
+                {
+                    seq = await EmitUserMessagesAsync(session, store, outbound, seq);
+                }
+
+                session.Apply(evt);
+                if (!forward)
+                {
+                    continue;
+                }
+
+                evt = ++seq == evt.Seq ? evt : evt with { Seq = seq };
                 Persist(store, session, evt);
                 await outbound.NotifySessionEventAsync(evt, CancellationToken.None);
                 if (evt is ApprovalEvent approvalEvent)
@@ -64,6 +73,19 @@ public static class SessionPump
         {
             await session.Adapter.DisposeAsync(); // процесс умер сам — освободить его дескрипторы; при close это уже сделано
         }
+    }
+
+    /// <summary>Очередь реплик → <c>userMessage</c> в базу и в канал; возвращает последний присвоенный <c>seq</c>.</summary>
+    private static async Task<long> EmitUserMessagesAsync(ManagedSession session, ISessionStore store, OutboundCalls outbound, long seq)
+    {
+        foreach (var message in session.DrainUserMessages())
+        {
+            var evt = new UserMessageEvent(session.SessionId, ++seq, message.At, message.Text);
+            Persist(store, session, evt);
+            await outbound.NotifySessionEventAsync(evt, CancellationToken.None);
+        }
+
+        return seq;
     }
 
     /// <summary>Событие в базу вместе с состоянием строки и временем; код выхода — с <c>processState exited</c>, причина — с <c>sessionEnd</c>.</summary>

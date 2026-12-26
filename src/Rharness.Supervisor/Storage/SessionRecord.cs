@@ -14,6 +14,8 @@ namespace Rharness.Supervisor.Storage;
 /// <param name="ParentId">Чья это продолжение: наш id сессии, которую продолжили через <c>resumeSessionId</c>.</param>
 /// <param name="ExitCode">Код выхода умершего процесса; null — жива или кода нет.</param>
 /// <param name="EndReason">Причина из <c>sessionEnd</c>: <c>closed</c> · <c>processExited</c> · <c>error</c>.</param>
+/// <param name="Source">Откуда строка (R0.3b): null = запущена у нас (<c>live</c>), <c>imported</c> — из родного хранилища харнеса
+/// через <c>foreign/import</c> (у таких <c>state = exited</c>, <c>endReason</c> пуст, продолжаются как обычные).</param>
 public sealed record SessionRecord(
     string Id,
     string Harness,
@@ -28,7 +30,8 @@ public sealed record SessionRecord(
     string? HarnessSessionId = null,
     string? ParentId = null,
     int? ExitCode = null,
-    SessionEndReason? EndReason = null);
+    SessionEndReason? EndReason = null,
+    SessionSource? Source = null);
 
 /// <summary>Строка <c>events</c>: конверт события как он ушёл в канал (<see cref="SessionEvent"/> JSON с <c>kind</c> первым).</summary>
 public sealed record StoredEvent(string SessionId, long Seq, DateTime At, string Kind, string Json);

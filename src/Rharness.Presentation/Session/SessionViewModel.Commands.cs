@@ -10,6 +10,9 @@ namespace Rharness.Presentation.Session;
 /// </summary>
 public sealed partial class SessionViewModel
 {
+    /// <summary>Локальные реплики, отправленные и ждущие эха <c>userMessage</c> из канала (R0.3b, дедуп — SessionViewModel.History).</summary>
+    private readonly Queue<UserMessageItem> _pendingUser = new();
+
     /// <summary>Отправить: черновику — <c>session/start</c> с промптом (спека из чипов); в режиме возобновления — то же
     /// с <c>resumeSessionId</c>; живой — <c>sendMessage</c>.</summary>
     public async Task SendAsync()
@@ -28,6 +31,7 @@ public sealed partial class SessionViewModel
         }
 
         var message = new UserMessageItem(text, DateTime.UtcNow);
+        _pendingUser.Enqueue(message);
         Cards.Changes.BeginTurn();
         Add(message);
         _turnEnded = NewTurnSignal();
@@ -55,6 +59,11 @@ public sealed partial class SessionViewModel
 
     private void FailSend(UserMessageItem message, string text, Exception error)
     {
+        if (_pendingUser.TryPeek(out var head) && ReferenceEquals(head, message))
+        {
+            _pendingUser.Dequeue(); // эха не будет — канал не принял
+        }
+
         Transcript.Remove(message);
         Composer.Text = text; // ввод не теряется
         Composer.Error = ErrorText.Describe(error);

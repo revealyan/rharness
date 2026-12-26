@@ -11,13 +11,13 @@ public sealed partial class SqliteSessionStore
     {
         command.CommandText = """
             INSERT INTO sessions (id, harness, account_id, project_path, title, model, permission_mode, state,
-                                  created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason)
+                                  created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, source)
             VALUES (@id, @harness, @account, @project, @title, @model, @permission, @state,
-                    @created, @last, @harnessId, @parent, @exit, @endReason)
+                    @created, @last, @harnessId, @parent, @exit, @endReason, @source)
             ON CONFLICT(id) DO UPDATE SET
                 title = @title, model = @model, permission_mode = @permission, state = @state,
                 last_event_at = @last, harness_session_id = @harnessId, parent_session_id = @parent,
-                exit_code = @exit, end_reason = @endReason
+                exit_code = @exit, end_reason = @endReason, source = @source
             """;
         command.Parameters.AddWithValue("@id", record.Id);
         command.Parameters.AddWithValue("@harness", record.Harness);
@@ -33,6 +33,7 @@ public sealed partial class SqliteSessionStore
         command.Parameters.AddWithValue("@parent", (object?)record.ParentId ?? DBNull.Value);
         command.Parameters.AddWithValue("@exit", (object?)record.ExitCode ?? DBNull.Value);
         command.Parameters.AddWithValue("@endReason", record.EndReason is { } reason ? (object?)DbFormat.Name(reason) : DBNull.Value);
+        command.Parameters.AddWithValue("@source", record.Source is { } source ? (object?)DbFormat.Name(source) : DBNull.Value);
         command.ExecuteNonQuery();
     });
 

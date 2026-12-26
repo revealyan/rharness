@@ -79,6 +79,10 @@ var harnesses = new HarnessesMethods(catalog, installer, locator, outbound);
 var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
     stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"));
 
+// foreign/* — чужие сессии Claude Code в родном ~/.claude/projects (только чтение), импорт в нашу базу (R0.3b)
+var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
+router.RegisterForeign(foreign);
+
 var host = new RpcHost(stdin, writer, router, outbound, stderr);
 var code = await host.RunAsync();
 await sessions.DisposeAsync();

@@ -56,8 +56,8 @@ public partial class SessionStoreTests
             adapter.Emit(new TextDeltaEvent(result.SessionId, 0, default, "к" + i));
         }
 
-        // насос пишет в базу асинхронно — ждём последнее событие (seq 1002)
-        await test.Setup.WaitUntilAsync(() => test.Store.Events(result.SessionId, 1001, 10).Count == 1, Ct);
+        // насос пишет в базу асинхронно — ждём последнее событие (seq 1003: userMessage промпта + processState + 1001 дельт)
+        await test.Setup.WaitUntilAsync(() => test.Store.Events(result.SessionId, 1002, 10).Count == 1, Ct);
 
         var seen = new List<long>();
         long? after = null;
@@ -71,7 +71,7 @@ public partial class SessionStoreTests
         }
         while (after is not null);
 
-        Assert.Equal(3, pages); // 1 (processState) + 1001 дельт = 1002 → 500 + 500 + 2
-        Assert.Equal(Enumerable.Range(1, 1002).Select(i => (long)i), seen);
+        Assert.Equal(3, pages); // 1 (userMessage) + 1 (processState) + 1001 дельт = 1003 → 500 + 500 + 3
+        Assert.Equal(Enumerable.Range(1, 1003).Select(i => (long)i), seen);
     }
 }
