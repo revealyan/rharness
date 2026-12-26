@@ -8,7 +8,7 @@ using Rharness.Protocol;
 
 namespace Rharness.Desktop.Views.Settings;
 
-/// <summary>Пункт навигации настроек → иконка набора v2 (Themes/Steklo.Icons.axaml): Аккаунты · Харнесы · Окружение · О программе.</summary>
+/// <summary>Пункт навигации настроек → иконка набора v2 (Themes/Steklo.Icons.axaml): Аккаунты · Харнесы · Окружение · MCP · Навыки · Супервизор · О программе.</summary>
 public sealed class TabIcon : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -18,6 +18,9 @@ public sealed class TabIcon : IValueConverter
             "Аккаунты" => "IconUser",
             "Харнесы" => "IconTerm",
             "Окружение" => "IconEnv",
+            "MCP" => "IconLink",
+            "Навыки" => "IconSpark",
+            "Супервизор" => "IconServer",
             "О программе" => "IconInfo",
             _ => null,
         };

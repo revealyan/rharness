@@ -18,6 +18,15 @@
     <DataTemplate DataType="{x:Type vm:EnvironmentTabViewModel}">
       <tabs:EnvironmentTabView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:McpTabViewModel}">
+      <tabs:McpTabView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SkillsTabViewModel}">
+      <tabs:SkillsTabView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SupervisorTabViewModel}">
+      <tabs:SupervisorTabView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:AboutTabViewModel}">
       <tabs:AboutTabView />
     </DataTemplate>
@@ -56,9 +65,42 @@
     <Style Selector="ListBoxItem:selected">
       <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
     </Style>
+    <!-- Селекты настроек (база по умолчанию, провайдер, транспорт, экспорт): как кнопки — 14 Medium, r8, прозрачный фон панели. -->
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+      <Setter Property="Padding" Value="12,4,8,4" />
+    </Style>
+    <Style Selector="ComboBox /template/ ContentPresenter#PART_PopupBorder">
+      <Setter Property="Background" Value="#F21a1b20" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
+    </Style>
+    <Style Selector="ComboBoxItem">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <!-- Поле поиска в списке (реестр, модели): 13, компактное -->
+    <Style Selector="TextBox.search">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
   </UserControl.Styles>
 
-  <!-- Настройки (кадры B/C/D): слева навигация по вкладкам Settings.Tabs (Аккаунты · Харнесы · Окружение · О программе), справа —
+  <!-- Настройки (кадры B/C/D, v2 «12 · Настройки»): слева навигация по вкладкам Settings.Tabs (Аккаунты · Харнесы · Окружение · MCP ·
+       Навыки · Супервизор · О программе), справа —
        контент выбранной; «← на главную». DataContext — AppViewModel. -->
   <Grid ColumnDefinitions="220,*">
     <Border Background="{DynamicResource StekloPanelBrush}">
