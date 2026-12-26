@@ -56,6 +56,18 @@ public sealed partial class ManagedSession
         }
     }
 
+    /// <summary>Сколько раз уже просили (0 — ещё ни разу: насос ждёт первого хода).</summary>
+    public int TitleAttempts
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _titleAttempts;
+            }
+        }
+    }
+
     /// <summary>Счётчик попыток — вызов, который реально идёт к провайдеру; повторных параллельных запросов не бывает.</summary>
     public bool TryBeginTitleAttempt()
     {

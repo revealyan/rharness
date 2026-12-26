@@ -22,6 +22,18 @@ public sealed partial class ManagedSession
     /// <summary>Первое <c>processState</c>-событие применено насосом (pid известен или процесс уже умер).</summary>
     public Task ProcessStateSeen => _processStateSeen.Task;
 
+    /// <summary>Модель из init — запасная для фоновых микрозапросов (R0.5c), если маленькую выбрать не из чего.</summary>
+    public string? Model
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _lifecycle.Model;
+            }
+        }
+    }
+
     private readonly TaskCompletionSource _processStateSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события.</summary>

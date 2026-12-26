@@ -31,14 +31,19 @@ public sealed class SessionTranscript
         switch (evt)
         {
             case UserMessageEvent user:
-                if (string.IsNullOrWhiteSpace(user.Text) || _lines.Count >= MaxTurns * 2)
+                if (string.IsNullOrWhiteSpace(user.Text))
                 {
                     break;
                 }
 
+                UserMessages++;
+                if (_lines.Count >= MaxTurns * 2 - 1)
+                {
+                    break; // лимит обменов: реплика без места под ответ не записывается
+                }
+
                 CloseAssistant();
                 _lines.Add("Человек: " + Cut(user.Text));
-                UserMessages++;
                 break;
             case TextDeltaEvent text:
                 if (_assistant.Length < LineLimit)
@@ -75,7 +80,7 @@ public sealed class SessionTranscript
         _assistantOpen = false;
         var text = _assistant.ToString().Trim();
         _assistant.Clear();
-        if (text.Length == 0)
+        if (text.Length == 0 || _lines.Count >= MaxTurns * 2)
         {
             return;
         }
@@ -86,7 +91,7 @@ public sealed class SessionTranscript
 
     private static string Cut(string text)
     {
-        var flat = string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+        var flat = string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         return flat.Length <= LineLimit ? flat : flat[..LineLimit] + "…";
     }
 }

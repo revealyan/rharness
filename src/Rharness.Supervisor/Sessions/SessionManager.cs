@@ -19,6 +19,7 @@ namespace Rharness.Supervisor.Sessions;
 /// <param name="store">Хранилище транскриптов (АДР-006); <see cref="NullSessionStore.None"/> — без истории.</param>
 /// <param name="options">Лимиты и таймауты; null — <see cref="SessionManagerOptions.Default"/>.</param>
 /// <param name="projects">Проекты сайдбара (R0.3) — та же база, что <paramref name="store"/>, отдельным интерфейсом; null — без проектов.</param>
+/// <param name="titler">Фоновые микрозапросы модели — имя сессии и саммари переноса (R0.5c); null — имя остаётся из промпта, перенос — с фрагментом переписки.</param>
 public sealed partial class SessionManager(
     HarnessCatalog catalog,
     Func<HarnessDefinition, HarnessLaunch?> locateLaunch,
@@ -30,7 +31,8 @@ public sealed partial class SessionManager(
     ISessionStore store,
     SessionManagerOptions? options = null,
     KeyAccounts? keyAccounts = null,
-    IProjectStore? projects = null) : IAsyncDisposable
+    IProjectStore? projects = null,
+    ISessionTitler? titler = null) : IAsyncDisposable
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, ManagedSession> _sessions = new(StringComparer.Ordinal);

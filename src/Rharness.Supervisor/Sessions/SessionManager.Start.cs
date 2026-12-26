@@ -120,7 +120,7 @@ public sealed partial class SessionManager
             session.Tasks.Inherit(store.LoadTasks(parentId));
         }
 
-        session.Pump = Task.Run(() => SessionPump.RunAsync(session, Broker, outbound, store));
+        session.Pump = Task.Run(() => SessionPump.RunAsync(session, Broker, outbound, store, titler is null ? null : TitleDueAsync));
         try
         {
             var init = await run.Init.WaitAsync(Options.InitTimeout, ct);

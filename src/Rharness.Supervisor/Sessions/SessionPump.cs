@@ -14,10 +14,13 @@ namespace Rharness.Supervisor.Sessions;
 /// Чтение потока и записи в канал — без токена жизни: поток кончается сам после <c>sessionEnd</c>, а последние события
 /// должны дойти до оболочки. Ничего не блокирует: запрос апрува ждёт решения в фоновой задаче брокера.
 /// Ошибка хранилища не рвёт насос — живая сессия важнее истории.
+/// R0.5c: каждое событие (и реплики человека) кормит выжимку переписки (<see cref="ManagedSession.Observe"/>); имя от модели
+/// просится после первого <c>turnEnd</c> и, если имя всё ещё из промпта, после третьей реплики — <paramref name="titleDue"/>,
+/// без ожидания (фон, ошибка молча).
 /// </summary>
 public static partial class SessionPump
 {
-    public static async Task RunAsync(ManagedSession session, ApprovalBroker broker, OutboundCalls outbound, ISessionStore store)
+    public static async Task RunAsync(ManagedSession session, ApprovalBroker broker, OutboundCalls outbound, ISessionStore store, Func<ManagedSession, Task>? titleDue = null)
     {
         var forward = true;
         long seq = 0;
@@ -42,7 +45,7 @@ public static partial class SessionPump
                 // реплика человека — до Apply: пока ход предыдущего не закрыт, EnterTurn новую не пустит, значит порядок сохранён
                 if (forward)
                 {
-                    seq = await EmitUserMessagesAsync(session, store, outbound, seq);
+                    seq = await EmitUserMessagesAsync(session, store, outbound, seq, titleDue);
                     if (evt is ProcessStateEvent { State: ProcessState.Exited } or SessionEndEvent)
                     {
                         await ReturnPendingAsync(session, outbound); // R0.4: харнес умер — реплики из очереди отправки назад человеку, до событий смерти
@@ -50,6 +53,7 @@ public static partial class SessionPump
                 }
 
                 session.Apply(evt);
+                session.Observe(evt);
                 // стикер «Задачи» (features 3.4): состояние считается всегда, в базу и в канал — после публикации
                 var tasksChanged = session.Tasks.Apply(evt);
                 if (!forward)
@@ -84,6 +88,11 @@ public static partial class SessionPump
                 {
                     await FlushPendingAsync(session, outbound); // R0.4: очередь промптов — следующая реплика уходит харнесу, ход по ней начался
                 }
+
+                if (titleDue is not null && evt is TurnEndEvent && session.TitleAttempts == 0 && session.NeedsAiTitle)
+                {
+                    _ = titleDue(session); // первый ход кончился — самое время назвать сессию (features 2.7)
+                }
             }
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -96,14 +105,20 @@ public static partial class SessionPump
         }
     }
 
-    /// <summary>Очередь реплик → <c>userMessage</c> в базу и в канал; возвращает последний присвоенный <c>seq</c>.</summary>
-    private static async Task<long> EmitUserMessagesAsync(ManagedSession session, ISessionStore store, OutboundCalls outbound, long seq)
+    /// <summary>Очередь реплик → <c>userMessage</c> в базу и в канал; возвращает последний присвоенный <c>seq</c>. Третья реплика без имени от модели — повторная просьба.</summary>
+    private static async Task<long> EmitUserMessagesAsync(ManagedSession session, ISessionStore store, OutboundCalls outbound, long seq, Func<ManagedSession, Task>? titleDue)
     {
         foreach (var message in session.DrainUserMessages())
         {
             var evt = new UserMessageEvent(session.SessionId, ++seq, message.At, message.Text, message.Attachments);
+            session.Observe(evt);
             Persist(store, session, evt);
             await outbound.NotifySessionEventAsync(evt, CancellationToken.None);
+        }
+
+        if (titleDue is not null && session.NeedsAiTitle && session.Transcript.UserMessages >= 3)
+        {
+            _ = titleDue(session); // первый ход промолчал, а имя — длинная строка промпта или «продолжай»: есть о чём спрашивать теперь
         }
 
         return seq;

@@ -18,21 +18,24 @@ public sealed partial class SessionManager
     public Task<SessionHistoryResult> HistoryAsync(SessionHistoryParams parms, CancellationToken ct) =>
         Guard(() => Task.FromResult(History(parms)));
 
-    /// <summary>Ручное имя: с этого момента автоматическое (микрозапрос R0.5c) его не перезаписывает — флаг в памяти и в базе (схема 15).</summary>
-    public Task<EmptyResult> RenameAsync(SessionRenameParams parms, CancellationToken ct) =>
-        Guard(() =>
+    /// <summary>
+    /// Ручное имя: с этого момента автоматическое (микрозапрос R0.5c) его не перезаписывает — флаг в памяти и в базе (схема 15).
+    /// Уведомление <c>session/renamed</c> с <c>source: manual</c> получают все клиенты, включая того, кто звал метод.
+    /// </summary>
+    public async Task<EmptyResult> RenameAsync(SessionRenameParams parms, CancellationToken ct)
+    {
+        var live = FindKnown(parms.SessionId);
+        var title = SessionTitles.Manual(SessionErrors.Require(parms.Title, "title"));
+        if (live is not null)
         {
-            var live = FindKnown(parms.SessionId);
-            var title = SessionTitles.Manual(SessionErrors.Require(parms.Title, "title"));
-            if (live is not null)
-            {
-                live.Title = title;
-                live.MarkTitleManual();
-            }
+            live.Title = title;
+            live.MarkTitleManual();
+        }
 
-            store.SetTitle(parms.SessionId, title, manual: true);
-            return Task.FromResult(new EmptyResult());
-        });
+        store.SetTitle(parms.SessionId, title, manual: true);
+        await outbound.NotifySessionRenamedAsync(new SessionRenamedNotification(parms.SessionId, title, SessionTitleSource.Manual), ct).ConfigureAwait(false);
+        return new EmptyResult();
+    }
 
     private SessionHistoryResult History(SessionHistoryParams parms)
     {
