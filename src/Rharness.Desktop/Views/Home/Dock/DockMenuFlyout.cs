@@ -74,11 +74,11 @@ public sealed class DockMenuFlyout : MenuFlyout
         return item;
     }
 
-    private static MenuItem Action(MenuItemViewModel entry)
+    private static MenuItem Action(MenuItemViewModel entry) => new()
     {
-        var item = new MenuItem { Header = HeaderOf(entry), Command = entry.Command };
-        return item;
-    }
+        Header = entry.Hint is null ? entry.Title : HeaderOf(entry), // без подписи — просто строка (тесты читают Header)
+        Command = entry.Command,
+    };
 
     /// <summary>Заголовок пункта: название и подпись тусклым («позже», аргумент команды).</summary>
     private static StackPanel HeaderOf(MenuItemViewModel entry) => new()

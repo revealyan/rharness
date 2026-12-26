@@ -80,9 +80,6 @@ public sealed partial class SessionViewModel
 
     public ObservableCollection<TranscriptItem> Transcript { get; } = [];
 
-    /// <summary>Панели dock (R0.6b): «Изменения», «Процесс», «Процессы и порты», «Контекст».</summary>
-    public SessionPanelsViewModel Panels { get; }
-
     public UsageViewModel Usage { get; }
 
     private void RaiseCommands()

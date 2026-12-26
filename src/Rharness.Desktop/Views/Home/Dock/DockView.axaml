@@ -19,6 +19,9 @@
     <DataTemplate DataType="{x:Type cards:ProcessesViewModel}">
       <home:ProcessesPanelView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:ContextPanelViewModel}">
+      <home:ContextPanelView />
+    </DataTemplate>
   </UserControl.DataTemplates>
 
   <!-- Правая колонка — dock (R0.6b, кадр H): панели по Shell.Dock.Panels (видимые и закреплённые; шапку тянут — перестановка,
@@ -51,7 +54,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Grid.Column="1" Classes="ghost">
+          <Button Grid.Column="1" Classes="ghost" ToolTip.Tip="Панели: показать, закрепить">
             <Button.Flyout>
               <dock:DockMenuFlyout Placement="Top" MenuSource="{Binding Shell.Dock.Menu}" />
             </Button.Flyout>

@@ -29,6 +29,7 @@ public sealed partial class SessionViewModel
             case UsageEvent usage: Usage.Apply(usage); break;
             case ErrorEvent error: Add(new ErrorItem(error.Code, error.Message, error.Recoverable, error.Detail, error.At)); break;
             case TurnEndEvent turnEnd: OnTurnEnd(turnEnd); break;
+            case CompactBoundaryEvent compact: Add(new CompactBoundaryItem(compact.Trigger, compact.PreTokens, compact.PostTokens, compact.DurationMs, compact.At)); break; // «Контекст сжат: 25k → 2k» (R0.6b)
             case ProcessStateEvent process: OnProcessState(process); break;
             case SessionEndEvent: OnSessionEnd(); break;
         }

@@ -66,6 +66,11 @@ public sealed class UsageViewModel : ViewModelBase
 
     public string OutputText => OutputTokens is { } output ? Formatting.Tokens(output) : "—";
 
+    /// <summary>Кэш панели «Контекст» (R0.6b): «чтение 12 000 · запись 3 400»; харнес не прислал — «—».</summary>
+    public string CacheText => CacheReadTokens is { } read || CacheWriteTokens is { } write
+        ? "чтение " + (CacheReadTokens is { } r ? Formatting.Tokens(r) : "—") + " · запись " + (CacheWriteTokens is { } w ? Formatting.Tokens(w) : "—")
+        : "—";
+
     /// <summary>Харнес прислал usage — можно показывать токены.</summary>
     public bool HasUsage => InputTokens is not null || OutputTokens is not null;
 
@@ -77,12 +82,12 @@ public sealed class UsageViewModel : ViewModelBase
         CacheWriteTokens = usage.CacheWriteTokens;
         ContextUsedTokens = usage.ContextUsedTokens;
         ContextWindowTokens = usage.ContextWindowTokens;
-        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(HasUsage));
+        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(CacheText), nameof(HasUsage));
     }
 
     public void Reset()
     {
         InputTokens = OutputTokens = CacheReadTokens = CacheWriteTokens = ContextUsedTokens = ContextWindowTokens = null;
-        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(HasUsage));
+        RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(CacheText), nameof(HasUsage));
     }
 }

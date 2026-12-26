@@ -22,21 +22,18 @@ public interface IPanelSubtitle
 }
 
 /// <summary>
-/// Панели dock активной сессии (R0.6b; вместо «карточек»): содержимое по ключу дескриптора (<see cref="Resolve"/>).
-/// Задачи стикера, команды агента и usage — на самой <see cref="SessionViewModel"/>; здесь только то, что рисуется в колонке.
+/// Панели dock активной сессии (R0.6b; вместо «карточек»): содержимое по ключу дескриптора (<see cref="Resolve"/>):
+/// «Изменения», «Процесс», «Процессы и порты», «Контекст». Задачи стикера, команды агента и usage — на самой
+/// <see cref="SessionViewModel"/>; здесь только то, что рисуется в колонке. Новая панель — <see cref="PanelCatalog"/> + здесь + DataTemplate.
 /// </summary>
 public sealed class SessionPanelsViewModel : ViewModelBase
 {
-    private readonly SupervisorClient _client;
-    private readonly IUiDispatcher _dispatcher;
-
-    public SessionPanelsViewModel(SupervisorClient client, IUiDispatcher dispatcher, Func<string?> sessionId)
+    public SessionPanelsViewModel(SupervisorClient client, IUiDispatcher dispatcher, Func<string?> sessionId, UsageViewModel usage, AgentCommandsViewModel commands)
     {
-        _client = client;
-        _dispatcher = dispatcher;
         Changes = new ChangesCardViewModel();
         Process = new ProcessCardViewModel();
         Processes = new ProcessesViewModel(client, dispatcher, sessionId);
+        Context = new ContextPanelViewModel(usage, commands);
     }
 
     public ChangesCardViewModel Changes { get; }
@@ -46,12 +43,16 @@ public sealed class SessionPanelsViewModel : ViewModelBase
     /// <summary>Дерево процессов и порты — живёт, пока панель показана (подписка process/watch).</summary>
     public ProcessesViewModel Processes { get; }
 
+    /// <summary>Токены и «Сжать» (/compact).</summary>
+    public ContextPanelViewModel Context { get; }
+
     /// <summary>Содержимое панели по ключу из <see cref="PanelCatalog"/>; незнакомый ключ — null (пустая панель).</summary>
     public object? Resolve(string key) => key switch
     {
         "changes" => Changes,
         "process" => Process,
         "processes" => Processes,
+        "context" => Context,
         _ => null,
     };
 

@@ -25,6 +25,7 @@ public sealed partial class SessionViewModel
                 OnPropertyChanged(nameof(IsDraft));
                 RaiseCommands();
                 _ = Tasks.RefreshAsync(); // стикер задач: старт, продолжение, открытие — список у супервизора (R0.6b)
+                _ = AgentCommands.RefreshAsync(); // меню команд — по capabilities харнеса
                 Panels.OnSessionIdChanged(); // подписка процессов — на новый id
             }
         }
