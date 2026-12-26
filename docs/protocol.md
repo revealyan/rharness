@@ -7,7 +7,7 @@
 - Транспорт — stdin/stdout супервизора (режим `child`, АДР-002). **stderr — только лог**, никогда не протокол.
 - Кадрирование: **одна JSON-строка (UTF-8 без BOM, конец `\n`) — одно сообщение**. Переводы строк внутри строк JSON экранируются (`\n`); сырых `\n` внутри сообщения нет. Пустые строки игнорируются.
 - JSON-RPC 2.0: каждый объект несёт `"jsonrpc":"2.0"`. Четыре вида объекта: запрос (`id` + `method` + `params`), уведомление (`method` + `params`, без `id`), результат (`id` + `result`), ошибка (`id` + `error`).
-- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`). Диспетчер входящих запросов есть у обеих сторон.
+- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`, `files/*`, `git/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`). Диспетчер входящих запросов есть у обеих сторон.
 - `id` — целое число, уникальное среди незакрытых запросов отправителя; счётчики сторон независимы, ответ сопоставляется только со своими исходящими запросами. `? решение дочери: числа, не строки — проще логировать и сравнивать`
 - **Batch запрещён**: массив вместо объекта → `-32600`. **Порядок ответов не гарантировен** — долгий `harnesses/install` не блокирует `session/sendMessage`. Единственная гарантия порядка — уведомления `session/event` одной сессии идут по возрастанию `seq` без пропусков (пропуск = потеря транспортом, оболочка переподключается).
 - Время — строки ISO-8601 UTC (`2026-12-21T14:00:00.123Z`); длительности — целые мс; размеры — целые байты.
@@ -239,6 +239,13 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | -32014 | `NOT_SUPPORTED` | `{feature}` | харнес/сборка этого не умеет (`branch`, `worktree`, `interrupt` без cap) |
 | -32015 | `SUPERVISOR_BUSY` | `{operation}` | одна установка / один логин одновременно |
 | -32016 | `PROCESS_DIED` | `{sessionId, exitCode?, stderrTail?}` | метод вызван на сессии в состоянии `exited` |
+| -32020 | `GIT_NOT_FOUND` | `{reason: "gitNotFound"}` | git нет в PATH — виджет git объясняет, как поставить (R0.7) |
+| -32021 | `NOT_A_REPOSITORY` | `{reason: "notARepository", projectPath}` | папка проекта не внутри git-репозитория (R0.7) |
+| -32022 | `FILE_NOT_FOUND` | `{path}` | `files/read`, `files/image`: файла с таким путём в проекте нет (R0.7) |
+| -32023 | `FILE_TOO_LARGE` | `{path, size, maxBytes}` | картинка больше 10 МБ (текст больше лимита — не ошибка, а `truncated`) (R0.7) |
+| -32024 | `GIT_FAILED` | `{args, exitCode?, stderr, timedOut?}` | git вышел с ошибкой (неизвестный хеш, битый индекс) или не успел за 10 с (R0.7) |
+
+Для `-32602` у файлов и git `reason` бывает `missing` (нет обязательного поля), `invalid` (путь не разбирается, `hash`/`cursor` не hex), `outsideProject` (путь наружу корня), `isDirectory` (метод ждал файл).
 
 Диапазон `-32000…-32099` — определённые реализацией коды JSON-RPC; новые добавляются в конец, номера занятые не переиспользуются.
 
@@ -258,6 +265,8 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | session | `SessionStartParams(Harness, ProjectPath, AccountId?, Model?, PermissionMode?, Prompt?, Branch?, Worktree?)`, `SessionStartResult(SessionId, Model, Cwd, PermissionMode, Capabilities)`, `SessionSendMessageParams(SessionId, Text)`, `SessionInterruptParams(SessionId)`, `SessionCloseParams(SessionId)`, `SessionListResult(Sessions)`, `SessionInfo(SessionId, Harness, AccountId, ProjectPath, Model?, State, Pid?, LastEventAt?, WaitingForApproval, CreatedAt)`, `EmptyResult`; `enum PermissionMode { Default, AcceptEdits, Plan, BypassPermissions }`, `enum SessionState { Idle, Running, Waiting, Exited }` |
 | approval | `ApprovalRequestParams(ApprovalId, SessionId, Tool, Input: JsonElement?, Description, TimeoutMs)`, `ApprovalRespondParams(ApprovalId, Decision)`; `enum ApprovalDecision { Allow, Deny, AllowForSession, AllowAlways }`, `enum ApprovalStatus { Pending, Resolved }` |
 | события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }` |
+| files (R0.7) | `FilesTreeParams(ProjectPath, Depth?)`, `FilesTreeResult(Root, Entries: FileEntry[], Truncated)`, `FileEntry(Path, Kind, Size?, ModifiedAt?, Ignored)`, `FilesReadParams(ProjectPath, Path, MaxBytes?)`, `FilesReadResult(Path, Size, Binary, Content?, Encoding?, Truncated, Language?, Mime?)`, `FilesImageParams(ProjectPath, Path, MaxWidth?)`, `FilesImageResult(Mime, Base64, Width?, Height?)`, `FilesWatchParams(ProjectPath)`, `FilesUnwatchParams(ProjectPath)`, `FilesChangedNotification(ProjectPath, Paths)`; `enum FileKind { Dir, File }`, `enum FileEncoding { Utf8, Utf8Bom, Utf16, Latin1 }`; `static UnifiedDiff.Parse(patch) → GitDiffResult` |
+| git (R0.7) | `GitStatusParams(ProjectPath)`, `GitStatusResult(Branch, Upstream?, Ahead, Behind, Changes: FileChange[])`, `FileChange(Path, Status, Staged, OldPath?)`, `GitDiffParams(ProjectPath, Path?, Staged, ContextLines?)`, `GitDiffResult(Files: FileDiff[], Additions, Deletions, Truncated)`, `FileDiff(OldPath?, NewPath?, Binary, Hunks: DiffHunk[])`, `DiffHunk(OldStart, OldCount, NewStart, NewCount, Lines: DiffLine[])`, `DiffLine(Kind, Text, OldNumber?, NewNumber?)`, `GitLogParams(ProjectPath, Limit?, Path?, Cursor?)`, `GitLogResult(Commits: CommitInfo[], NextCursor?)`, `CommitInfo(Hash, ShortHash, Parents, Author, AuthoredAt, Subject, Body?, Stats)`, `CommitStats(Additions, Deletions, Files)`, `GitShowParams(ProjectPath, Hash, Path?)`, `GitShowResult(Commit, Diff)`, `GitBranchesParams(ProjectPath)`, `GitBranchesResult(Current, Detached, Branches: BranchInfo[])`, `BranchInfo(Name, Upstream?, Ahead?, Behind?, Current, Tip, LastCommitAt?, Subject?)`; `enum FileStatus { Modified, Added, Deleted, Renamed, Copied, Untracked, Ignored, Unmerged }`, `enum DiffLineKind { Add, Del, Ctx, NoNewline }` |
 
 События сериализуются как union: `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` на `SessionEvent`, `[JsonDerivedType(typeof(TextDeltaEvent), "textDelta")]` на каждом наследнике. `SessionEvent` в `RpcMessage.Params` читается как `SessionEvent` (базовый тип) — source-gen сам подставит наследника по `kind`.
 
@@ -293,3 +302,55 @@ Echo сообщений пользователя (сейчас ход челов
 - Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
 - `session/list` = живые из памяти + строки хранилища, которых нет в памяти. Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.
 Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
+
+## 11. Файлы и git (R0.7)
+
+Виджеты «Файлы» и «Git» (features 3.5, 3.6) — минимум «как в VS Code» (`references-2/vscode.md`, таблица: дерево, просмотр текста и картинок, Changes / Staged, diff по клику, Timeline, ветки). Всё **только чтение**: stage, commit, checkout — не в этом релизе. Общее: `projectPath` — абсолютный путь к папке проекта (как в `session/start`), нет папки → `-32009`; `path` — относительный, с `/`, и должен оставаться внутри корня («..», абсолютный, симлинк/джанкшн наружу) → `-32602 {field:"path", reason:"outsideProject"}`. В репозитории `projectPath` может быть подкаталогом — тогда пути в статусе и диффе относительны ему, git работает от корня репозитория.
+
+### files/* — дерево, чтение, картинки, слежение
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `files/tree` | `{projectPath, depth?}` — `depth` = 1 только прямые записи, null — всё дерево | `{root, entries: FileEntry[], truncated}` | `-32009` |
+| `files/read` | `{projectPath, path, maxBytes?}` — по умолчанию 1 МБ, потолок 8 МБ | `FilesReadResult` | `-32022` нет файла, `-32602 isDirectory` |
+| `files/image` | `{projectPath, path, maxWidth?}` — `maxWidth` принят, не действует (ресайз не делается) | `{mime, base64, width?, height?}` | `-32023` больше 10 МБ, `-32022` |
+| `files/watch` | `{projectPath}` | `{}`; повторно — ничего | `-32009` |
+| `files/unwatch` | `{projectPath}` | `{}`; не следили — тоже | |
+
+`FileEntry`: `{path, kind: "dir" | "file", size?, modifiedAt?, ignored}` — путь с `/`, список отсортирован; `size` и `modifiedAt` только у файла. В git-репозитории список — как в `git status` (`git ls-files --cached --others --exclude-standard`): отслеживаемые и новые, проигнорированное — свёрнутыми каталогами (`node_modules/` одной записью с `ignored: true`), пустых каталогов нет; вне репозитория или без git — обход с пропуском `.git`, `bin`, `obj`, `node_modules`. Лимит 20 000 записей → `truncated: true`.
+
+`FilesReadResult`: `{path, size, binary, content?, encoding?, truncated?, language?, mime?}`. Текст (`binary: false`): `content` — строка UTF-8, `encoding` — как файл лежит на диске (`utf8` · `utf8bom` · `utf16` · `latin1` — байты не сошлись как UTF-8, отданы один к одному), `language` — по расширению (`markdown`, `csharp`, …; null — неизвестно). Больше `maxBytes` → `truncated: true` (не ошибка), `size` — полный размер файла. Бинарный (NUL в первых 8 КБ; BOM UTF-16 — текст): `binary: true`, без `content`, с `mime` и `size`.
+
+`files/image`: PNG, JPEG, GIF, BMP, WebP, ICO — размеры из заголовков, без декодирования; остальное — `width`/`height` null, `mime` по расширению. Лимит 10 МБ → `-32023 {path, size, maxBytes}` — по каналу такие не ходят.
+
+`files/changed` — уведомление супервизора после `files/watch`: `{projectPath, paths}` — что поменялось с прошлого уведомления (окно слияния 300 мс), пути с `/`. Пустой `paths` — изменений больше 500, дешевле перечитать дерево. Изменения внутри `bin`/`obj`/`node_modules` и служебные файлы `.git` отсеяны, кроме `.git/index`, `.git/HEAD`, `.git/refs` — по ним виджет git понимает, что статус устарел. Слежение — по одному на проект до `files/unwatch` или конца канала; в простое CPU 0.
+
+### git/* — статус, дифф до коммита, история, ветки
+
+git ищется в PATH на каждый вызов и запускается через Job Object: таймаут 10 с, вывод усекается на 4 МБ (`truncated: true` в результате), окружение `LC_ALL=C` (сообщения по-английски — по ним распознаём «не репозиторий») и `GIT_OPTIONAL_LOCKS=0` (ничего не блокируем, fetch не делаем). Папка не в репозитории → `-32021 {reason:"notARepository", projectPath}`; git не найден → `-32020 {reason:"gitNotFound"}` (виджет объясняет, как поставить); git вышел с ошибкой (неизвестный хеш, битый индекс) или не успел → `-32024 {args, exitCode?, stderr, timedOut?}` (`stderr` — хвост до 2000 символов).
+
+| метод | params | result |
+|---|---|---|
+| `git/status` | `{projectPath}` | `{branch, upstream?, ahead, behind, changes: FileChange[]}` |
+| `git/diff` | `{projectPath, path?, staged?, contextLines?}` — `staged` = индекс против HEAD, иначе рабочая копия против индекса; `contextLines` по умолчанию 3, 0 — только изменённые строки | `GitDiffResult` |
+| `git/log` | `{projectPath, limit?, path?, cursor?}` — `limit` по умолчанию 50, не больше 1000; `cursor` — `nextCursor` прошлой страницы | `{commits: CommitInfo[], nextCursor?}` |
+| `git/show` | `{projectPath, hash, path?}` — `hash` только hex (короткий или полный); имена вроде `HEAD` не принимаются | `{commit: CommitInfo, diff: GitDiffResult}` |
+| `git/branches` | `{projectPath}` | `{current, detached, branches: BranchInfo[]}` |
+
+`FileChange`: `{path, status, staged, oldPath?}` — из `git status --porcelain=v1 -z -b`. `status`: `modified` (M, T) · `added` · `deleted` · `renamed` (со `oldPath`) · `copied` · `untracked` (?) · `ignored` (!) · `unmerged` (конфликт). Файл с правками в индексе и на диске приходит дважды — `staged: true` и `false`, как списки Changes / Staged Changes в VS Code. `branch` = `HEAD` при отделённом HEAD; `ahead`/`behind` — по состоянию на последний fetch.
+
+`GitDiffResult`: `{files: FileDiff[], additions, deletions, truncated?}`. `FileDiff`: `{oldPath?, newPath?, binary, hunks: DiffHunk[]}` — `oldPath` null — файл новый, `newPath` null — удалён; `DiffHunk`: `{oldStart, oldCount, newStart, newCount, lines: DiffLine[]}`; `DiffLine`: `{kind: "add" | "del" | "ctx" | "noNewline", text, oldNumber?, newNumber?}` — текст без маркера, номер строки в старой/новой версии (нет номера — строке его не положено). **Тот же DTO, что дифф события `fileEdit`**: там `diff` — строка unified diff (адаптер собирает её из «старый текст → новый текст»), `UnifiedDiff.Parse` в `Protocol` разбирает её в те же `FileDiff[]` — виджет диффа строит модель одним кодом для транскрипта и для виджета Git. Некоммитнутый файл `git diff` не показывает — при запросе по одному такому файлу отдаём «всё добавлено» (до 1 МБ текста); бинарный — одну запись `binary: true` без хунков.
+
+`CommitInfo`: `{hash, shortHash, parents: string[], author, authoredAt, subject, body?, stats: {additions, deletions, files}}` — статистика по первому родителю (для слияния — относительно первой ветки; корневой коммит — всё добавлено). Страница `git/log` — новые сверху; `nextCursor` — хеш последнего коммита страницы, если она заполнена и коммит не корневой; следующая страница — все родители курсора и их предки (`cursor^@`), т.е. строго старше курсора. `path` — история только этого файла/каталога (в `git/show` — только его часть диффа). Свежий репозиторий без коммитов → пустой список, не ошибка.
+
+`BranchInfo`: `{name, upstream?, ahead?, behind?, current, tip, lastCommitAt?, subject?}` — из `git for-each-ref refs/heads`, локальные, по имени. `ahead`/`behind` — числа при живом upstream (в синхроне 0/0); null — upstream нет или он `[gone]` (настроен, но ссылки в репозитории уже нет). При отделённом HEAD `current` = `HEAD`, `detached: true`, ни одна ветка не `current`.
+
+```json
+→ {"jsonrpc":"2.0","id":7,"method":"git/status","params":{"projectPath":"C:\\work\\app"}}
+← {"jsonrpc":"2.0","id":7,"result":{"branch":"main","upstream":"origin/main","ahead":1,"behind":0,"changes":[{"path":"src/App.cs","status":"modified","staged":false},{"path":"README.md","status":"renamed","staged":true,"oldPath":"README.txt"}]}}
+→ {"jsonrpc":"2.0","id":8,"method":"git/diff","params":{"projectPath":"C:\\work\\app","path":"src/App.cs"}}
+← {"jsonrpc":"2.0","id":8,"result":{"files":[{"oldPath":"src/App.cs","newPath":"src/App.cs","binary":false,"hunks":[{"oldStart":2,"oldCount":2,"newStart":2,"newCount":2,"lines":[{"kind":"ctx","text":"using A;","oldNumber":2,"newNumber":2},{"kind":"del","text":"old();","oldNumber":3},{"kind":"add","text":"new();","newNumber":3}]}]}],"additions":1,"deletions":1}}
+← {"jsonrpc":"2.0","method":"files/changed","params":{"projectPath":"C:\\work\\app","paths":["src/App.cs",".git/index"]}}
+```
+
+? решение дочки: (1) для картинок больше 10 МБ своя ошибка `-32023 FILE_TOO_LARGE` вместо `-32602 {reason:"tooLarge"}` — по коду виджет выбирает текст, не разбирая `data`; (2) `git/diff` и `fileEdit` — один DTO через `UnifiedDiff.Parse`, строка `diff` в событии не менялась (её уже показывает транскрипт); (3) `git/log` листает `cursor^@` — строго старше курсора, после корневого коммита страниц нет; (4) `hash`/`cursor` — только hex: в аргументы git нельзя пропустить своё `--option`.
