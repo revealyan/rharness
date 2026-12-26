@@ -53,6 +53,7 @@
 | `ProcessRunner` | spawn, **Job Object** (убить харнес = убить его детей — bash-команды и т.п.), прокачка stdin/stdout протокола, stderr → хвост лога |
 | `Lifecycle` | handshake-таймаут, жив/умер, код выхода, причина; kill-tree при закрытии; политика перезапуска |
 | `ProcessHealth` | возраст последнего события, «молчит N мин», хвост stderr для диагностики |
+| `Processes/` (R0.6) | `SystemProcessTable` (ToolHelp: pid, родитель, имя exe) и `SystemPortTable` (IpHelper: слушающие TCP/UDP по владельцу) за интерфейсами `IProcessTable`/`IPortTable`; `ProcessTree` строит дерево потомков харнеса со сверкой startTime; `CpuWindow` считает прирост CPU за 10 с; `ProcessSampler` собирает `ProcessInfo[]` + `PortInfo[]`; подписка `process/watch` — цикл в `SessionManager.Watch`, без подписок таймеров нет |
 
 ### 4. Sessions — над процессами
 
@@ -77,6 +78,7 @@ JSON-RPC по stdio; метод `accounts/*`, `harnesses/*`, `env/*`, `session/*
 | `RunSpecBuilder` | «Новая сессия»: проект + харнес + аккаунт + модель → всё это и есть спека |
 | `ProcessRunner` / `Lifecycle` | в Сессии: «процесс работает», при падении — «умер, код N» + хвост stderr + «перезапустить»; при закрытии окна — «2 процесса живы → умереть / standalone» |
 | `ProcessHealth` | «молчит 10 мин» в списке сессий |
+| `Processes/` | панель «Процессы и порты»: дерево харнеса (pid · имя · память · CPU за 10 с), слушающие порты, обновляется по `process/watch` (R0.6) |
 | `SessionManager` | сайдбар: список сессий со статусами |
 | `ApprovalBroker` | баннер апрува + тост |
 
