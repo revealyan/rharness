@@ -69,10 +69,10 @@ public class SessionLifecycleTests
         var setup = new SessionsTestSetup(options: SessionsTestSetup.TestOptions with { SilentAfter = TimeSpan.FromMilliseconds(40) });
         var (adapter, result) = await setup.StartAsync(prompt: "ход", ct: Ct);
 
-        await Task.Delay(80, Ct);
-        var silent = setup.Manager.List()[0];
-        Assert.True(silent.IsSilent);
-        Assert.True(silent.SilentFor >= TimeSpan.FromMilliseconds(40));
+        // не по таймеру, а до состояния: processState(running) приходит асинхронно и сдвигает «последнее событие» — фиксированные
+        // 80 мс мигали под нагрузкой (последнее событие на 50-й мс → молчун ещё не наступил)
+        await setup.WaitUntilAsync(() => setup.Manager.List()[0].IsSilent, Ct);
+        Assert.True(setup.Manager.List()[0].SilentFor >= TimeSpan.FromMilliseconds(40));
 
         adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 1, StopReason.EndTurn));
         await setup.WaitForEventsAsync(3, Ct); // userMessage + processState + turnEnd
