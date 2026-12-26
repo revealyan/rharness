@@ -37,6 +37,8 @@ public sealed partial class SupervisorClient : IAsyncDisposable
         Git = new GitApi(_connection);
         Lifecycle = new SupervisorApi(_connection);
         Storage = new StorageApi(_connection);
+        Tasks = new TasksApi(_connection);
+        Processes = new ProcessesApi(_connection);
     }
 
     /// <summary>Имя и версия оболочки — ушли в <c>initialize</c>.</summary>
@@ -74,6 +76,11 @@ public sealed partial class SupervisorClient : IAsyncDisposable
 
     /// <summary><c>git/*</c> — статус, дифф, история, ветки (R0.7).</summary>
     public GitApi Git { get; }
+    /// <summary><c>session/tasks</c> — задачи стикера (R0.6).</summary>
+    public TasksApi Tasks { get; }
+
+    /// <summary><c>process/*</c>, <c>ports/list</c> — процессы и порты сессий (R0.6).</summary>
+    public ProcessesApi Processes { get; }
 
     /// <summary><c>supervisor/*</c> — статус, выход, хвост лога (R0.8c; capability <c>supervisor.lifecycle</c>); перезапуск в child-режиме делает сама оболочка. Сам ответ <c>initialize</c> — <see cref="Supervisor"/>.</summary>
     public SupervisorApi Lifecycle { get; }

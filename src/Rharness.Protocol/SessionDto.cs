@@ -30,7 +30,14 @@ public sealed record SessionStartParams(
     string? ResumeSessionId = null);
 
 /// <summary><c>result</c> запроса <c>session/start</c> — отвечается после init-сообщения харнеса, поэтому модель и права известны.</summary>
-public sealed record SessionStartResult(string SessionId, string Model, string Cwd, PermissionMode PermissionMode, string[] Capabilities);
+/// <param name="Commands">Id команд меню сессии (R0.6, тот же список, что <c>session/commands</c>); null — старый супервизор.</param>
+public sealed record SessionStartResult(
+    string SessionId,
+    string Model,
+    string Cwd,
+    PermissionMode PermissionMode,
+    string[] Capabilities,
+    string[]? Commands = null);
 
 /// <summary><c>params</c> запроса <c>session/sendMessage</c>.</summary>
 public sealed record SessionSendMessageParams(string SessionId, string Text);

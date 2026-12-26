@@ -76,6 +76,18 @@ public sealed partial class ManagedSession : IAsyncDisposable
     /// <summary>Id сессии самого харнеса (из init) — ключ продолжения; до init пуст.</summary>
     public string? HarnessSessionId { get; private set; }
 
+    /// <summary>Pid процесса харнеса из <c>processState running</c> — корень дерева процессов и портов (R0.6); null — до события или после смерти.</summary>
+    public int? Pid
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _health.Pid;
+            }
+        }
+    }
+
     /// <summary>Имя: пишут старт (промпт), первое сообщение сессии без промпта и <c>session/rename</c>; читает снимок.</summary>
     public string? Title
     {

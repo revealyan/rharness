@@ -17,6 +17,14 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment)
     public const string PathVariable = "PATH";
 
     /// <summary>
+    /// ? решение дочки (R0.6): <c>CLAUDE_CODE_ENABLE_TODO_TOOLS=1</c> — иначе Claude Code 2.1.229 даёт Task*-инструменты
+    /// только старым моделям (claude-*-4-x и раньше), и стикер «Задачи» (features 3.4) остаётся пустым. Проверено живьём:
+    /// с переменной в <c>init.tools</c> есть <c>TaskCreate/TaskUpdate/TaskList/TaskGet</c>; <c>TodoWrite</c> в 2.1.229 нет
+    /// (возвращается только <c>CLAUDE_CODE_ENABLE_TASKS=0</c>). Откат — убрать константу.
+    /// </summary>
+    public const string EnableTodoToolsVariable = "CLAUDE_CODE_ENABLE_TODO_TOOLS";
+
+    /// <summary>
     /// ? решение дочки: <c>--setting-sources project</c> — грузим только настройки проекта, без пользовательских.
     /// На машине владельца хук из пользовательских настроек Perimeter перехватывает запросы прав раньше
     /// <c>--permission-prompt-tool stdio</c>, и апрувы до оболочки не доходят. Цена: пользовательские хуки,
@@ -33,7 +41,11 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment)
         IReadOnlyDictionary<string, string?> accountEnvironment,
         string? resumeId = null)
     {
-        var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase) { [DisableAutoUpdaterVariable] = "1" };
+        var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            [DisableAutoUpdaterVariable] = "1",
+            [EnableTodoToolsVariable] = "1",
+        };
         if (launch.PathDirectory is { } nodeDirectory)
         {
             var inherited = environment.GetEnvironmentVariable(PathVariable);

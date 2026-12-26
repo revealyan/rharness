@@ -113,6 +113,14 @@ public sealed class OutboundCalls(RpcWriter writer)
     public Task NotifySessionEventAsync(SessionEvent e, CancellationToken ct) =>
         NotifyAsync(Methods.SessionEvent, e, ProtocolJson.Wire.SessionEvent, ct);
 
+    /// <summary>R0.6: задачи стикера изменились — оболочка идёт за ними в <c>session/tasks</c>.</summary>
+    public Task NotifyTasksChangedAsync(SessionTasksChangedNotification n, CancellationToken ct) =>
+        NotifyAsync(Methods.SessionTasksChanged, n, ProtocolJson.Wire.SessionTasksChangedNotification, ct);
+
+    /// <summary>R0.6: очередной снимок процессов и портов по подписке <c>process/watch</c>.</summary>
+    public Task NotifyProcessSnapshotAsync(ProcessSnapshotNotification n, CancellationToken ct) =>
+        NotifyAsync(Methods.ProcessSnapshot, n, ProtocolJson.Wire.ProcessSnapshotNotification, ct);
+
     public Task NotifyInstallProgressAsync(InstallProgressNotification n, CancellationToken ct) =>
         NotifyAsync(Methods.HarnessesInstallProgress, n, ProtocolJson.Wire.InstallProgressNotification, ct);
 

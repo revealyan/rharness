@@ -89,9 +89,15 @@ public sealed partial class SessionManager
             throw SessionErrors.HarnessStartFailed(null, null, e.Message);
         }
 
-        // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт
+        // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт;
+        // задачи стикера продолженной — тоже от родителя (R0.6): у харнеса при --resume те же id задач
         var title = resume?.Title ?? SessionTitles.FromPrompt(parms.Prompt);
         var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title);
+        if (parms.ResumeSessionId is { } parentId)
+        {
+            session.Tasks.Inherit(store.LoadTasks(parentId));
+        }
+
         session.Pump = Task.Run(() => SessionPump.RunAsync(session, Broker, outbound, store));
         try
         {
@@ -104,8 +110,9 @@ public sealed partial class SessionManager
 
             // строка хранилища — после init: известны модель, права и id сессии харнеса (ключ будущего resume)
             store.Save(session.Record());
+            session.PersistTasks(store); // унаследованные при resume задачи — строке сессии уже куда ссылаться
             session.Published.TrySetResult();
-            return new SessionStartResult(sessionId, init.Model, init.Cwd, init.PermissionMode, adapter.Capabilities.Names());
+            return new SessionStartResult(sessionId, init.Model, init.Cwd, init.PermissionMode, adapter.Capabilities.Names(), SessionCommands.Ids(adapter.Capabilities));
         }
         catch (TimeoutException)
         {

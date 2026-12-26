@@ -21,6 +21,11 @@ public sealed partial class RpcConnection
 
     /// <summary>Уведомление <c>files/changed</c> (раздел 11): что поменялось в следимом проекте с прошлого уведомления.</summary>
     public event Action<FilesChangedNotification>? FilesChanged;
+    /// <summary>R0.6: задачи стикера сессии изменились — список забирается <c>session/tasks</c>.</summary>
+    public event Action<SessionTasksChangedNotification>? TasksChanged;
+
+    /// <summary>R0.6: очередной снимок процессов и портов по подписке <c>process/watch</c>.</summary>
+    public event Action<ProcessSnapshotNotification>? ProcessSnapshot;
 
     /// <summary>Уведомление <c>accounts/usageChanged</c> (R0.8c): фоновый опрос обновил лимиты аккаунта.</summary>
     public event Action<AccountsUsageChangedNotification>? UsageChanged;
@@ -73,6 +78,12 @@ public sealed partial class RpcConnection
                     break;
                 case Methods.AccountsUsageChanged:
                     Raise(UsageChanged, Read<AccountsUsageChangedNotification>(notification));
+                    break;
+                case Methods.SessionTasksChanged:
+                    Raise(TasksChanged, Read<SessionTasksChangedNotification>(notification));
+                    break;
+                case Methods.ProcessSnapshot:
+                    Raise(ProcessSnapshot, Read<ProcessSnapshotNotification>(notification));
                     break;
                 default:
                     Raise(UnknownNotification, notification);

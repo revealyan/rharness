@@ -52,4 +52,15 @@ public sealed partial class SessionsApi(RpcConnection connection)
     /// <summary>Ручное имя сессии (<c>session/rename</c>): сохраняется у супервизора, переживает перезапуск.</summary>
     public Task RenameAsync(string sessionId, string title, CancellationToken ct = default) =>
         connection.CallAsync<EmptyResult>(Methods.SessionRename, new SessionRenameParams(sessionId, title).ToJson(), ct);
+
+    /// <summary>Меню команд сессии (R0.6): по capabilities харнеса — тот же список, что <c>commands</c> в <c>session/start</c>.</summary>
+    public Task<SessionCommandsResult> CommandsAsync(string sessionId, CancellationToken ct = default) =>
+        connection.CallAsync<SessionCommandsResult>(Methods.SessionCommands, new SessionCommandsParams(sessionId).ToJson(), ct);
+
+    /// <summary>
+    /// Команда из меню: <c>method</c>-команды (<c>interrupt</c>) выполняет супервизор, <c>rename</c>/<c>resume</c> — только через свои методы
+    /// (NOT_SUPPORTED), <c>slash</c>-команды (<c>compact</c>, <c>cost</c>, <c>model</c>) уходят харнесу сообщением — один ход, ответ событиями.
+    /// </summary>
+    public Task CommandAsync(string sessionId, string command, string? args = null, CancellationToken ct = default) =>
+        connection.CallAsync<EmptyResult>(Methods.SessionCommand, new SessionCommandParams(sessionId, command, args).ToJson(), ct);
 }

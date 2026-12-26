@@ -31,4 +31,10 @@ public sealed class NullSessionStore : ISessionStore
     public IReadOnlyList<SessionRecord> List() => [];
 
     public IReadOnlyList<StoredEvent> Events(string sessionId, long afterSeq, int limit) => [];
+
+    public void SaveTasks(string sessionId, IReadOnlyList<SessionTask> tasks, TaskSource source, DateTime? updatedAt)
+    {
+    }
+
+    public SessionTasksState LoadTasks(string sessionId) => new([], null, null);
 }
