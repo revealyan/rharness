@@ -81,6 +81,37 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(ApprovalRequestParams))]
 [JsonSerializable(typeof(ApprovalRespondParams))]
 
+// files (R0.7)
+[JsonSerializable(typeof(FilesTreeParams))]
+[JsonSerializable(typeof(FilesTreeResult))]
+[JsonSerializable(typeof(FileEntry))]
+[JsonSerializable(typeof(FilesReadParams))]
+[JsonSerializable(typeof(FilesReadResult))]
+[JsonSerializable(typeof(FilesImageParams))]
+[JsonSerializable(typeof(FilesImageResult))]
+[JsonSerializable(typeof(FilesWatchParams))]
+[JsonSerializable(typeof(FilesUnwatchParams))]
+[JsonSerializable(typeof(FilesChangedNotification))]
+
+// git (R0.7)
+[JsonSerializable(typeof(GitStatusParams))]
+[JsonSerializable(typeof(GitStatusResult))]
+[JsonSerializable(typeof(FileChange))]
+[JsonSerializable(typeof(GitDiffParams))]
+[JsonSerializable(typeof(GitDiffResult))]
+[JsonSerializable(typeof(FileDiff))]
+[JsonSerializable(typeof(DiffHunk))]
+[JsonSerializable(typeof(DiffLine))]
+[JsonSerializable(typeof(GitLogParams))]
+[JsonSerializable(typeof(GitLogResult))]
+[JsonSerializable(typeof(CommitInfo))]
+[JsonSerializable(typeof(CommitStats))]
+[JsonSerializable(typeof(GitShowParams))]
+[JsonSerializable(typeof(GitShowResult))]
+[JsonSerializable(typeof(GitBranchesParams))]
+[JsonSerializable(typeof(GitBranchesResult))]
+[JsonSerializable(typeof(BranchInfo))]
+
 // события session/event — union по kind
 [JsonSerializable(typeof(SessionEvent))]
 public sealed partial class ProtocolJson : JsonSerializerContext;

@@ -3,6 +3,8 @@ using Rharness.Adapters;
 using Rharness.Adapters.Claude;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Env;
+using Rharness.Supervisor.Files;
+using Rharness.Supervisor.Git;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Sessions;
@@ -76,8 +78,17 @@ var sessions = new SessionManager(
 var accounts = new AccountsMethods(accountProvider, catalog, locator, new AccountCache(), outbound, keyAccounts, environment);
 var harnesses = new HarnessesMethods(catalog, installer, locator, outbound);
 
+// Files и Git (R0.7): git ищется в PATH на каждый вызов тем же локатором, что и в детекторе окружения, запускается через
+// IProcessLauncher адаптера (Job Object, kill-tree); слежение за файлами шлёт files/changed через общий писатель канала
+var gitLocator = new PathToolLocator(environment, fileSystem);
+var gitRunner = new GitRunner(() => gitLocator.Find("git"), new SystemProcessLauncher());
+var files = new FilesMethods(
+    new FileTree(gitRunner),
+    new FileWatchers(outbound.NotifyFilesChangedAsync, onError: e => stderr.WriteLine($"rharness-supervisor: files/changed не отправлено: {e.Message}")));
+var git = new GitMethods(gitRunner);
+
 var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
-    stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"));
+    stderr.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git);
 
 // foreign/* — чужие сессии Claude Code в родном ~/.claude/projects (только чтение), импорт в нашу базу (R0.3b)
 var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
@@ -85,6 +96,7 @@ router.RegisterForeign(foreign);
 
 var host = new RpcHost(stdin, writer, router, outbound, stderr);
 var code = await host.RunAsync();
+await files.DisposeAsync(); // наблюдатели файлов — снять
 await sessions.DisposeAsync();
 await accounts.DisposeAsync();
 store.Dispose();
