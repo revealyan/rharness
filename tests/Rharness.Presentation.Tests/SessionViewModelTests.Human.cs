@@ -4,9 +4,10 @@ using Rharness.Presentation.Session;
 namespace Rharness.Presentation.Tests;
 
 /// <summary>
-/// R0.3b: реплики человека в транскрипте. Живое <c>userMessage</c> не дублирует локальное сообщение (оболочка ставит
-/// его при отправке), но номер <c>seq</c> занимает; из истории <c>userMessage</c> рисуется на своём месте — импортированная
-/// сессия (state exited, source imported, без endReason) открывается как закрытая: писать нельзя, продолжить можно.
+/// R0.3b: реплики человека в транскрипте. Живое <c>userMessage</c> — эхо локального сообщения (оболочка ставит его при
+/// отправке): не дублирует, но номер <c>seq</c> занимает; без ждущей локальной реплики — рисуется (реплика извне); из истории
+/// <c>userMessage</c> рисуется на своём месте — импортированная сессия (state exited, source imported, без endReason)
+/// открывается как закрытая: писать нельзя, продолжить можно.
 /// </summary>
 public partial class SessionViewModelTests
 {
@@ -51,6 +52,24 @@ public partial class SessionViewModelTests
 
         Assert.Equal(["Первый", "Второй"], session.Transcript.OfType<UserMessageItem>().Select(i => i.Text).ToArray());
         Assert.Equal(1, supervisor.Count(Methods.SessionSendMessage)); // первый ход ушёл как session/start с промптом, второй — sendMessage
+    }
+
+    [Fact]
+    public async Task ЖивоеUserMessage_БезЛокальнойРеплики_Рисуется()
+    {
+        await using var supervisor = new FakeSupervisor(s =>
+        {
+            s.On(Methods.SessionList, """{"sessions":[{"sessionId":"s_7","harness":"claude","accountId":"a","projectPath":"C:\\work\\app","model":"m","state":"idle","waitingForApproval":false,"createdAt":"2026-12-25T09:05:00Z","lastEventAt":null}]}""");
+        });
+        await using var app = await PresentationTest.ConnectAsync(supervisor);
+        var shell = app.Shell!;
+        var session = shell.Open(shell.Projects.SelectMany(group => group.Sessions).Single());
+        supervisor.Event("s_7", 5, Kinds.UserMessage, """{"text":"Из другого клиента"}"""); // реплика не наша — локальной ждущей нет
+        supervisor.Event("s_7", 6, Kinds.TextDelta, """{"text":"ответ"}""");
+        supervisor.Event("s_7", 7, Kinds.TurnEnd, """{"durationMs":10,"stopReason":"endTurn"}""");
+        await PresentationTest.UntilAsync(() => session.Transcript.OfType<TurnSummaryItem>().Any());
+
+        Assert.Equal(["Из другого клиента"], session.Transcript.OfType<UserMessageItem>().Select(i => i.Text).ToArray());
     }
 
     [Fact]
