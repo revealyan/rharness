@@ -31,13 +31,13 @@ internal sealed class FakeSupervisor : IAsyncDisposable
 
     /// <summary>R0.8c: статус и хвост лога супервизора по умолчанию.</summary>
     public const string SupervisorStatus =
-        """{"mode":"child","pid":4242,"version":"0.3.1","startedAt":"2026-12-26T10:00:00.000Z","uptimeMs":3725000,"dataDir":"C:\tmp\rh","dbPath":"C:\tmp\rh\rharness.db","sessionsLive":1,"logPath":null}""";
+        """{"mode":"child","pid":4242,"version":"0.3.1","startedAt":"2026-12-26T10:00:00.000Z","uptimeMs":3725000,"dataDir":"C:\\tmp\\rh","dbPath":"C:\\tmp\\rh\\rharness.db","sessionsLive":1,"logPath":null}""";
 
     public const string SupervisorLog =
         """{"lines":["[10:00:00] supervisor started","[10:00:01] claude 2.1.354 ready"]}""";
 
     public const string StorageStats =
-        """{"dbPath":"C:\tmp\rh\rharness.db","dbSizeBytes":524288,"sessions":{"live":1,"closed":3,"exited":2},"events":1200,"oldestEventAt":"2026-12-20T08:00:00.000Z"}""";
+        """{"dbPath":"C:\\tmp\\rh\\rharness.db","dbSizeBytes":524288,"sessions":{"live":1,"closed":3,"exited":2},"events":1200,"oldestEventAt":"2026-12-20T08:00:00.000Z"}""";
 
     /// <summary>R0.8b: пустые реестры и списки.</summary>
     public const string McpRegistryContext7 =
@@ -50,7 +50,7 @@ internal sealed class FakeSupervisor : IAsyncDisposable
         """[{"id":"anthropics/skills/pdf","name":"pdf","description":"PDF processing","source":"anthropics/skills"},{"id":"vercel-labs/skills/react-best-practices","name":"react-best-practices","description":"React best practices","source":"vercel-labs/skills"}]""";
 
     public const string SkillPdf =
-        """{"id":"anthropics/skills/pdf","name":"pdf","enabled":true,"description":"PDF processing","source":"anthropics/skills","path":"C:\tmp\rh\skills\.claude\skills\anthropics__skills__pdf"}""";
+        """{"id":"anthropics/skills/pdf","name":"pdf","enabled":true,"description":"PDF processing","source":"anthropics/skills","path":"C:\\tmp\\rh\\skills\\.claude\\skills\\anthropics__skills__pdf"}""";
 
     public const string ClaudeCatalog =
         """{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354","sizeBytes":123456}]}""";

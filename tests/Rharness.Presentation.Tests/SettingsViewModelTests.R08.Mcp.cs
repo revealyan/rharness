@@ -25,7 +25,7 @@ public partial class SettingsViewModelTests
         Assert.Null(mcp.Error);
 
         app.Settings.SelectedTab = mcp;
-        await PresentationTest.BarrierAsync(app.Client!);
+        await PresentationTest.UntilAsync(() => mcp.IsRegistryLoaded && !mcp.IsRegistryBusy); // запрос уходит из обработчика выделения — ждём загрузку
         Assert.Equal(1, supervisor.Count(Methods.McpRegistry));
         Assert.Null(PresentationTest.Params(supervisor.Request(Methods.McpRegistry), ProtocolJson.Wire.McpRegistryParams).Query);
         var ctx = Assert.Single(mcp.Registry);
@@ -37,7 +37,7 @@ public partial class SettingsViewModelTests
         await mcp.SearchCommand.ExecuteAsync();
         Assert.Equal("git", PresentationTest.Params(supervisor.LastRequest(Methods.McpRegistry), ProtocolJson.Wire.McpRegistryParams).Query);
         app.Settings.SelectedTab = mcp;
-        await PresentationTest.BarrierAsync(app.Client!);
+        await PresentationTest.UntilAsync(() => mcp.IsRegistryLoaded && !mcp.IsRegistryBusy); // запрос уходит из обработчика выделения — ждём загрузку
         Assert.Equal(2, supervisor.Count(Methods.McpRegistry)); // повторный заход — не спрашиваем
     }
 
