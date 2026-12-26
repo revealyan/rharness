@@ -80,7 +80,7 @@ public sealed partial class SessionManager
             throw SessionErrors.AccountNotFound(binding.Id);
         }
 
-        var adapter = adapterFactory();
+        var adapter = adapterFactory(harness); // по харнесу: Claude и Codex — свои адаптеры (АДР-001)
         if (resume is not null && !adapter.Capabilities.Resume)
         {
             await adapter.DisposeAsync();

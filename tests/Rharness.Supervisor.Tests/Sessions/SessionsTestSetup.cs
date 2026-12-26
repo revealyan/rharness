@@ -100,7 +100,7 @@ internal sealed partial class SessionsTestSetup
             Accounts,
             FileSystem,
             new RunSpecBuilder(Environment),
-            () =>
+            _ =>
             {
                 var adapter = adapterFactory?.Invoke() ?? new FakeHarnessAdapter();
                 Created.Writer.TryWrite(adapter);
@@ -116,6 +116,18 @@ internal sealed partial class SessionsTestSetup
     /// <summary>«Не установлен»: указатель current убран.</summary>
     public void UninstallClaude() =>
         FileSystem.DeleteFile(Path.Combine(Root, "harnesses", HarnessCatalog.ClaudeCodeName, HarnessVersions.CurrentFileName));
+
+    /// <summary>R0.11a: Codex закреплённой версии помечен установленным и текущим (по умолчанию в схеме стоит только Claude).</summary>
+    public void InstallCodex(string version = HarnessCatalog.CodexVersion)
+    {
+        var versions = new HarnessVersions(Paths, FileSystem);
+        versions.MarkInstalled(HarnessCatalog.CodexName, version);
+        versions.SetCurrent(HarnessCatalog.CodexName, version);
+    }
+
+    /// <summary>Аккаунт-ключ Codex в подключённом блоке именованных аккаунтов (тесты R0.11a зовут с <c>keys</c>).</summary>
+    public SessionStartParams CodexStartParams(string accountId, string? prompt = null, string? model = null) =>
+        new(HarnessCatalog.CodexName, ProjectPath, accountId, Prompt: prompt, Model: model);
 
     public SessionStartParams StartParams(string? prompt = null, string? worktree = null, string? branch = null) =>
         new("claude", ProjectPath, OAuthAccountId, Prompt: prompt, Worktree: worktree, Branch: branch);

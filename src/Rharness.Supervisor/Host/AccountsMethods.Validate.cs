@@ -22,7 +22,7 @@ public sealed partial class AccountsMethods
     /// <summary>Родной конфиг под именем проверяется как OAuth: установленным харнесом (<c>claude auth status</c>).</summary>
     private async Task<AccountsValidateResult> ValidateStoredNativeAsync(AccountRecord record, CancellationToken ct)
     {
-        var harness = RequireHarness(record.Harness);
+        var harness = RequireNativeHarness(record.Harness); // native Codex (~/.codex) — позже, пока accounts:codex
         if (locator.Locate(harness) is null)
         {
             throw ResourceErrors.HarnessNotInstalled(harness.Name);
@@ -37,7 +37,7 @@ public sealed partial class AccountsMethods
         var secret = keyAccounts.Secrets.Get(record.Id);
         var validation = secret is null
             ? new AccountValidation(CoreStatus.Invalid, "Ключ не найден — создайте аккаунт заново.", DateTimeOffset.UtcNow)
-            : await keyAccounts.Providers.ValidateAsync(ProviderEndpoints.For(RequireProvider(record), ProviderEndpoints.EffectiveBaseUrl(RequireProvider(record), record.BaseUrl)), secret, ct);
+            : await keyAccounts.Providers.ValidateAsync(EndpointFor(record, RequireProvider(record)), secret, ct); // по харнесу аккаунта: матрица и адрес
         return Remember(record, validation);
     }
 

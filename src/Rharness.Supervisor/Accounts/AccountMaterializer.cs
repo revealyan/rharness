@@ -3,8 +3,9 @@ using Rharness.Supervisor.Harnesses;
 namespace Rharness.Supervisor.Accounts;
 
 /// <summary>
-/// Материализация именованного аккаунта (features 4.12) — env для спеки запуска под харнес <c>claude</c>:
-/// <list type="bullet">
+/// Материализация именованного аккаунта (features 4.12) — env для спеки запуска, по харнесу аккаунта (decisions.md,
+/// ответ 9: материализация — по харнесу, не по аккаунту): <c>claude</c> — здесь, <c>codex</c> — AccountMaterializer.Codex.cs.
+/// Claude Code: <list type="bullet">
 /// <item><c>apiKey</c>: ключ — в <c>ANTHROPIC_API_KEY</c> (anthropic, заголовок x-api-key) или <c>ANTHROPIC_AUTH_TOKEN</c>
 /// (zai, openai — Bearer; z.ai так документирован для Claude Code); <c>ANTHROPIC_BASE_URL</c> — свой или стандартный
 /// провайдера (для anthropic без своего — переменная снимается); <c>CLAUDE_CONFIG_DIR</c> — пустой каталог аккаунта,
@@ -14,7 +15,7 @@ namespace Rharness.Supervisor.Accounts;
 /// Вторая переменная ключа всегда снимается (null) — унаследованный из окружения ключ не просочится. Ключ читается из
 /// <see cref="ISecretStore"/> в момент вызова и никуда не пишется — в исключениях только id аккаунта.
 /// </summary>
-public sealed class AccountMaterializer(AccountStore store, ISecretStore secrets, AccountPaths paths, IFileSystem fileSystem)
+public sealed partial class AccountMaterializer(AccountStore store, ISecretStore secrets, AccountPaths paths, IFileSystem fileSystem)
 {
     public const string ApiKeyVariable = "ANTHROPIC_API_KEY";
 
@@ -24,20 +25,27 @@ public sealed class AccountMaterializer(AccountStore store, ISecretStore secrets
 
     public const string ConfigDirVariable = "CLAUDE_CONFIG_DIR";
 
-    /// <summary>Харнес, под который сейчас умеем материализовать (decisions.md, ответ 9: материализация — по харнесу).</summary>
-    public const string SupportedHarness = ClaudeAccountProvider.HarnessId;
-
     public AccountRecord? Find(string accountId) => store.Find(accountId);
 
     /// <summary>Env по id; аккаунта или ключа нет — <see cref="AccountMaterializationException"/> (вызывающий превратит в ACCOUNT_NOT_FOUND).</summary>
     public IReadOnlyDictionary<string, string?> Materialize(string accountId) =>
         store.Find(accountId) is { } record ? Materialize(record) : throw new AccountMaterializationException(accountId, "Аккаунт удалён.");
 
-    public IReadOnlyDictionary<string, string?> Materialize(AccountRecord record)
+    /// <param name="harness">Харнес, под который материализуем (сессии); null — харнес аккаунта. Ответ 9: один аккаунт
+    /// кормит несколько харнесов, значит смотрим на харнес сессии, а не на поле аккаунта.</param>
+    public IReadOnlyDictionary<string, string?> Materialize(AccountRecord record, string? harness = null)
     {
-        if (!string.Equals(record.Harness, SupportedHarness, StringComparison.OrdinalIgnoreCase))
+        var target = harness ?? record.Harness;
+        return string.Equals(target, HarnessCatalog.CodexName, StringComparison.OrdinalIgnoreCase)
+            ? MaterializeCodex(record)
+            : MaterializeClaude(record, target);
+    }
+
+    private IReadOnlyDictionary<string, string?> MaterializeClaude(AccountRecord record, string harness)
+    {
+        if (!string.Equals(harness, HarnessCatalog.ClaudeCodeName, StringComparison.OrdinalIgnoreCase))
         {
-            throw new AccountMaterializationException(record.Id, $"Материализация аккаунтов для харнеса {record.Harness} не сделана.");
+            throw new AccountMaterializationException(record.Id, $"Материализация аккаунтов для харнеса {harness} не сделана.");
         }
 
         var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)

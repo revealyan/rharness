@@ -125,9 +125,9 @@ public class SupervisorMethodsTests
         await router.HandleAsync(HostTest.Decode(HostTest.Initialize), Ct);
 
         var response = await router.HandleAsync(HostTest.Decode(
-            """{"jsonrpc":"2.0","id":2,"method":"session/start","params":{"harness":"codex","projectPath":"C:\\x","accountId":"a"}}"""), Ct);
+            """{"jsonrpc":"2.0","id":2,"method":"session/start","params":{"harness":"gemini","projectPath":"C:\\x","accountId":"a"}}"""), Ct);
 
         Assert.Equal((int)RpcErrorCode.HarnessUnknown, response!.Error!.Code);
-        Assert.Contains("\"harness\":\"codex\"", response.Error.Data!.Value.GetRawText());
+        Assert.Contains("\"harness\":\"gemini\"", response.Error.Data!.Value.GetRawText());
     }
 }

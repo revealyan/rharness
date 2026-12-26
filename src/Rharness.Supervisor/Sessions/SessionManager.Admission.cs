@@ -2,6 +2,7 @@ using Rharness.Protocol;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Harnesses;
 using CoreStatus = Rharness.Supervisor.Accounts.AccountStatus;
+using CoreKind = Rharness.Supervisor.Accounts.AccountKind;
 
 namespace Rharness.Supervisor.Sessions;
 
@@ -32,7 +33,14 @@ public sealed partial class SessionManager
                 throw SessionErrors.AccountInvalid(accountId, Rharness.Protocol.AccountStatus.Invalid, stored.LastError);
             }
 
-            return new AccountBinding(accountId, stored.Status, stored.LastError, () => keyAccounts.Materializer.Materialize(stored));
+            // матрица «харнес × провайдер» (ответ 9): Codex с ключом Anthropic — авторутинг, не сделано → NOT_SUPPORTED codex:anthropic
+            if (stored.Kind == CoreKind.ApiKey && stored.Provider is { } provider && !HarnessProviders.IsSupported(harness.Name, provider))
+            {
+                throw SessionErrors.NotSupported(HarnessProviders.Feature(harness.Name, provider));
+            }
+
+            // материализация — по харнесу сессии (один аккаунт кормит несколько харнесов)
+            return new AccountBinding(accountId, stored.Status, stored.LastError, () => keyAccounts.Materializer.Materialize(stored, harness.Name));
         }
 
         if (!string.Equals(accounts.Harness, harness.Name, StringComparison.OrdinalIgnoreCase))

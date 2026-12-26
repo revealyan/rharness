@@ -40,6 +40,9 @@ public sealed class AccountPaths(IPathProvider paths)
 
     /// <summary>Каталог конфига харнеса для apiKey-аккаунта — свой на аккаунт, родной ~/.claude не подмешивается.</summary>
     public string ConfigDirectory(string accountId) => Path.Combine(paths.Root, ConfigsDirectoryName, accountId);
+
+    /// <summary>CODEX_HOME apiKey-аккаунта Codex (R0.11a): внутри каталога аккаунта, config.toml и auth.json — в нём; удаляется вместе с аккаунтом.</summary>
+    public string CodexHomeDirectory(string accountId) => Path.Combine(ConfigDirectory(accountId), "codex");
 }
 
 /// <summary>

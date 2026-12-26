@@ -7,11 +7,14 @@ namespace Rharness.Supervisor.Sessions;
 /// <summary>
 /// Спека запуска из (харнес, аккаунт, проект) — блок Processes, docs/blocks.md: exe и аргументы харнеса,
 /// флаги машинного режима, env (унаследованное + база + материализация аккаунта), cwd = папка проекта.
-/// Проверок не делает — их делает <see cref="SessionManager"/>; адаптер дописывает <c>-p</c> и stream-json.
+/// Проверок не делает — их делает <see cref="SessionManager"/>; адаптер допишет свои флаги (Claude: <c>-p</c> и stream-json,
+/// Codex: <c>app-server</c>). Часть настроек — только Claude Code (переменная задач, <c>--setting-sources</c>,
+/// <c>--mcp-config</c>/<c>--add-dir</c> через <paramref name="extraArguments"/>); для Codex их нет — MCP и навыки
+/// Codex настраиваются в config.toml (позже).
 /// </summary>
-public sealed class RunSpecBuilder(IEnvironmentProvider environment, Func<IReadOnlyList<string>>? extraArguments = null)
+public sealed class RunSpecBuilder(IEnvironmentProvider environment, Func<string, IReadOnlyList<string>>? extraArguments = null)
 {
-    /// <summary>Харнес закреплён — автообновление выключено (АДР-005).</summary>
+    /// <summary>Харнес закреплён — автообновление выключено (АДР-005); переменную понимают оба харнеса.</summary>
     public const string DisableAutoUpdaterVariable = "DISABLE_AUTOUPDATER";
 
     public const string PathVariable = "PATH";
@@ -31,7 +34,7 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment, Func<IReadO
     /// агенты и MCP из ~/.claude/settings.json в сессии не действуют (настраиваются через rharness — сборка 2).
     /// Откат — убрать константу. Идёт до <c>-p</c>: адаптер ставит базовые аргументы перед флагами машинного режима.
     /// </summary>
-    public static readonly string[] MachineModeArguments = ["--setting-sources", "project"];
+    public static readonly string[] ClaudeMachineModeArguments = ["--setting-sources", "project"];
 
     /// <param name="resumeId">Id сессии харнеса для продолжения (из init прошлой сессии); null — новая сессия.</param>
     public RunSpec Build(
@@ -41,11 +44,16 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment, Func<IReadO
         IReadOnlyDictionary<string, string?> accountEnvironment,
         string? resumeId = null)
     {
+        var isClaude = string.Equals(parms.Harness, HarnessCatalog.ClaudeCodeName, StringComparison.OrdinalIgnoreCase);
         var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
             [DisableAutoUpdaterVariable] = "1",
-            [EnableTodoToolsVariable] = "1",
         };
+        if (isClaude)
+        {
+            env[EnableTodoToolsVariable] = "1";
+        }
+
         if (launch.PathDirectory is { } nodeDirectory)
         {
             var inherited = environment.GetEnvironmentVariable(PathVariable);
@@ -58,10 +66,17 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment, Func<IReadO
             env[name] = value;
         }
 
+        // базовые аргументы: у Claude до -p идут --setting-sources и --mcp-config / --add-dir (R0.8b); у Codex — ничего до app-server
+        List<string> arguments = [.. launch.Arguments];
+        if (isClaude)
+        {
+            arguments.AddRange(ClaudeMachineModeArguments);
+            arguments.AddRange(extraArguments?.Invoke(parms.Harness) ?? []);
+        }
         return new RunSpec(
             sessionId,
             launch.ExePath,
-            [.. launch.Arguments, .. MachineModeArguments, .. (extraArguments?.Invoke() ?? [])], // --mcp-config / --add-dir (R0.8b) — до -p
+            arguments,
             parms.ProjectPath,
             env,
             parms.Prompt,

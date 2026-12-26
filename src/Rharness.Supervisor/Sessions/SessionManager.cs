@@ -15,7 +15,7 @@ namespace Rharness.Supervisor.Sessions;
 /// из composition root; строки хранилища остаются и переживают перезапуск (R0.5).
 /// </summary>
 /// <param name="locateLaunch">Как запустить харнес каталога; null — не установлен (HARNESS_NOT_INSTALLED).</param>
-/// <param name="adapterFactory">Новый адаптер на сессию (ClaudeAdapter с SystemProcessLauncher; в тестах — фейк).</param>
+/// <param name="adapterFactory">Новый адаптер на сессию по харнесу каталога (ClaudeAdapter с SystemProcessLauncher, CodexAdapter — R0.11a; в тестах — фейк).</param>
 /// <param name="store">Хранилище транскриптов (АДР-006); <see cref="NullSessionStore.None"/> — без истории.</param>
 /// <param name="options">Лимиты и таймауты; null — <see cref="SessionManagerOptions.Default"/>.</param>
 /// <param name="projects">Проекты сайдбара (R0.3) — та же база, что <paramref name="store"/>, отдельным интерфейсом; null — без проектов.</param>
@@ -25,7 +25,7 @@ public sealed partial class SessionManager(
     IAccountProvider accounts,
     IFileSystem fileSystem,
     RunSpecBuilder specBuilder,
-    Func<IHarnessAdapter> adapterFactory,
+    Func<HarnessDefinition, IHarnessAdapter> adapterFactory,
     OutboundCalls outbound,
     ISessionStore store,
     SessionManagerOptions? options = null,
