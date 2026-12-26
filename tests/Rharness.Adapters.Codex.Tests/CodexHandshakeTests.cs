@@ -33,7 +33,7 @@ public class CodexHandshakeTests
         var thread = frames[2].Get("params")!.Value;
         Assert.Equal(CodexTestRun.WorkingDirectory, thread.String("cwd"));
         Assert.Equal("gpt-5.4", thread.String("model"));
-        Assert.Equal(("untrusted", "readOnly"), (thread.String("approvalPolicy"), thread.String("sandbox"))); // в спеке режима нет → default → спрашивать всё
+        Assert.Equal(("untrusted", "read-only"), (thread.String("approvalPolicy"), thread.String("sandbox"))); // в спеке режима нет → default → спрашивать всё; sandbox — kebab-case
 
         Assert.Equal("gpt-5.4", init.Model);
         Assert.Equal(CodexTestRun.ThreadId, init.HarnessSessionId);
@@ -89,7 +89,7 @@ public class CodexHandshakeTests
         var parameters = resume.Get("params")!.Value;
         Assert.Equal("thr_old", parameters.String("threadId"));
         Assert.Equal("onRequest", parameters.String("approvalPolicy"));
-        Assert.Equal("readOnly", parameters.String("sandbox"));
+        Assert.Equal("read-only", parameters.String("sandbox"));
         Assert.Equal(CodexTestRun.WorkingDirectory, parameters.String("cwd"));
         Assert.Equal(JsonValueKind.Undefined, CodexTestRun.Frame(launcher.Server, "thread/start").ValueKind);
         Assert.Equal(CodexTestRun.ThreadId, init.HarnessSessionId); // новая (та же) нить — id из ответа
@@ -141,11 +141,11 @@ public class CodexHandshakeTests
 public class CodexPolicyTests
 {
     [Theory]
-    [InlineData(PermissionMode.Default, "untrusted", "readOnly")]
-    [InlineData(PermissionMode.AcceptEdits, "onRequest", "workspaceWrite")]
-    [InlineData(PermissionMode.Plan, "onRequest", "readOnly")]
-    [InlineData(PermissionMode.BypassPermissions, "never", "dangerFullAccess")]
-    [InlineData(null, "untrusted", "readOnly")]
+    [InlineData(PermissionMode.Default, "untrusted", "read-only")]
+    [InlineData(PermissionMode.AcceptEdits, "onRequest", "workspace-write")]
+    [InlineData(PermissionMode.Plan, "onRequest", "read-only")]
+    [InlineData(PermissionMode.BypassPermissions, "never", "danger-full-access")]
+    [InlineData(null, "untrusted", "read-only")]
     public async Task РежимПрав_ПереводитсяВПолитикуCodex(PermissionMode? mode, string approvalPolicy, string sandbox)
     {
         var (launcher, _, _, _) = await CodexTestRun.StartAsync(CodexTestRun.Spec(mode: mode));

@@ -54,14 +54,20 @@ internal static class CodexProtocol
     public const string AcceptForSession = "acceptForSession";
     public const string Decline = "decline";
 
-    // approval_policy / sandbox
+    // approval_policy (camelCase) и sandbox в запросе thread/start (SandboxMode — kebab-case; найдено живьём:
+    // «unknown variant `workspaceWrite`, expected one of `read-only`, `workspace-write`, `danger-full-access`»)
     public const string Untrusted = "untrusted";
     public const string UnlessTrusted = "unlessTrusted";
     public const string OnRequest = "onRequest";
     public const string Never = "never";
-    public const string ReadOnly = "readOnly";
-    public const string WorkspaceWrite = "workspaceWrite";
-    public const string DangerFullAccess = "dangerFullAccess";
+    public const string SandboxReadOnly = "read-only";
+    public const string SandboxWorkspaceWrite = "workspace-write";
+    public const string SandboxDangerFullAccess = "danger-full-access";
+
+    // sandbox.type в ответе thread/start (SandboxPolicy — camelCase)
+    public const string PolicyReadOnly = "readOnly";
+    public const string PolicyWorkspaceWrite = "workspaceWrite";
+    public const string PolicyDangerFullAccess = "dangerFullAccess";
 
     /// <summary>Имя клиента в initialize — для логов соответствия OpenAI (Compliance Logs).</summary>
     public const string ClientName = "rharness";

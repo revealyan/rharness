@@ -6,6 +6,8 @@ namespace Rharness.Supervisor.Harnesses;
 /// <summary>
 /// Настоящий запуск процесса: без окна, stdout/stderr перенаправлены и читаются как UTF-8 (node и npm пишут в UTF-8),
 /// аргументы — списком (сама экранирует пути с пробелами), таймаут убивает всё дерево процесса.
+/// stdin тоже перенаправляем и держим закрытым: иначе ребёнок наследует канал JSON-RPC супервизора (найдено живьём в R0.11a —
+/// установка Codex: npm с унаследованным stdin то вис на старте, то супервизор получал EOF на stdin в момент выхода npm).
 /// </summary>
 public sealed class SystemProcessRunner : IProcessRunner
 {
@@ -15,6 +17,7 @@ public sealed class SystemProcessRunner : IProcessRunner
         timeout.CancelAfter(request.Timeout);
         using var process = new Process { StartInfo = StartInfo(request) };
         process.Start();
+        process.StandardInput.Close(); // ребёнку — сразу EOF на stdin, канал супервизора он не увидит
         var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
         var timedOut = false;
@@ -41,6 +44,7 @@ public sealed class SystemProcessRunner : IProcessRunner
             WorkingDirectory = request.WorkingDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,

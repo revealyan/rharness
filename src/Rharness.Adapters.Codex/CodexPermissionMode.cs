@@ -20,10 +20,10 @@ internal static class CodexPermissionMode
 {
     public static CodexPolicy ToCodex(PermissionMode? mode) => mode switch
     {
-        PermissionMode.AcceptEdits => new(CodexProtocol.OnRequest, CodexProtocol.WorkspaceWrite),
-        PermissionMode.Plan => new(CodexProtocol.OnRequest, CodexProtocol.ReadOnly),
-        PermissionMode.BypassPermissions => new(CodexProtocol.Never, CodexProtocol.DangerFullAccess),
-        _ => new(CodexProtocol.Untrusted, CodexProtocol.ReadOnly), // null — тоже default (docs/protocol.md, раздел 3)
+        PermissionMode.AcceptEdits => new(CodexProtocol.OnRequest, CodexProtocol.SandboxWorkspaceWrite),
+        PermissionMode.Plan => new(CodexProtocol.OnRequest, CodexProtocol.SandboxReadOnly),
+        PermissionMode.BypassPermissions => new(CodexProtocol.Never, CodexProtocol.SandboxDangerFullAccess),
+        _ => new(CodexProtocol.Untrusted, CodexProtocol.SandboxReadOnly), // null — тоже default (docs/protocol.md, раздел 3)
     };
 
     /// <param name="approvalPolicy">Из ответа thread/start (<c>approvalPolicy</c>).</param>
@@ -41,6 +41,6 @@ internal static class CodexPermissionMode
         }
 
         // on-request / unlessTrusted / granular: смотрим песочницу — только чтение значит «план», запись — «принимать правки»
-        return sandboxType == CodexProtocol.ReadOnly ? PermissionMode.Plan : PermissionMode.AcceptEdits;
+        return sandboxType == CodexProtocol.PolicyReadOnly ? PermissionMode.Plan : PermissionMode.AcceptEdits;
     }
 }
