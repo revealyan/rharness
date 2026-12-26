@@ -27,26 +27,45 @@ public interface IPanelSubtitle
 /// </summary>
 public sealed class SessionPanelsViewModel : ViewModelBase
 {
-    public SessionPanelsViewModel(SupervisorClient client, IUiDispatcher dispatcher)
+    private readonly SupervisorClient _client;
+    private readonly IUiDispatcher _dispatcher;
+
+    public SessionPanelsViewModel(SupervisorClient client, IUiDispatcher dispatcher, Func<string?> sessionId)
     {
         _client = client;
         _dispatcher = dispatcher;
         Changes = new ChangesCardViewModel();
         Process = new ProcessCardViewModel();
+        Processes = new ProcessesViewModel(client, dispatcher, sessionId);
     }
-
-    private readonly SupervisorClient _client;
-    private readonly IUiDispatcher _dispatcher;
 
     public ChangesCardViewModel Changes { get; }
 
     public ProcessCardViewModel Process { get; }
+
+    /// <summary>Дерево процессов и порты — живёт, пока панель показана (подписка process/watch).</summary>
+    public ProcessesViewModel Processes { get; }
 
     /// <summary>Содержимое панели по ключу из <see cref="PanelCatalog"/>; незнакомый ключ — null (пустая панель).</summary>
     public object? Resolve(string key) => key switch
     {
         "changes" => Changes,
         "process" => Process,
+        "processes" => Processes,
         _ => null,
     };
+
+    /// <summary>Id сессии сменился — подписка процессов переходит на новый id (если панель активна).</summary>
+    public void OnSessionIdChanged() => Processes.Rebind();
+
+    /// <summary>Харнес умер — снимки процессов больше не придут.</summary>
+    public void OnHarnessExited() => Processes.Stop();
+
+    /// <summary>Чистый контекст (новая сессия) — панели заново.</summary>
+    public void Reset()
+    {
+        Changes.BeginTurn();
+        Process.Reset();
+        Processes.Reset();
+    }
 }

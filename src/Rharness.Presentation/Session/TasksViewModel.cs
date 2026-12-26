@@ -51,6 +51,11 @@ public sealed class TasksViewModel : ViewModelBase
             IsExpanded = !IsExpanded;
             return Task.CompletedTask;
         }, dispatcher: dispatcher);
+        if (client is null)
+        {
+            return; // view-model без канала (тесты)
+        }
+
         client.TasksChanged += notification =>
         {
             if (notification.SessionId == _sessionId())
@@ -118,7 +123,7 @@ public sealed class TasksViewModel : ViewModelBase
     /// <summary>За свежим списком — в супервизор; у черновика и при ошибке (старый супервизор без tasks) — тихо.</summary>
     public async Task RefreshAsync()
     {
-        if (_sessionId() is not { } id)
+        if (_client is null || _sessionId() is not { } id)
         {
             _dispatcher.Post(() => Clear());
             return;

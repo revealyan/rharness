@@ -78,6 +78,7 @@ public sealed partial class SessionViewModel
             return;
         }
 
+        Panels.OnHarnessExited();
         Add(new ProcessExitedItem(process.ExitCode, process.Reason, process.StderrTail, RestartCommand, process.At));
         IsRunning = false;
         State = SessionState.Exited;

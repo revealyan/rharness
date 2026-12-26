@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             x:Class="Rharness.Desktop.Views.Home.ProcessesPanelView">
+  <UserControl.Resources>
+    <conv:DepthToIndent x:Key="DepthToIndent" />
+    <conv:IsNotZero x:Key="IsNotZero" />
+    <conv:SnapshotTimeText x:Key="SnapshotTimeText" />
+  </UserControl.Resources>
+
+  <!-- Содержимое панели «Процессы и порты» (features 3.8, R0.6b): дерево процессов харнеса по parentPid (отступ 16 за уровень;
+       колонки имя · PID · CPU за окно 10 с · память), порты списком (протокол · адрес:порт · владелец), TCP — ссылка
+       http://localhost:port/ (клик — браузер по умолчанию). Снимки каждые 2 с, пока панель показана (подписка process/watch).
+       DataContext — ProcessesViewModel. -->
+  <StackPanel Spacing="8">
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding StatusText}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="1" Classes="caption faint mono" VerticalAlignment="Center" Margin="8,0,0,0"
+                 Text="{Binding SnapshotAt, Converter={StaticResource SnapshotTimeText}}" ToolTip.Tip="Время снимка (каждые 2 с, пока панель открыта)" />
+    </Grid>
+    <Grid ColumnDefinitions="*,52,56,60" ColumnSpacing="8" IsVisible="{Binding Rows.Count, Converter={StaticResource IsNotZero}}">
+      <TextBlock Classes="caption faint" Text="Имя" />
+      <TextBlock Grid.Column="1" Classes="caption faint" Text="PID" />
+      <TextBlock Grid.Column="2" Classes="caption faint" Text="CPU" ToolTip.Tip="Загрузка ядра за последние 10 с" />
+      <TextBlock Grid.Column="3" Classes="caption faint" Text="Память" />
+    </Grid>
+    <ItemsControl ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Grid ColumnDefinitions="*,52,56,60" ColumnSpacing="8" MinHeight="24"
+                Margin="{Binding Depth, Converter={StaticResource DepthToIndent}}">
+            <TextBlock Classes="body2" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding StartedText, StringFormat='Запущен {0}'}" />
+            <TextBlock Grid.Column="1" Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding Pid}" />
+            <TextBlock Grid.Column="2" Classes="meta mono" VerticalAlignment="Center" Text="{Binding CpuText}" />
+            <TextBlock Grid.Column="3" Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding MemoryText}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <StackPanel Spacing="4" IsVisible="{Binding Ports.Count, Converter={StaticResource IsNotZero}}">
+      <TextBlock Classes="caption faint" Text="Порты" />
+      <ItemsControl ItemsSource="{Binding Ports}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="6" MinHeight="24">
+              <TextBlock Classes="meta faint mono" VerticalAlignment="Center" Text="{Binding ProtocolText}" />
+              <!-- TCP — ссылка (http://localhost:port/); UDP — просто адрес -->
+              <Button Classes="link" Padding="4,2" MinHeight="0" Tag="{Binding Url}" Click="OnOpenPort" IsVisible="{Binding IsLink}"
+                      ToolTip.Tip="{Binding Url}">
+                <TextBlock Classes="meta mono accent" Text="{Binding Display}" />
+              </Button>
+              <TextBlock Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding Display}" IsVisible="{Binding !IsLink}" />
+              <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="160" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -25,7 +25,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         _client = client;
         _dispatcher = dispatcher;
         Composer = new ComposerViewModel();
-        Panels = new SessionPanelsViewModel(client, dispatcher);
+        Panels = new SessionPanelsViewModel(client, dispatcher, () => SessionId);
         Usage = new UsageViewModel();
         Tasks = new TasksViewModel(client, dispatcher, () => SessionId); // стикер «Задачи» (R0.6b)
         InitMode();

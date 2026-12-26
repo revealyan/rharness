@@ -74,8 +74,7 @@ public sealed partial class SessionViewModel
         Transcript.Clear();
         _steps.Clear();
         _approvals.Clear();
-        Panels.Changes.BeginTurn();
-        Panels.Process.Reset();
+        Panels.Reset();
         Usage.Reset();
         ResetSeq();
         HasEnded = false;

@@ -20,6 +20,7 @@ public static class PanelCatalog
     [
         new("changes", "Изменения", "Diff", panels => panels.Changes),
         new("process", "Процесс", "Server", panels => panels.Process),
+        new("processes", "Процессы и порты", "Gauge", panels => panels.Processes),
     ];
 
     public static readonly IReadOnlyList<PanelDescriptor> Later =

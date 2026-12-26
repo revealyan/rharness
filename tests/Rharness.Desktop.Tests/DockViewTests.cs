@@ -32,7 +32,7 @@ public sealed class DockViewTests : HeadlessTest
 
             var host = window.Find<DockView>()!;
             var panels = host.All<DockPanelView>().Where(panel => panel.IsEffectivelyVisible).ToList();
-            Assert.Equal(["changes", "process"], panels.Select(panel => ((DockPanelViewModel)panel.DataContext!).Key).ToArray());
+            Assert.Equal(["changes", "process", "processes"], panels.Select(panel => ((DockPanelViewModel)panel.DataContext!).Key).ToArray());
             Assert.Equal(32, panels[0].Find<Grid>(grid => grid.Name == "DragHandle")!.MinHeight); // шапка 32 px
             Assert.Equal("за ход · 2 файла", dock.Panel("changes")!.Subtitle); // подзаголовок шапки — от содержимого
             var changes = window.Find<ChangesCardView>()!;
@@ -84,8 +84,8 @@ public sealed class DockViewTests : HeadlessTest
             Assert.True(panels[0].Find<Border>(border => border.Name == "DropTop")!.IsVisible);
             window.Snapshot("r06-dock-drag");
             window.MouseUp(to, MouseButton.Left, RawInputModifiers.None);
-            Assert.Equal(["process", "changes"], dock.Panels.Select(panel => panel.Key).ToArray());
-            Assert.Equal(["process", "changes"], store.Current!.Panels!.Select(panel => panel.Key).ToArray());
+            Assert.Equal(["process", "changes", "processes"], dock.Panels.Select(panel => panel.Key).ToArray());
+            Assert.Equal(["process", "changes", "processes"], store.Current!.Panels!.Select(panel => panel.Key).ToArray());
             Assert.Null(host.DraggingPanel);
             Assert.False(dock.Panel("changes")!.IsDropBefore);
             window.UpdateLayout();

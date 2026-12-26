@@ -16,6 +16,9 @@
     <DataTemplate DataType="{x:Type cards:ProcessCardViewModel}">
       <home:ProcessCardView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:ProcessesViewModel}">
+      <home:ProcessesPanelView />
+    </DataTemplate>
   </UserControl.DataTemplates>
 
   <!-- Правая колонка — dock (R0.6b, кадр H): панели по Shell.Dock.Panels (видимые и закреплённые; шапку тянут — перестановка,

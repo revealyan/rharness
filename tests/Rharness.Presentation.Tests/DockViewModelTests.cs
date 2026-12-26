@@ -10,7 +10,7 @@ public class DockViewModelTests
     {
         var store = new MemoryShellLayoutStore();
         var dock = new DockViewModel(new ShellLayoutSettings(store));
-        Assert.Equal(["changes", "process"], dock.Panels.Select(panel => panel.Key).ToArray()); // PanelCatalog (позже добавятся «Процессы и порты», «Контекст»)
+        Assert.Equal(["changes", "process", "processes"], dock.Panels.Select(panel => panel.Key).ToArray()); // PanelCatalog
         Assert.True(dock.Panel("changes")!.IsShown);
         Assert.Null(store.Current?.Panels); // ещё ничего не меняли — файл не трогаем
 
@@ -18,12 +18,13 @@ public class DockViewModelTests
         Assert.False(dock.Panel("changes")!.IsVisible);
         Assert.Equal(new PanelLayout("changes", false, true, false), store.Current!.Panels![0]);
         Assert.Equal(new PanelLayout("process", true, true, false), store.Current.Panels[1]);
+        Assert.Equal(new PanelLayout("processes", true, true, false), store.Current.Panels[2]);
 
         dock.Panel("process")!.IsCollapsed = true; // «±» в шапке
         Assert.True(store.Current.Panels[1].Collapsed);
 
         dock.Move("process", "changes"); // перетащили «Процесс» выше «Изменений»
-        Assert.Equal(["process", "changes"], store.Current.Panels.Select(panel => panel.Key).ToArray());
+        Assert.Equal(["process", "changes", "processes"], store.Current.Panels.Select(panel => panel.Key).ToArray());
     }
 
     [Fact]
@@ -32,7 +33,7 @@ public class DockViewModelTests
         var store = new MemoryShellLayoutStore();
         store.Save(new ShellLayout(Panels: [new("process", true, false, true), new("ghost", false)]));
         var dock = new DockViewModel(new ShellLayoutSettings(store));
-        Assert.Equal(["process", "changes"], dock.Panels.Select(panel => panel.Key).ToArray()); // «ghost» не зарегистрирован — не рисуется; «changes» не сохранена — в конец
+        Assert.Equal(["process", "changes", "processes"], dock.Panels.Select(panel => panel.Key).ToArray()); // «ghost» не зарегистрирован — не рисуется; несохранённые — в конец
         var process = dock.Panel("process")!;
         Assert.True(process.IsTab); // откреплена — вкладка внизу
         Assert.False(process.IsShown);
@@ -41,7 +42,7 @@ public class DockViewModelTests
 
         dock.Hide("changes");
         var saved = store.Current!.Panels!;
-        Assert.Equal(["process", "changes"], saved.Select(panel => panel.Key).ToArray()); // «ghost» ушёл из файла
+        Assert.Equal(["process", "changes", "processes"], saved.Select(panel => panel.Key).ToArray()); // «ghost» ушёл из файла
         Assert.Equal(new PanelLayout("process", true, false, true), saved[0]);
     }
 
@@ -50,27 +51,27 @@ public class DockViewModelTests
     {
         var store = new MemoryShellLayoutStore();
         var dock = new DockViewModel(new ShellLayoutSettings(store));
-        Assert.Equal(["Изменения", "Процесс", "", "Закреплено", "Изменения", "Процесс", "", "Файлы", "Git", "Браузер", "Терминал"],
+        Assert.Equal(["Изменения", "Процесс", "Процессы и порты", "", "Закреплено", "Изменения", "Процесс", "Процессы и порты", "", "Файлы", "Git", "Браузер", "Терминал"],
             dock.Menu.Select(item => item.Title).ToArray());
-        Assert.Equal([MenuEntryKind.Toggle, MenuEntryKind.Toggle, MenuEntryKind.Separator, MenuEntryKind.Heading,
-                MenuEntryKind.Toggle, MenuEntryKind.Toggle, MenuEntryKind.Separator, MenuEntryKind.Later, MenuEntryKind.Later, MenuEntryKind.Later, MenuEntryKind.Later],
+        Assert.Equal([MenuEntryKind.Toggle, MenuEntryKind.Toggle, MenuEntryKind.Toggle, MenuEntryKind.Separator, MenuEntryKind.Heading,
+                MenuEntryKind.Toggle, MenuEntryKind.Toggle, MenuEntryKind.Toggle, MenuEntryKind.Separator, MenuEntryKind.Later, MenuEntryKind.Later, MenuEntryKind.Later, MenuEntryKind.Later],
             dock.Menu.Select(item => item.Kind).ToArray());
-        var files = dock.Menu[7];
+        var files = dock.Menu[9];
         Assert.Equal(("позже", false, true), (files.Hint, files.IsClickable, files.IsEnabled)); // заглушка: тусклая, некликабельная, но не «выключена» — рисуется тусклой подписью
 
         dock.Menu[0].IsChecked = false; // сняли галочку «Изменения»
         Assert.False(dock.Panel("changes")!.IsVisible);
         Assert.False(dock.Menu[0].IsChecked);
-        Assert.False(dock.Menu[4].IsEnabled); // «закреплено» скрытой панели не переключают
+        Assert.False(dock.Menu[5].IsEnabled); // «закреплено» скрытой панели не переключают
         Assert.False(store.Current!.Panels![0].Visible);
 
         dock.Show("changes"); // вернули из вида — галочка встала
         Assert.True(dock.Menu[0].IsChecked);
-        Assert.True(dock.Menu[4].IsEnabled);
+        Assert.True(dock.Menu[5].IsEnabled);
 
-        dock.Menu[5].IsChecked = false; // открепили «Процесс»
+        dock.Menu[6].IsChecked = false; // открепили «Процесс»
         Assert.True(dock.Panel("process")!.IsTab);
-        Assert.False(dock.Menu[5].IsChecked);
+        Assert.False(dock.Menu[6].IsChecked);
         Assert.False(store.Current.Panels[1].Pinned);
     }
 
@@ -92,20 +93,20 @@ public class DockViewModelTests
         Assert.False(dock.Panel("changes")!.IsDropBefore);
         Assert.Null(dock.Dragging);
         Assert.False(dock.Panel("process")!.IsDragging);
-        Assert.Equal(["changes", "process"], dock.Panels.Select(panel => panel.Key).ToArray());
+        Assert.Equal(["changes", "process", "processes"], dock.Panels.Select(panel => panel.Key).ToArray());
 
         dock.StartDrag("process");
         dock.SetDropTarget("changes");
         dock.EndDrag(true);
-        Assert.Equal(["process", "changes"], dock.Panels.Select(panel => panel.Key).ToArray());
-        Assert.Equal(["process", "changes"], store.Current!.Panels!.Select(panel => panel.Key).ToArray());
+        Assert.Equal(["process", "changes", "processes"], dock.Panels.Select(panel => panel.Key).ToArray());
+        Assert.Equal(["process", "changes", "processes"], store.Current!.Panels!.Select(panel => panel.Key).ToArray());
         Assert.False(dock.Panel("process")!.IsDragging);
 
         dock.StartDrag("process");
         dock.SetDropTarget(null); // «в конец» — линия под последней показанной
-        Assert.True(dock.Panel("changes")!.IsDropAfter);
+        Assert.True(dock.Panel("processes")!.IsDropAfter);
         dock.EndDrag(true);
-        Assert.Equal(["changes", "process"], dock.Panels.Select(panel => panel.Key).ToArray());
+        Assert.Equal(["changes", "processes", "process"], dock.Panels.Select(panel => panel.Key).ToArray());
     }
 
     [Fact]
@@ -113,10 +114,11 @@ public class DockViewModelTests
     {
         var dock = new DockViewModel(new ShellLayoutSettings());
         Assert.Null(dock.Panel("changes")!.Content);
-        var panels = new Session.SessionPanelsViewModel(null!, null!);
+        var panels = new Session.SessionPanelsViewModel(null!, null!, () => null);
         dock.Attach(panels);
         Assert.Same(panels.Changes, dock.Panel("changes")!.Content);
         Assert.Same(panels.Process, dock.Panel("process")!.Content);
+        Assert.Same(panels.Processes, dock.Panel("processes")!.Content);
         dock.Attach(null);
         Assert.Null(dock.Panel("changes")!.Content);
     }

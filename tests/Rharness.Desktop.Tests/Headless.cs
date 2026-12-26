@@ -13,6 +13,23 @@ namespace Rharness.Desktop.Tests;
 /// </summary>
 public static class HeadlessApp
 {
+    /// <summary>
+    /// Каталог данных оболочки для тестов — временный: <c>MainWindow</c> ставит файловые магазины (раскладка, метка
+    /// обновлений) по <c>RHARNESS_DATA_DIR</c>, и без этого тест, не передавший свой магазин, писал бы раскладку панелей
+    /// владельцу в <c>%LOCALAPPDATA%\rharness-data\shell-layout.json</c> (случилось в R0.6b — починено здесь).
+    /// </summary>
+    static HeadlessApp()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rharness-desktop-tests");
+        if (Directory.Exists(dir))
+        {
+            Directory.Delete(dir, recursive: true); // раскладка прошлого прогона не должна течь в этот
+        }
+
+        Directory.CreateDirectory(dir);
+        Environment.SetEnvironmentVariable("RHARNESS_DATA_DIR", dir);
+    }
+
     /// <summary>Skia (не заглушка рисования): настоящий замер текста и возможность снять кадр окна в PNG. Шрифты — те же
     /// ассеты, что и в окне (StekloFonts: Inter + JetBrains Mono), иначе снимки рисовались бы системным Segoe UI.</summary>
     public static AppBuilder BuildAvaloniaApp() =>
