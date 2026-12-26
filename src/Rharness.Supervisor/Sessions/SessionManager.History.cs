@@ -18,6 +18,7 @@ public sealed partial class SessionManager
     public Task<SessionHistoryResult> HistoryAsync(SessionHistoryParams parms, CancellationToken ct) =>
         Guard(() => Task.FromResult(History(parms)));
 
+    /// <summary>Ручное имя: с этого момента автоматическое (микрозапрос R0.5c) его не перезаписывает — флаг в памяти и в базе (схема 15).</summary>
     public Task<EmptyResult> RenameAsync(SessionRenameParams parms, CancellationToken ct) =>
         Guard(() =>
         {
@@ -26,9 +27,10 @@ public sealed partial class SessionManager
             if (live is not null)
             {
                 live.Title = title;
+                live.MarkTitleManual();
             }
 
-            store.SetTitle(parms.SessionId, title);
+            store.SetTitle(parms.SessionId, title, manual: true);
             return Task.FromResult(new EmptyResult());
         });
 

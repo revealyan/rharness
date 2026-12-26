@@ -12,13 +12,14 @@ public sealed partial class SqliteSessionStore
         command.CommandText = """
             INSERT INTO sessions (id, harness, account_id, project_path, title, model, permission_mode, state,
                                   created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason,
-                                  source, archived_at, project_id)
+                                  source, archived_at, project_id, title_manual)
             VALUES (@id, @harness, @account, @project, @title, @model, @permission, @state,
-                    @created, @last, @harnessId, @parent, @exit, @endReason, @source, @archived, @projectId)
+                    @created, @last, @harnessId, @parent, @exit, @endReason, @source, @archived, @projectId, @titleManual)
             ON CONFLICT(id) DO UPDATE SET
                 title = @title, model = @model, permission_mode = @permission, state = @state,
                 last_event_at = @last, harness_session_id = @harnessId, parent_session_id = @parent,
-                exit_code = @exit, end_reason = @endReason, source = @source, archived_at = @archived, project_id = @projectId
+                exit_code = @exit, end_reason = @endReason, source = @source, archived_at = @archived, project_id = @projectId,
+                title_manual = @titleManual
             """;
         command.Parameters.AddWithValue("@id", record.Id);
         command.Parameters.AddWithValue("@harness", record.Harness);
@@ -37,15 +38,17 @@ public sealed partial class SqliteSessionStore
         command.Parameters.AddWithValue("@source", record.Source is { } source ? (object?)DbFormat.Name(source) : DBNull.Value);
         command.Parameters.AddWithValue("@archived", record.ArchivedAt is { } archived ? (object?)DbFormat.Time(archived) : DBNull.Value);
         command.Parameters.AddWithValue("@projectId", (object?)record.ProjectId ?? DBNull.Value);
+        command.Parameters.AddWithValue("@titleManual", record.TitleManual ? 1 : 0);
         command.ExecuteNonQuery();
     });
 
     /// <inheritdoc />
-    public void SetTitle(string sessionId, string title) => Write(command =>
+    public void SetTitle(string sessionId, string title, bool manual = false) => Write(command =>
     {
-        command.CommandText = "UPDATE sessions SET title = @title WHERE id = @id";
+        command.CommandText = "UPDATE sessions SET title = @title, title_manual = @manual WHERE id = @id";
         command.Parameters.AddWithValue("@id", sessionId);
         command.Parameters.AddWithValue("@title", title);
+        command.Parameters.AddWithValue("@manual", manual ? 1 : 0);
         command.ExecuteNonQuery();
     });
 

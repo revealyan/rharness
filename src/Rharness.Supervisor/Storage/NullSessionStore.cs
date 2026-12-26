@@ -14,7 +14,7 @@ public sealed class NullSessionStore : ISessionStore
     {
     }
 
-    public void SetTitle(string sessionId, string title)
+    public void SetTitle(string sessionId, string title, bool manual = false)
     {
     }
 

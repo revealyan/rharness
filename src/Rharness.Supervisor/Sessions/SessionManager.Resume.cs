@@ -3,8 +3,9 @@ using Rharness.Supervisor.Host;
 
 namespace Rharness.Supervisor.Sessions;
 
-/// <summary>Что нужно для продолжения: id сессии харнеса (из init прошлой сессии) и чьё имя наследуем.</summary>
-public sealed record Resume(string HarnessSessionId, string? Title);
+/// <summary>Что нужно для продолжения: id сессии харнеса (из init прошлой сессии), чьё имя наследуем и было ли оно ручным
+/// (тогда и у продолжения имя не трогает автоматическое, R0.5c).</summary>
+public sealed record Resume(string HarnessSessionId, string? Title, bool TitleManual = false);
 
 /// <summary>
 /// Продолжение сессии (features 7.2, R0.5): <c>session/start</c> с <c>resumeSessionId</c> = нашей закрытой или умершей
@@ -34,6 +35,6 @@ public sealed partial class SessionManager
             throw SessionErrors.NotSupported("resume:" + parms.Harness);
         }
 
-        return new Resume(parent.HarnessSessionId, parent.Title);
+        return new Resume(parent.HarnessSessionId, parent.Title, parent.TitleManual);
     }
 }
