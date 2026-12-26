@@ -57,8 +57,12 @@ internal static class ClaudeResultMapper
     {
         ctx.State.ResetStreaming();
         var isError = message.Bool("is_error") ?? false;
+        // прерывание видно по нашему флагу, а без него — по terminal_reason (aborted_streaming — текст, aborted_tools — инструмент; живьём 2.1.229)
+        // или stop_reason "interrupted" (старые версии)
+        var terminal = message.String("terminal_reason");
         var interrupted = ctx.State.InterruptRequested
-            || message.String("terminal_reason") == ClaudeProtocol.AbortedStreaming
+            || terminal == ClaudeProtocol.AbortedStreaming
+            || terminal == ClaudeProtocol.AbortedTools
             || message.String("stop_reason") == "interrupted";
         ctx.State.InterruptRequested = false;
 

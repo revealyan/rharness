@@ -114,7 +114,7 @@ public sealed partial class SessionManager
 
         try
         {
-            await session.Adapter.SendMessageAsync(text, ct);
+            await session.Adapter.SendMessageAsync(new UserInput(text), ct);
         }
         catch
         {

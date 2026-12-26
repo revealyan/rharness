@@ -57,19 +57,24 @@ public sealed partial class ClaudeAdapter : IHarnessAdapter
 
         // Claude Code присылает system/init только когда начинается ход — то есть когда придёт первое сообщение
         // (проверено живьём: с открытым пустым stdin CLI молчит). Поэтому промпт уходит сразу, как в Agent SDK,
-        // а HarnessRun.Init завершается уже после него.
-        if (spec.Prompt is { } prompt)
+        // а HarnessRun.Init завершается уже после него. Вложения к промпту (R0.4) — content-блоками в том же кадре.
+        if (spec.Prompt is not null || spec.PromptAttachments is { Count: > 0 })
         {
-            await WriteFrameAsync(ClaudeFrames.UserMessage(prompt), ct);
+            ClaudeInputWriter.Check(spec.PromptAttachments);
+            await WriteFrameAsync(ClaudeInputWriter.Build(new UserInput(spec.Prompt ?? string.Empty, spec.PromptAttachments)), ct);
         }
 
         return new HarnessRun(state.Init.Task, channel.Reader.ReadAllAsync(CancellationToken.None));
     }
 
-    public async Task SendMessageAsync(string text, CancellationToken ct)
+    /// <inheritdoc />
+    public void CheckAttachments(IReadOnlyList<Attachment>? attachments) => ClaudeInputWriter.Check(attachments);
+
+    public async Task SendMessageAsync(UserInput input, CancellationToken ct)
     {
         await ReadyAsync(ct);
-        await WriteFrameAsync(ClaudeFrames.UserMessage(text), ct);
+        ClaudeInputWriter.Check(input.Attachments);
+        await WriteFrameAsync(ClaudeInputWriter.Build(input), ct);
     }
 
     public async Task RespondApprovalAsync(string approvalId, ApprovalDecision decision, CancellationToken ct)

@@ -46,6 +46,8 @@ internal static class ClaudeProtocol
     public const string EndTurn = "end_turn";
     public const string MaxTokens = "max_tokens";
     public const string AbortedStreaming = "aborted_streaming";
+    /// <summary>Прерывание во время работы инструмента (живьём 2.1.229: <c>stop_reason: "tool_use"</c>, <c>is_error: true</c>).</summary>
+    public const string AbortedTools = "aborted_tools";
 
     /// <summary>Префикс request_id наших control-запросов (interrupt) — чтобы отличать от запросов харнеса.</summary>
     public const string RequestIdPrefix = "rharness-";

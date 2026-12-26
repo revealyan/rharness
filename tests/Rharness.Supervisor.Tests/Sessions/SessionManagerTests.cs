@@ -10,21 +10,33 @@ public class SessionManagerTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
+    /// <summary>R0.4: реплика во время хода больше не <c>SESSION_BUSY</c> — она в очереди отправки и уходит харнесу после <c>turnEnd</c>.</summary>
     [Fact]
-    public async Task Сообщение_ХодИдёт_SessionBusy_ПослеTurnEnd_УходитВАдаптер()
+    public async Task Сообщение_ХодИдёт_ВОчереди_ПослеТurnEnd_УходитВАдаптер()
     {
         var setup = new SessionsTestSetup();
         var (adapter, result) = await setup.StartAsync(prompt: "Привет", ct: Ct);
 
-        var busy = await SessionAssert.ErrorOf(setup.Manager.SendMessageAsync(new(result.SessionId, "ещё"), Ct));
-        Assert.Equal((int)RpcErrorCode.SessionBusy, busy.Code);
+        await setup.Manager.SendMessageAsync(new(result.SessionId, "ещё"), Ct);
+        Assert.Empty(adapter.Messages); // харнес её ещё не получил (промпт ушёл спекой запуска, не sendMessage)
 
         adapter.Emit(new TurnEndEvent(result.SessionId, 0, default, 10, StopReason.EndTurn));
-        await setup.WaitForEventsAsync(3, Ct); // userMessage (промпт) + processState + turnEnd
-        Assert.Equal(SessionPhase.Idle, setup.Manager.List()[0].Phase);
+        await setup.WaitUntilAsync(() => adapter.Messages.Count == 1, Ct);
+        adapter.Emit(new TextDeltaEvent(result.SessionId, 0, default, "ответ")); // ход по реплике из очереди пошёл
+        var events = await setup.WaitForEventsAsync(5, Ct); // userMessage (промпт) + processState + turnEnd + userMessage (очередь) + textDelta
+        Assert.Equal(new[] { "ещё" }, adapter.Messages);
+        Assert.Equal(new[] { Kinds.UserMessage, Kinds.ProcessState, Kinds.TurnEnd, Kinds.UserMessage, Kinds.TextDelta }, events.Select(e => e.Kind).ToArray());
+        Assert.Equal(SessionPhase.Running, setup.Manager.List()[0].Phase); // второй ход начался сам
+    }
 
-        await setup.Manager.SendMessageAsync(new(result.SessionId, "второй ход"), Ct);
-        Assert.Equal(new[] { "второй ход" }, adapter.Messages);
+    [Fact]
+    public async Task Сообщение_ВОчереди_КогдаХодСвободен_УходитСразу()
+    {
+        var setup = new SessionsTestSetup();
+        var (adapter, result) = await setup.StartAsync(ct: Ct);
+
+        await setup.Manager.SendMessageAsync(new(result.SessionId, "первый"), Ct);
+        Assert.Equal(new[] { "первый" }, adapter.Messages);
         Assert.Equal(SessionPhase.Running, setup.Manager.List()[0].Phase);
     }
 

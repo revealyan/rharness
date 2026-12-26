@@ -16,6 +16,7 @@ namespace Rharness.Adapters;
 /// <param name="PermissionMode">Режим прав; null — дефолт харнеса.</param>
 /// <param name="ResumeId">Id сессии харнеса (не наш!) для продолжения — Claude Code: <c>--resume &lt;id&gt;</c>; адаптер без
 /// возможности <c>resume</c> его не принимает (супервизор проверяет по <c>Capabilities</c> до запуска → NOT_SUPPORTED).</param>
+/// <param name="PromptAttachments">R0.4: вложения к первому ходу (<see cref="Prompt"/> может быть пустым при непустом списке).</param>
 public sealed record RunSpec(
     string SessionId,
     string ExePath,
@@ -25,4 +26,5 @@ public sealed record RunSpec(
     string? Prompt = null,
     string? Model = null,
     PermissionMode? PermissionMode = null,
-    string? ResumeId = null);
+    string? ResumeId = null,
+    IReadOnlyList<Attachment>? PromptAttachments = null);

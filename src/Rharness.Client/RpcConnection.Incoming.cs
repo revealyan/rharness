@@ -29,6 +29,8 @@ public sealed partial class RpcConnection
 
     /// <summary>Уведомление <c>accounts/usageChanged</c> (R0.8c): фоновый опрос обновил лимиты аккаунта.</summary>
     public event Action<AccountsUsageChangedNotification>? UsageChanged;
+    /// <summary>R0.4: реплика из очереди супервизора вернулась (Esc до того, как харнес её получил) — текст и вложения назад в инпут.</summary>
+    public event Action<UserMessageReturnedNotification>? UserMessageReturned;
 
     /// <summary>Уведомление, которого клиент не знает, или событие с незнакомым kind — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification;
@@ -84,6 +86,9 @@ public sealed partial class RpcConnection
                     break;
                 case Methods.ProcessSnapshot:
                     Raise(ProcessSnapshot, Read<ProcessSnapshotNotification>(notification));
+                    break;
+                case Methods.SessionUserMessageReturned:
+                    Raise(UserMessageReturned, Read<UserMessageReturnedNotification>(notification));
                     break;
                 default:
                     Raise(UnknownNotification, notification);

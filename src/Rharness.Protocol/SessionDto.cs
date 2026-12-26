@@ -20,6 +20,8 @@ public enum SessionState { Idle, Running, Waiting, Exited }
 /// <param name="ResumeSessionId">R0.5: продолжить нашу сессию с этим id (закрытую или умершую) — харнес получает
 /// <c>--resume &lt;harness_session_id&gt;</c>; новая сессия получает новый id и <c>parentId</c> = этому. С ним <c>prompt</c> обязателен
 /// (Claude Code не присылает init без хода — проверено на 2.1.229) и харнес должен уметь resume (иначе -32014).</param>
+/// <param name="Attachments">R0.4: вложения к первому сообщению — тот же композер, что и для <c>sendMessage</c>; уходят харнесу
+/// content-блоками рядом с <c>prompt</c>. Без промпта — тоже ход (картинка без текста — проверено живьём).</param>
 public sealed record SessionStartParams(
     string Harness,
     string ProjectPath,
@@ -29,7 +31,8 @@ public sealed record SessionStartParams(
     string? Prompt = null,
     string? Branch = null,
     string? Worktree = null,
-    string? ResumeSessionId = null);
+    string? ResumeSessionId = null,
+    Attachment[]? Attachments = null);
 
 /// <summary><c>result</c> запроса <c>session/start</c> — отвечается после init-сообщения харнеса, поэтому модель и права известны.</summary>
 /// <param name="Commands">Id команд меню сессии (R0.6, тот же список, что <c>session/commands</c>); null — старый супервизор.</param>
@@ -42,7 +45,9 @@ public sealed record SessionStartResult(
     string[]? Commands = null);
 
 /// <summary><c>params</c> запроса <c>session/sendMessage</c>.</summary>
-public sealed record SessionSendMessageParams(string SessionId, string Text);
+/// <param name="Text">Текст реплики; пустым может быть только с вложениями (картинка без подписи).</param>
+/// <param name="Attachments">R0.4: вложения — файлы и картинки (features 1.17); null — только текст.</param>
+public sealed record SessionSendMessageParams(string SessionId, string Text, Attachment[]? Attachments = null);
 
 /// <summary><c>params</c> запроса <c>session/interrupt</c>.</summary>
 public sealed record SessionInterruptParams(string SessionId);

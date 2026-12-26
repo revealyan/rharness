@@ -20,8 +20,14 @@ public interface IHarnessAdapter : IAsyncDisposable
     /// по <see cref="Capabilities"/>.Resume до запуска и отвечает NOT_SUPPORTED, так что сюда это не доходит).</exception>
     Task<HarnessRun> StartAsync(RunSpec spec, CancellationToken ct);
 
-    /// <summary>Сообщение пользователя — новый ход харнеса (одно сообщение → один <c>turnEnd</c>).</summary>
-    Task SendMessageAsync(string text, CancellationToken ct);
+    /// <summary>
+    /// Проверить вложения до начала хода (R0.4): что этот харнес не примет — <see cref="HarnessAttachmentException"/>
+    /// (супервизор → -32602 <c>{field: "attachments", reason, name}</c>). Без вложений — ничего не делает.
+    /// </summary>
+    void CheckAttachments(IReadOnlyList<Attachment>? attachments);
+
+    /// <summary>Сообщение пользователя — новый ход харнеса (одно сообщение → один <c>turnEnd</c>); вложения — как их понимает харнес.</summary>
+    Task SendMessageAsync(UserInput input, CancellationToken ct);
 
     /// <summary>Ответ на запрос прав: <paramref name="approvalId"/> — <c>approvalId</c> из события <c>approval</c>.</summary>
     Task RespondApprovalAsync(string approvalId, ApprovalDecision decision, CancellationToken ct);

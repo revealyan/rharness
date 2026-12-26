@@ -25,6 +25,20 @@ public class ClaudeCompactTests
         Assert.Equal(5100, AdapterTestRun.Single<UsageEvent>(events).ContextUsedTokens);
     }
 
+    /// <summary>R0.4, статус-бар (features 1.25): автокомпакт — то же <c>system/compact_boundary</c>, <c>trigger: "auto"</c>
+    /// (значение сверено по CLI 2.1.229: компакция вызывается с <c>trigger:"auto"</c>; живьём дождаться автокомпакта дорого).</summary>
+    [Fact]
+    public async Task АвтоКомпакт_ТриггерAuto_МетаданныеТеЖе()
+    {
+        var boundary = """{"type":"system","subtype":"compact_boundary","session_id":"s","uuid":"u","compact_metadata":{"trigger":"auto","pre_tokens":367000,"post_tokens":12000,"cumulative_dropped_tokens":355000,"duration_ms":41000}}""";
+        var result = """{"type":"result","subtype":"success","is_error":false,"num_turns":0,"stop_reason":null,"duration_ms":41020,"result":"","session_id":"s","usage":{"input_tokens":12100,"output_tokens":0}}""";
+        var (_, events) = await AdapterTestRun.RunAsync(new FakeProcessLauncher(0, "", AdapterTestRun.Fixture("text-turn.jsonl")[0], boundary, result));
+
+        var auto = AdapterTestRun.Single<CompactBoundaryEvent>(events);
+        Assert.Equal((CompactTrigger.Auto, 367000, 12000, 41000), (auto.Trigger, auto.PreTokens, auto.PostTokens, auto.DurationMs));
+        Assert.Equal(12100, AdapterTestRun.Single<UsageEvent>(events).ContextUsedTokens); // счётчик контекста после компакции — из следующего usage
+    }
+
     [Fact]
     public void Capabilities_Claude_ОбъявляетSlashCommands()
     {

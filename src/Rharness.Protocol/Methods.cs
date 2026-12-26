@@ -46,6 +46,8 @@ public static class Methods
     public const string SessionRename = "session/rename";
     public const string SessionArchive = "session/archive";
     public const string SessionEvent = "session/event";
+    /// <summary>R0.4: реплика из очереди возвращена в инпут (Esc до того, как харнес её получил).</summary>
+    public const string SessionUserMessageReturned = "session/userMessageReturned";
 
     // foreign/* — чужие сессии харнеса в его родном хранилище (R0.3b): список, импорт в нашу базу, забыть
     public const string ForeignList = "foreign/list";

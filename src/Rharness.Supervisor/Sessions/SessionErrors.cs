@@ -65,6 +65,11 @@ public static class SessionErrors
 
     public static RpcException NotSupported(string feature) => new(HostErrors.NotSupported(feature));
 
+    /// <summary>-32602 <c>{field: "attachments", reason, name?}</c> (R0.4): <c>tooLarge</c> · <c>missingData</c> · <c>invalid</c> ·
+    /// <c>unsupportedAttachment</c> (харнес не примет) · <c>invalidData</c> (base64 битый); <paramref name="name"/> — какое вложение.</summary>
+    public static RpcException Attachments(string reason, string? name) =>
+        Fail(RpcErrorCode.InvalidParams, "Invalid params", Data(("field", "attachments"), ("reason", reason), ("name", name)));
+
     /// <summary>Имя enum на проводе — camelCase строкой, как его пишет протокол.</summary>
     private static string Wire<T>(T value) where T : struct, Enum
     {
