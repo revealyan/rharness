@@ -98,7 +98,8 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
 
     public bool CanCommitRename => IsRenaming && !string.IsNullOrWhiteSpace(RenameText);
 
-    /// <summary>Есть хоть одна видимая строка (поиск не спрятал все) — группа показана.</summary>
+    /// <summary>Есть хоть одна видимая строка (поиск не спрятал все) — группа показана. Пустой проект (сессий ещё нет)
+    /// показан всегда — по имени/пути он тоже участвует в поиске; «прочая папка» пустой не бывает (уходит с последней строкой).</summary>
     public bool IsVisible { get; private set; } = true;
 
     /// <summary>Идёт поиск — дерево распрямлено, показаны только подходящие строки.</summary>
@@ -164,9 +165,14 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
             }
         }
 
-        IsVisible = Sessions.Any(session => !session.IsHidden);
+        IsVisible = Sessions.Count == 0 ? GroupMatches(_query) : Sessions.Any(session => !session.IsHidden);
         RaiseChanged(nameof(IsVisible), nameof(IsSearching), nameof(LastEventAt), nameof(NeedsAttention), nameof(WaitingCount), nameof(VisibleCount));
     }
+
+    /// <summary>Имя или путь проекта содержит подстроку (без регистра); пустая строка — подходит всё.</summary>
+    private bool GroupMatches(string query) => query.Length == 0
+        || Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || ProjectPath.Contains(query, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Строка и все её потомки: в обычном режиме — под родителем (depth 1), свёрнутый родитель прячет дочерние;
     /// в поиске — только подходящие, распрямлены (depth 0).</summary>

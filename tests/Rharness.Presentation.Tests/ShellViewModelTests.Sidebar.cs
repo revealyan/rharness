@@ -65,6 +65,28 @@ public partial class ShellViewModelTests
     }
 
     [Fact]
+    public async Task ПустойПроект_ВиденПослеПоиска_ИщетсяПоИмениПути()
+    {
+        await using var supervisor = SidebarSupervisor();
+        await using var app = await PresentationTest.ConnectAsync(supervisor);
+        var shell = app.Shell!;
+        var empty = shell.Projects.First(g => g.ProjectId == "p_2");
+        Assert.True(empty.IsVisible); // на старте виден
+
+        shell.SearchText = "фрилан"; // поиск по строкам не должен прятать пустой проект целиком... прячёт: имя не подходит
+        Assert.False(empty.IsVisible);
+        shell.ClearSearch();
+        Assert.True(empty.IsVisible); // живая проверка R0.3: после очистки пустой проект пропадал (Rebuild считал IsVisible по строкам)
+
+        shell.SearchText = "EMPTY"; // по имени проекта — без регистра
+        Assert.True(empty.IsVisible);
+        Assert.False(shell.HasNoResults);
+        shell.SearchText = @"work\empty"; // и по пути
+        Assert.True(empty.IsVisible);
+        Assert.Equal(0, empty.VisibleCount); // строк в нём нет — только шапка
+    }
+
+    [Fact]
     public async Task Дочки_ПодРодителем_Отступ16_РодительВнеСписка_ОбычнаяСтрока_Сворачиваются()
     {
         await using var supervisor = SidebarSupervisor();
