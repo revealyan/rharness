@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1217">
+  <meta name="referrer" content="no-referrer">
+  <title>rharness · Remote control</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="back" class="icon hidden" aria-label="К списку сессий">‹</button>
+    <div class="title">
+      <b id="title">rharness</b>
+      <span id="subtitle" class="muted">сессии</span>
+    </div>
+    <button id="new" class="icon hidden" aria-label="Новая сессия" title="Новая сессия">+</button>
+    <span id="conn" class="conn"><i></i><span>нет связи</span></span>
+  </header>
+
+  <main id="list" class="list"></main>
+
+  <main id="session" class="session hidden">
+    <div id="approvals"></div>
+    <div id="transcript"></div>
+  </main>
+
+  <form id="start" class="session hidden">
+    <input id="project" class="bubble ai" placeholder="Папка проекта (полный путь)" autocomplete="off">
+    <textarea id="first" class="bubble ai" rows="3" placeholder="Первое сообщение…"></textarea>
+    <div class="acts"><button type="submit" class="btn primary">Запустить</button></div>
+  </form>
+
+  <form id="composer" class="composer hidden">
+    <textarea id="input" rows="1" placeholder="Сообщение…" enterkeyhint="send"></textarea>
+    <button id="stop" type="button" class="stop hidden" title="Прервать">■</button>
+    <button type="submit" class="send" title="Отправить">➤</button>
+  </form>
+
+  <div id="banner" class="banner hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

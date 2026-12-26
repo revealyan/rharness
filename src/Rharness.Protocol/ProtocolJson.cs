@@ -193,6 +193,16 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(SkillIdParams))]
 [JsonSerializable(typeof(SkillsToggleParams))]
 
+// remote/* — Remote control: прямой доступ по LAN / Tailscale (R0.10a)
+[JsonSerializable(typeof(RemoteEnableParams))]
+[JsonSerializable(typeof(RemoteAddress))]
+[JsonSerializable(typeof(RemoteEnableResult))]
+[JsonSerializable(typeof(RemoteStatusResult))]
+[JsonSerializable(typeof(RemoteRevokeParams))]
+[JsonSerializable(typeof(RemoteHandshakeParams))]
+[JsonSerializable(typeof(RemoteHandshakeResult))]
+[JsonSerializable(typeof(RemotePingResult))]
+
 // события session/event — union по kind
 [JsonSerializable(typeof(SessionEvent))]
 public sealed partial class ProtocolJson : JsonSerializerContext;
