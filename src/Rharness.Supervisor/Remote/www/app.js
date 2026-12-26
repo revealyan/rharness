@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const token = decodeURIComponent(location.hash.slice(1));
-  const S = { ws: null, open: false, retry: 0, allowStart: false, sessions: [], current: null, events: new Map(), approvals: new Map(), waiting: new Map(), nextId: 1 };
+  const S = { ws: null, open: false, retry: 0, allowStart: false, sessions: [], current: null, events: new Map(), approvals: new Map(), waiting: new Map(), pending: [], nextId: 1 };
 
   // ---------- JSON-RPC ----------
   function call(method, params = {}) {
@@ -27,12 +27,17 @@
       return msg.error ? w.reject(msg.error) : w.resolve(msg.result);
     }
     if (msg.method === 'session/event') onEvent(msg.params);
+    // R0.4: реплика из очереди вернулась в инпут оболочки (Esc) — харнес её не получил, с телефона её тоже снять
+    if (msg.method === 'session/userMessageReturned') forgetPending(msg.params.sessionId, msg.params.text);
   }
+  // Реплика человека приходит событием userMessage только перед первым событием хода (R0.4), поэтому после sendMessage показываем её сами (pending) и снимаем при эхе
+  function forgetPending(sessionId, text) { const i = S.pending.findIndex((p) => p.sessionId === sessionId && p.text === text); if (i >= 0) { S.pending.splice(i, 1); scheduleRender(); } }
   function onRequest(msg) {
     S.ws.send(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: null })); // карточку видели; решение — отдельным вызовом
     if (msg.method === 'approval/request') { S.approvals.set(msg.params.approvalId, msg.params); renderApprovals(); scheduleList(); }
   }
   function onEvent(e) {
+    if (e.kind === 'userMessage') forgetPending(e.sessionId, e.text);
     if (e.kind === 'approval') e.status === 'pending' ? S.approvals.set(e.approvalId, e) : S.approvals.delete(e.approvalId);
     if (S.approvals.size || e.kind === 'approval') renderApprovals();
     if (e.sessionId === S.current) { S.events.set(e.seq, e); scheduleRender(); }
@@ -143,6 +148,7 @@
       else if (b.t === 'think') root.append(details(`Размышление${sec(b.ms)}`, b.text, `thinking${b.ms == null ? ' live' : ''}`));
       else root.append(details(`${b.name}${sec(b.ms)}${b.isError ? ' · ошибка' : ''}${b.exit != null ? ` · код ${b.exit}` : ''}`, [b.cmd, b.input, b.diff, b.output].filter(Boolean).join('\n\n'), b.live ? 'live' : ''));
     }
+    for (const p of S.pending) if (p.sessionId === S.current) root.append(el('div', 'bubble me pending', p.text));
     $('session').scrollTop = $('session').scrollHeight;
   }
 
@@ -173,7 +179,7 @@
   $('composer').onsubmit = (e) => {
     e.preventDefault();
     const text = $('input').value.trim();
-    if (text && S.current) call('session/sendMessage', { sessionId: S.current, text }).then(() => { $('input').value = ''; $('input').style.height = ''; }).catch((x) => toast(fail(x)));
+    if (text && S.current) call('session/sendMessage', { sessionId: S.current, text }).then(() => { S.pending.push({ sessionId: S.current, text }); $('input').value = ''; $('input').style.height = ''; scheduleRender(); }).catch((x) => toast(fail(x)));
   };
   $('input').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('composer').requestSubmit(); } };
   $('input').oninput = function () { this.style.height = 'auto'; this.style.height = `${Math.min(120, this.scrollHeight)}px`; };

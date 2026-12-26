@@ -12,8 +12,8 @@ namespace Rharness.Supervisor.Remote;
 /// </summary>
 public sealed class RemoteHub
 {
-    /// <summary>Что из канала оболочки нужно телефону: транскрипт, задачи стикера, запросы прав.</summary>
-    public static readonly string[] Forwarded = [Methods.SessionEvent, Methods.SessionTasksChanged, Methods.ApprovalRequest];
+    /// <summary>Что из канала оболочки нужно телефону: транскрипт, задачи стикера, запросы прав, реплика, вернувшаяся в инпут (R0.4).</summary>
+    public static readonly string[] Forwarded = [Methods.SessionEvent, Methods.SessionTasksChanged, Methods.ApprovalRequest, Methods.SessionUserMessageReturned];
 
     private const string MethodKey = "\"method\":\"";
 

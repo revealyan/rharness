@@ -75,6 +75,32 @@ public partial class RemoteServerTests
     }
 
     [Fact]
+    public async Task Очередь_ПрерываниеСТелефона_ВозвратРеплики_ДошёлТелефону()
+    {
+        await using var setup = await new RemoteTestSetup().InitializedAsync();
+        var enabled = await setup.EnableAsync();
+        var phone = await PhoneClient.ConnectAsync(RemoteTestSetup.BaseUri(enabled), Ct);
+        await using var _ = phone;
+        await phone.ConnectHandshakenAsync(enabled.Token);
+        await setup.Sessions.WaitUntilAsync(() => setup.Hub.Count == 1, Ct);
+        var (adapter, started) = await setup.Sessions.StartAsync("ход", Ct); // ход идёт
+
+        // сообщение с телефона во время хода — в очередь отправки (R0.4), харнес его ещё не получил
+        var sent = await phone.CallRawAsync(2, Methods.SessionSendMessage, Element($$"""{"sessionId":"{{started.SessionId}}","text":"в очереди"}"""));
+        Assert.Null(sent.Error);
+        Assert.Empty(adapter.Messages);
+        var stop = await phone.CallRawAsync(3, Methods.SessionInterrupt, Element($$"""{"sessionId":"{{started.SessionId}}"}"""));
+        Assert.Null(stop.Error);
+        adapter.Emit(new TurnEndEvent(started.SessionId, 0, default, 10, StopReason.Interrupted));
+
+        // реплика вернулась в инпут оболочки — уведомление ответвляется и телефону, чтобы снять свой «pending» пузырёк
+        var returned = await phone.NextPushOfMethodAsync(Methods.SessionUserMessageReturned, Ct);
+        Assert.Equal(("в очереди", started.SessionId), (returned.Params!.Value.GetProperty("text").GetString(), returned.Params.Value.GetProperty("sessionId").GetString()));
+        Assert.Equal(StopReason.Interrupted, ((TurnEndEvent)await phone.NextEventOfKindAsync("turnEnd", Ct)).StopReason);
+        Assert.Empty(adapter.Messages);
+    }
+
+    [Fact]
     public async Task SessionStart_СТелефона_ТолькоПриAllowStart()
     {
         await using var setup = await new RemoteTestSetup().InitializedAsync();
