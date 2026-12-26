@@ -69,6 +69,12 @@ public sealed partial class RemoteControl(
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            // порт без указания сохраняется от текущего включения — QR и закладка телефона остаются верными
+            if (parms.Port is null && Active is { } current)
+            {
+                parms = parms with { Port = current.Port };
+            }
+
             await StopLockedAsync().ConfigureAwait(false);
             var active = Start(parms, ttl);
             Volatile.Write(ref _active, active);
