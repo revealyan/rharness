@@ -33,39 +33,50 @@ public sealed class SwitchableTextWriter(TextWriter? log = null) : TextWriter
 
     public override void WriteLine() => _target?.WriteLine();
 
-    /// <summary>Все асинхронные записи базового <see cref="TextWriter"/> (в т. ч. <c>WriteAsync(string)</c>) идут сюда.</summary>
-    public override async Task WriteAsync(ReadOnlyMemory<char> value, CancellationToken ct = default)
+    /// <summary>
+    /// Все асинхронные записи — сюда, и пишут они <b>синхронно</b>: асинхронная запись в дуплексный пайп Windows
+    /// (<see cref="System.IO.Pipes.PipeStream"/>) во время висящего асинхронного чтения того же потока (цикл
+    /// <see cref="RpcHost"/>) никогда не завершается — проверено живьём; синхронная запись работает. Кадры маленькие,
+    /// буфер пайпа не переполняется; запись идёт под семафором <see cref="RpcWriter"/> — без перемешивания.
+    /// </summary>
+    public override Task WriteAsync(string? value) => WriteAsync(value.AsMemory(), default);
+
+    public override Task WriteAsync(char[] buffer, int index, int count) => WriteAsync(buffer.AsMemory(index, count), default);
+
+    public override Task WriteAsync(char value) => WriteAsync(new ReadOnlyMemory<char>([value]), default);
+
+    public override Task WriteAsync(ReadOnlyMemory<char> value, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         if (_target is not { } target)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         try
         {
-            await target.WriteAsync(value, ct).ConfigureAwait(false);
+            target.Write(value.Span);
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException)
         {
             Log($"канал закрыт — кадр не отправлен: {e.GetType().Name}");
         }
+
+        return Task.CompletedTask;
     }
 
-    public override async Task FlushAsync()
+    public override Task FlushAsync()
     {
-        if (_target is not { } target)
-        {
-            return;
-        }
-
         try
         {
-            await target.FlushAsync().ConfigureAwait(false);
+            _target?.Flush();
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException)
         {
             Log($"канал закрыт — сброс не удался: {e.GetType().Name}");
         }
+
+        return Task.CompletedTask;
     }
 
     private void Log(string message) => log?.WriteLine($"rharness-supervisor: {message}");
