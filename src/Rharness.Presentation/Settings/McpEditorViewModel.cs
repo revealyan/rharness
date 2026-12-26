@@ -133,10 +133,10 @@ public sealed partial class McpEditorViewModel : ViewModelBase
         internal set => Set(ref _error, value);
     }
 
-    /// <summary>Имя; для stdio — команда, для удалённого — адрес http(s); при правке спеки — все фиксированные значения заново.</summary>
+    /// <summary>Имя; для stdio — команда, для удалённого — адрес http(s). Спека не менялась — только имя (секреты целы); менялась — все фиксированные значения заново.</summary>
     public bool CanSave => _name.Trim().Length > 0
         && (IsStdio ? _command.Trim().Length > 0 : Uri.TryCreate(_url.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
-        && FixedValuesReady;
+        && (!IsSpecChanged || FixedValuesReady);
 
     /// <summary>«Сохранить» при правке спеки предупреждает, что секреты заменятся.</summary>
     public string SaveText => IsSpecChanged ? "Сохранить (заменить значения)" : "Сохранить";

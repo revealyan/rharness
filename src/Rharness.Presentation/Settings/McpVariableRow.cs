@@ -6,17 +6,22 @@ namespace Rharness.Presentation.Settings;
 /// </summary>
 public sealed class McpVariableRow : ViewModelBase
 {
+    private string _key;
     private string _value;
 
     public McpVariableRow(string key, string value, bool isFixed, string? mask = null)
     {
-        Key = key;
+        _key = key;
         _value = value;
         IsFixed = isFixed;
         Mask = mask;
     }
 
-    public string Key { get; }
+    public string Key
+    {
+        get => _key;
+        set => Set(ref _key, value);
+    }
 
     public string Value
     {

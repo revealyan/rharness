@@ -112,6 +112,9 @@ internal sealed class FakeSupervisor : IAsyncDisposable
     /// <summary>Первый запрос клиента с этим методом.</summary>
     public RpcMessage Request(string method) => Requests.First(r => r.Method == method);
 
+    /// <summary>Последний запрос клиента с этим методом (R0.8d: повторные defaults/set, storage/prune).</summary>
+    public RpcMessage LastRequest(string method) => Requests.Last(r => r.Method == method);
+
     public int Count(string method) => Requests.Count(r => r.Method == method);
 
     private static RpcError RpcErrorFor(int code, string message, string? dataJson) =>
