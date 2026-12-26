@@ -19,6 +19,12 @@ public sealed partial class RpcConnection
     /// <summary>Родной логин закончился: <c>accounts/loginFinished</c>.</summary>
     public event Action<LoginFinishedNotification>? LoginFinished;
 
+    /// <summary>R0.6: задачи стикера сессии изменились — список забирается <c>session/tasks</c>.</summary>
+    public event Action<SessionTasksChangedNotification>? TasksChanged;
+
+    /// <summary>R0.6: очередной снимок процессов и портов по подписке <c>process/watch</c>.</summary>
+    public event Action<ProcessSnapshotNotification>? ProcessSnapshot;
+
     /// <summary>Уведомление, которого клиент не знает, или событие с незнакомым kind — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification;
 
@@ -61,6 +67,12 @@ public sealed partial class RpcConnection
                     break;
                 case Methods.AccountsLoginFinished:
                     Raise(LoginFinished, Read<LoginFinishedNotification>(notification));
+                    break;
+                case Methods.SessionTasksChanged:
+                    Raise(TasksChanged, Read<SessionTasksChangedNotification>(notification));
+                    break;
+                case Methods.ProcessSnapshot:
+                    Raise(ProcessSnapshot, Read<ProcessSnapshotNotification>(notification));
                     break;
                 default:
                     Raise(UnknownNotification, notification);

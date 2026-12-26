@@ -30,6 +30,20 @@ public sealed partial class SupervisorClient
         remove => _connection.LoginFinished -= value;
     }
 
+    /// <summary>R0.6: задачи стикера сессии изменились (<c>session/tasksChanged</c>) — за списком в <see cref="Tasks"/> (<c>TasksAsync</c>).</summary>
+    public event Action<SessionTasksChangedNotification>? TasksChanged
+    {
+        add => _connection.TasksChanged += value;
+        remove => _connection.TasksChanged -= value;
+    }
+
+    /// <summary>R0.6: снимок процессов и портов по подписке <see cref="Processes"/>.<c>WatchAsync</c> (<c>process/snapshot</c>).</summary>
+    public event Action<ProcessSnapshotNotification>? ProcessSnapshot
+    {
+        add => _connection.ProcessSnapshot += value;
+        remove => _connection.ProcessSnapshot -= value;
+    }
+
     /// <summary>Супервизор спросил прав (<c>approval/request</c>): показать карточку; решение — <see cref="ApprovalApi.RespondAsync"/>.</summary>
     public event Action<ApprovalRequestParams>? ApprovalRequested
     {
