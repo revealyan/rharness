@@ -9,6 +9,7 @@ using Rharness.Supervisor.Git;
 using Rharness.Supervisor.Harnesses;
 using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Mcp;
+using Rharness.Supervisor.Remote;
 using Rharness.Supervisor.Sessions;
 using Rharness.Supervisor.Skills;
 using Rharness.Supervisor.Storage;
@@ -73,7 +74,10 @@ store.MarkAllExited();
 var mcp = new McpBlock(fileSystem, paths, secrets, http);
 var skills = new SkillsBlock(fileSystem, paths, http);
 static string[] Materialization(string? path, string flag) => path is null ? [] : [flag, path];
-var writer = new RpcWriter(stdout);
+// Remote control (R0.10a): исходящий канал ответвляется в RemoteHub — телефон получает те же session/event, tasksChanged
+// и approval/request, что оболочка. Без включённого remote ответвление ничего не стоит: ни сокетов, ни циклов.
+var remoteHub = new RemoteHub();
+var writer = new RpcWriter(new RemoteTap(stdout, remoteHub));
 var outbound = new OutboundCalls(writer);
 var harnessExe = arguments.HarnessExe;
 var sessions = new SessionManager(
@@ -108,8 +112,12 @@ var lifecycle = new SupervisorLifecycle(
     () => SupervisorLifecycle.LiveSessions(sessions), log, shutdown);
 var services = new SupervisorServices(lifecycle, new StorageAdmin(store, paths.Root, fileSystem));
 
-var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
-    log.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, services, mcp.Methods, skills.Methods);
+// Remote control: блоку нужен общий роутер (удалённые запросы идут в него же через ограниченный RemoteRouter) — берёт лениво,
+// роутеру нужен блок для регистрации remote/*; замыкаем через accessor, а не через null!
+MethodRouter? router = null;
+var remote = new RemoteControl(() => router ?? throw new InvalidOperationException("роутер супервизора ещё не собран"), remoteHub, outbound, log);
+router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
+    log.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, services, mcp.Methods, skills.Methods, remote);
 
 // foreign/* — чужие сессии Claude Code в родном ~/.claude/projects (только чтение), импорт в нашу базу (R0.3b)
 var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
@@ -121,6 +129,7 @@ usage.Start();
 
 var host = new RpcHost(stdin, writer, router, outbound, log, shutdown);
 var code = await host.RunAsync();
+await remote.DisposeAsync(); // закрыть слушатель и подключения телефонов
 await usage.DisposeAsync();
 await files.DisposeAsync(); // наблюдатели файлов — снять
 await sessions.DisposeAsync();

@@ -21,4 +21,9 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- R0.10a: страница Remote control (Remote/www) — внутри сборки как rharness.www.<имя>, чтобы не зависеть от раскладки упаковки. -->
+    <EmbeddedResource Include="Remote\www\**\*" LogicalName="rharness.www.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
