@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:tabs="using:Rharness.Desktop.Views.Settings"
+             x:Class="Rharness.Desktop.Views.Settings.SupervisorTabView">
+
+  <!-- Вкладка «Супервизор» (features 4.37, кадр v2 «15 — Статус»): режим · pid · версия · аптайм · пути · живые сессии; «Завершить супервизор»
+       с inline-подтверждением, «Перезапустить» выключено (child-режим — делает оболочка); хвост лога; ниже — «Архив и хранение»
+       (StorageBlockView). «Открыть каталог» — code-behind (Process.Start). DataContext — SupervisorTabViewModel. -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Classes="caption" TextWrapping="Wrap"
+                 Text="Процесс, который держит харнесы, аккаунты, сессии и базу. Здесь — его состояние, журнал и уход за данными." />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+    <ScrollViewer>
+      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Stretch">
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Статус" />
+          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="6"
+                IsVisible="{Binding HasStatus}">
+            <TextBlock Classes="caption" Text="РЕЖИМ" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+              <ctl:StatusDot State="Ok" VerticalAlignment="Center" />
+              <TextBlock Classes="body2 mono" Text="{Binding ModeText}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="caption" Text="ВЕРСИЯ" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="body2" Text="{Binding VersionText}" />
+            <TextBlock Grid.Row="2" Classes="caption" Text="ПРОЦЕСС" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+              <TextBlock Classes="body2 mono" Text="{Binding PidText}" />
+              <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StartedText, StringFormat='запущен {0}'}" />
+              <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding UptimeText, StringFormat='работает {0}'}" />
+            </StackPanel>
+            <TextBlock Grid.Row="3" Classes="caption" Text="СЕССИИ" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Classes="body2" Text="{Binding SessionsLiveText}" />
+            <TextBlock Grid.Row="4" Classes="caption" Text="ДАННЫЕ" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+              <TextBlock Classes="caption mono" VerticalAlignment="Center" Text="{Binding DataDir}" TextTrimming="CharacterEllipsis" MaxWidth="460" />
+              <Button Classes="ghost" Content="Открыть каталог" Command="{Binding OpenDataDirCommand}" />
+            </StackPanel>
+            <TextBlock Grid.Row="5" Classes="caption" Text="БАЗА" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+              <TextBlock Classes="caption mono dim" VerticalAlignment="Center" Text="{Binding DbPath}" TextTrimming="CharacterEllipsis" MaxWidth="460" />
+              <Button Classes="ghost" Content="Открыть лог" Command="{Binding OpenLogCommand}" IsVisible="{Binding HasLogFile}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="caption dim" Text="Статус ещё не получен" IsVisible="{Binding !HasStatus}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Действия" />
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsConfirmingShutdown}">
+            <Button Classes="outline" Content="Завершить супервизор" Command="{Binding BeginShutdownCommand}"
+                    ToolTip.Tip="Закрыть все сессии и выйти: канал упадёт, приложение предложит переподключиться" />
+            <Button Classes="ghost" Content="Перезапустить" Command="{Binding RestartCommand}" IsEnabled="False" ToolTip.Tip="{Binding RestartHint}" />
+          </StackPanel>
+          <Border Classes="tile" Padding="12" IsVisible="{Binding IsConfirmingShutdown}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="body2" Text="{Binding ShutdownPrompt}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="Завершить" Command="{Binding ConfirmShutdownCommand}" />
+                <Button Classes="ghost" Content="Отмена" Command="{Binding CancelShutdownCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="body2 success" Text="{Binding ShutdownText}" TextWrapping="Wrap"
+                     IsVisible="{Binding ShutdownText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="caption dim" Text="{Binding RestartHint}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Журнал" />
+          <TextBlock Classes="caption dim" Text="Последние 200 строк stderr супервизора — диагностика запуска харнесов и ошибок; протокол в лог не пишет." />
+          <Border Classes="code" MaxHeight="220">
+            <ScrollViewer>
+              <SelectableTextBlock Text="{Binding LogText}" TextWrapping="NoWrap" FontSize="12" />
+            </ScrollViewer>
+          </Border>
+          <TextBlock Classes="caption dim" Text="Журнал пуст" IsVisible="{Binding IsLogEmpty}" />
+        </StackPanel>
+      </Border>
+
+      <tabs:StorageBlockView />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

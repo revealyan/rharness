@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Rharness.Desktop.Views.Settings.StorageBlockView">
+
+  <!-- «Архив и хранение» (features 4.39, кадр v2 «14 — Архив и хранение»): размер базы, счётчики сессий и событий; чистка закрытых
+       старше N дней (посчитать → удалить), экспорт закрытой сессии в JSONL, сжать базу, удалить всё кроме живых (с подтверждением).
+       Строки-карточки: «имя + подпись» слева, контрол справа. DataContext — SupervisorTabViewModel. -->
+  <Border Classes="card">
+    <StackPanel Spacing="12">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Архив и хранение" />
+        <TextBlock Classes="caption dim" Text="База транскриптов — один файл в каталоге данных. Живые сессии не трогает ни одно действие." />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="6">
+        <TextBlock Classes="caption" Text="РАЗМЕР" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="body2 mono" Text="{Binding DbSizeText}" />
+          <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding DbPathText}" TextTrimming="CharacterEllipsis" MaxWidth="440" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Classes="caption" Text="СЕССИИ" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Classes="body2" Text="{Binding SessionsText}" />
+        <TextBlock Grid.Row="2" Classes="caption" Text="СОБЫТИЯ" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="body2" Text="{Binding EventsText}" />
+          <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding OldestText, StringFormat='старейшее {0}'}" />
+        </StackPanel>
+        <TextBlock Grid.Row="3" Classes="caption" Text="ИТОГ" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Classes="body2 success" Text="{Binding StorageText}" TextWrapping="Wrap" />
+      </Grid>
+
+      <!-- Чистка старше N дней -->
+      <Grid ColumnDefinitions="200,*" ColumnSpacing="16">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body2" Text="Очистить старше" />
+          <TextBlock Classes="caption dim" Text="закрытые и умершие сессии с их историей; сначала считаем" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Text="{Binding PruneDays, Mode=TwoWay}" Watermark="30" MinWidth="72" />
+            <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="дней" />
+            <Button Classes="ghost" Content="Посчитать" Command="{Binding PruneDryRunCommand}" />
+          </StackPanel>
+          <Border Classes="tile" Padding="12" IsVisible="{Binding HasPrunePreview}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="body2" Text="{Binding PrunePreviewText}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="Удалить" Command="{Binding PruneConfirmCommand}" />
+                <Button Classes="ghost" Content="Отмена" Command="{Binding PruneCancelCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <!-- Экспорт сессии -->
+      <Grid ColumnDefinitions="200,*" ColumnSpacing="16">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body2" Text="Экспорт сессии" />
+          <TextBlock Classes="caption dim" Text="закрытые и архивные → JSONL в exports\" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <ComboBox ItemsSource="{Binding ClosedSessions}" SelectedItem="{Binding SelectedExportSession, Mode=TwoWay}" MinWidth="280" HorizontalAlignment="Left">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Title}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Classes="ghost" Content="Экспортировать" Command="{Binding ExportCommand}" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Сжать базу -->
+      <Grid ColumnDefinitions="200,*" ColumnSpacing="16">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body2" Text="Сжать базу" />
+          <TextBlock Classes="caption dim" Text="перестроить файл после удалений — размер станет точным" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="Сжать" Command="{Binding VacuumCommand}" HorizontalAlignment="Left" />
+      </Grid>
+
+      <!-- Удалить всё кроме живых -->
+      <Grid ColumnDefinitions="200,*" ColumnSpacing="16">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body2" Text="Удалить всё, кроме живых" />
+          <TextBlock Classes="caption dim" Text="вся история закрытых и умерших сессий" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="6">
+          <Button Classes="outline" Content="Удалить…" Command="{Binding BeginClearCommand}" HorizontalAlignment="Left" IsVisible="{Binding !IsClearConfirming}" />
+          <Border Classes="tile" Padding="12" IsVisible="{Binding IsClearConfirming}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="body2 danger" Text="{Binding ClearPrompt}" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="accent" Content="Удалить всё" Command="{Binding ConfirmClearCommand}" />
+                <Button Classes="ghost" Content="Отмена" Command="{Binding CancelClearCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </Border>
+</UserControl>
