@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Logging;
+using Rharness.Desktop.Rendering;
 using Velopack;
 
 namespace Rharness.Desktop;
@@ -13,27 +15,24 @@ internal static class Program
         // процесс здесь (VelopackApp.Run → Exit), окно не создаётся, супервизор-потомок не стартует. Обычный запуск —
         // ничего не делает (не установлен — выходит сразу); скачанное, но не применённое обновление применяет и перезапускает.
         VelopackApp.Build().Run();
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        // Режим отрисовки — до старта Avalonia (docs/references-2/no-gpu.md): без GPU, по RDP или после падения рендера —
+        // программная отрисовка; иначе цепочка GPU (АДР-004). Headless-тесты проходят мимо — там свои опции платформы.
+        var mode = RenderModeSelector.ResolveForThisProcess(RenderModeSelector.FromArgs(args));
+        RenderHealthWatch.Attach(mode, RenderModeSelector.StampPath);
+        BuildAvaloniaApp(mode).StartWithClassicDesktopLifetime(args);
     }
 
+    public static RenderMode Mode { get; private set; } = RenderMode.Auto;
+
     // Avalonia живёт только в этом проекте (АДР-004); Diagnostics — только в Debug-сборке.
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp(RenderMode? mode = null)
+    {
+        Mode = mode ?? Mode;
+        return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .With(new Win32PlatformOptions
-            {
-                // Композиция через DXGI swap chain, а не Windows.UI.Composition (дефолт 11.x на Windows): режим WinUI
-                // держит самоподдерживающийся цикл коммитов по vsync (RequestCommitAsync без условий) — окно в простое
-                // тратит ~4 % ядра на пустых кадрах (замер 2026-12-25), а бюджет АДР-004 — 0 %. Акрила, блюра и
-                // прозрачности в «Стекле» нет — терять нечего. Запасной ряд как у Avalonia: WinUI (swap chain
-                // недоступен — старые системы), затем программная отрисовка.
-                CompositionMode =
-                [
-                    Win32CompositionMode.LowLatencyDxgiSwapChain,
-                    Win32CompositionMode.WinUIComposition,
-                    Win32CompositionMode.RedirectionSurface,
-                ],
-            })
+            .With(RenderModeSelector.Options(Mode))
             .WithStekloFonts()
-            .LogToTrace();
+            // лог Avalonia — в счётчик ошибок рендер-цикла (страховка «пустое окно»), уровень Warning
+            .LogToDelegate(RenderHealthWatch.OnLog, LogEventLevel.Warning, LogArea.Visual);
+    }
 }

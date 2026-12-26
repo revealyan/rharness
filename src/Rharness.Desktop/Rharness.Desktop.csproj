@@ -7,6 +7,11 @@
     <ApplicationIcon>Assets/rharness.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- Тесты Desktop проверяют внутренние службы (выбор режима отрисовки, счётчик ошибок рендера). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rharness.Desktop.Tests" />
+  </ItemGroup>
+
   <!-- Шрифты «Стекла» (Perimeter v2): Inter 4.1 и JetBrains Mono 2.304 — файлы в Assets/Fonts (обе OFL, лицензии рядом),
        подключает StekloFonts.Configure. Пакет Avalonia.Fonts.Inter убран: его Inter 3.019 не грузился (headless-проверка
        2026-12-26 — «fonts:Inter» резолвился в Segoe UI), дефолтом оставался системный шрифт. -->
