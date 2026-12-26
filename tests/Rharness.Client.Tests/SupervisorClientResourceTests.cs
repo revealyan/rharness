@@ -116,7 +116,7 @@ public class SupervisorClientResourceTests
         Assert.DoesNotContain("model", spec); // null-поля не пишутся
         Assert.DoesNotContain("permissionMode", spec);
 
-        await client.Sessions.SendMessageAsync("s_1", "ещё", ClientTest.Ct);
+        await client.Sessions.SendMessageAsync("s_1", "ещё", ct: ClientTest.Ct);
         var sent = Params(supervisor.Request(Methods.SessionSendMessage), ProtocolJson.Wire.SessionSendMessageParams);
         Assert.Equal(("s_1", "ещё"), (sent.SessionId, sent.Text));
         await client.Sessions.InterruptAsync("s_1", ClientTest.Ct);

@@ -44,6 +44,17 @@ public sealed partial class SupervisorClient
         remove => _connection.ProcessSnapshot -= value;
     }
 
+    /// <summary>
+    /// R0.4 (features 1.18, ответ владельца 6): реплика, отправленная во время хода и не ушедшая харнесу, вернулась по Esc
+    /// (<c>session/userMessageReturned</c>) — по одному уведомлению на реплику, по порядку постановки. Оболочка возвращает текст
+    /// и чипы вложений в инпут; в транскрипте реплики не было (она ждёт эха <c>userMessage</c>).
+    /// </summary>
+    public event Action<UserMessageReturnedNotification>? UserMessageReturned
+    {
+        add => _connection.UserMessageReturned += value;
+        remove => _connection.UserMessageReturned -= value;
+    }
+
     /// <summary>Супервизор спросил прав (<c>approval/request</c>): показать карточку; решение — <see cref="ApprovalApi.RespondAsync"/>.</summary>
     public event Action<ApprovalRequestParams>? ApprovalRequested
     {

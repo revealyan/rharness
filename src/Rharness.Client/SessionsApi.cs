@@ -13,9 +13,12 @@ public sealed partial class SessionsApi(RpcConnection connection)
     public Task<SessionStartResult> StartAsync(SessionStartParams spec, CancellationToken ct = default) =>
         connection.CallAsync<SessionStartResult>(Methods.SessionStart, spec.ToJson(), ct);
 
-    /// <summary>Один вызов — один ход; конец хода виден событием <c>turnEnd</c>. Ошибки: SESSION_NOT_FOUND, SESSION_BUSY, PROCESS_DIED.</summary>
-    public Task SendMessageAsync(string sessionId, string text, CancellationToken ct = default) =>
-        connection.CallAsync<EmptyResult>(Methods.SessionSendMessage, new SessionSendMessageParams(sessionId, text).ToJson(), ct);
+    /// <summary>Один вызов — один ход; конец хода виден событием <c>turnEnd</c>. Ход идёт — реплика встанет в очередь супервизора
+    /// (уйдёт харнесу после <c>turnEnd</c>; Esc вернёт её уведомлением <see cref="SupervisorClient.UserMessageReturned"/>, R0.4).
+    /// <paramref name="attachments"/> — файлы и картинки base64 (до 10 МБ файл, 25 МБ суммарно; сверх → -32602 <c>tooLarge</c>,
+    /// харнес не примет → <c>unsupportedAttachment</c>). Ошибки: SESSION_NOT_FOUND, PROCESS_DIED.</summary>
+    public Task SendMessageAsync(string sessionId, string text, IReadOnlyList<Attachment>? attachments = null, CancellationToken ct = default) =>
+        connection.CallAsync<EmptyResult>(Methods.SessionSendMessage, new SessionSendMessageParams(sessionId, text, attachments as Attachment[] ?? attachments?.ToArray()).ToJson(), ct);
 
     /// <summary>Эффект — <c>turnEnd</c> со <c>stopReason: "interrupted"</c>; без cap <c>interrupt</c> — NOT_SUPPORTED.</summary>
     public Task InterruptAsync(string sessionId, CancellationToken ct = default) =>
