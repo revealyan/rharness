@@ -11,20 +11,15 @@ using Rharness.Supervisor.Host;
 using Rharness.Supervisor.Sessions;
 using Rharness.Supervisor.Storage;
 
-// Хост child (АДР-002): канал — stdio; одна JSON-строка (UTF-8, \n) на сообщение (АДР-003).
-// Читаем и пишем сырые потоки, чтобы не зависеть от кодовой страницы консоли Windows; stderr — только лог.
-// Composition root без DI-контейнера: настоящие реализации блоков, один писатель канала, исходящие вызовы,
-// роутер с реестром методов, хост. Конец stdin → убить все сессии (SessionManager.DisposeAsync) → код 0; -32001 → код 3;
-// supervisor/shutdown (R0.8c) → тот же код 0 по сигналу изнутри.
+// Хост супервизора (АДР-002): child — канал stdio; standalone (R0.5b) — именованный пайп, сессии переживают закрытие окна.
+// Одна JSON-строка (UTF-8, \n) на сообщение (АДР-003); читаем и пишем сырые потоки, чтобы не зависеть от кодовой страницы
+// консоли Windows; stderr — только лог. Composition root без DI-контейнера: настоящие реализации блоков, один писатель
+// канала, исходящие вызовы, роутер с реестром методов, хост. Выход — код 0: конец stdin (child) или supervisor/shutdown
+// (оба режима; R0.8c), в standalone ещё таймаут простоя; -32001 → код 3 (child; в standalone закрывается только клиент).
+// Пайп занят другим процессом — «уже работает», код 0.
 var arguments = SupervisorArguments.Parse(args);
+var mode = arguments.Standalone ? SupervisorMode.Standalone : SupervisorMode.Child;
 var startedAt = DateTime.UtcNow;
-
-using var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
-{
-    AutoFlush = true,
-    NewLine = "\n",
-};
 
 // stderr — только лог; UTF-8, чтобы кириллица в логе не зависела от кодовой страницы консоли. Дублируется в кольцевой
 // буфер последних 2000 строк — supervisor/logs/tail (R0.8c); в канал лог не попадает.
@@ -65,7 +60,14 @@ var detector = new EnvironmentDetector(environment, fileSystem, runner);
 // оставило «живым», помечаем умершим (7.4: сессии умирают вместе с супервизором, продолжение — resume из базы)
 var store = SqliteSessionStore.Open(paths);
 store.MarkAllExited();
-var writer = new RpcWriter(stdout);
+
+// Канал: child — stdout (цель писателя фиксирована); standalone — переключаемый писатель, NamedPipeServer направляет
+// его в поток текущего клиента (R0.5b). Единственный писатель — ответы и исходящие вызовы не перемешиваются
+using var stdout = mode == SupervisorMode.Child
+    ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true, NewLine = "\n" }
+    : null; // standalone — stdout не нужен, using по null ничего не делает
+var output = new SwitchableTextWriter(log); // standalone: цель — поток текущего клиента, переключает NamedPipeServer
+var writer = mode == SupervisorMode.Child ? new RpcWriter(stdout!) : new RpcWriter(output);
 var outbound = new OutboundCalls(writer);
 var harnessExe = arguments.HarnessExe;
 var sessions = new SessionManager(
@@ -96,23 +98,48 @@ var git = new GitMethods(gitRunner);
 // R0.8c: жизненный цикл (status/shutdown/restart/logs), администратор хранилища (storage/*), лимиты аккаунтов (accounts/usage)
 var shutdown = new ShutdownSignal();
 var lifecycle = new SupervisorLifecycle(
-    SupervisorMode.Child, Environment.ProcessId, startedAt, paths.Root, store.DatabaseFile,
+    mode, Environment.ProcessId, startedAt, paths.Root, store.DatabaseFile,
     () => SupervisorLifecycle.LiveSessions(sessions), log, shutdown);
 var services = new SupervisorServices(lifecycle, new StorageAdmin(store, paths.Root, fileSystem));
 
-var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector, client =>
-    log.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, services);
-
 // foreign/* — чужие сессии Claude Code в родном ~/.claude/projects (только чтение), импорт в нашу базу (R0.3b)
 var foreign = new ForeignSessions(ClaudeNativeSessions.FromEnvironment(environment), catalog, store);
-router.RegisterForeign(foreign);
+
+// Роутер: child — один на процесс; standalone — новый на каждого клиента (рукопожатие у каждого своё), фабрика — у NamedPipeServer
+MethodRouter BuildRouter()
+{
+    var router = SupervisorMethods.CreateRouter(sessions, accounts, harnesses, detector,
+        client => log.WriteLine($"rharness-supervisor: initialize от {client?.Name ?? "?"} {client?.Version ?? "?"}"), files, git, services);
+    router.RegisterForeign(foreign);
+    return router;
+}
 
 // фоновый опрос лимитов: каждые 10 минут для аккаунтов с живой сессией, о которых спрашивали accounts/usage → accounts/usageChanged
 var usage = new UsageMonitor(accounts, () => sessions.List().Where(s => s.State != SessionState.Exited).Select(s => s.AccountId), outbound);
 usage.Start();
 
-var host = new RpcHost(stdin, writer, router, outbound, log, shutdown);
-var code = await host.RunAsync();
+int code;
+if (mode == SupervisorMode.Standalone)
+{
+    var server = new NamedPipeServer(arguments.EffectivePipeName, BuildRouter, writer, outbound, output, shutdown,
+        () => SupervisorLifecycle.LiveSessions(sessions), arguments.IdleTimeout, log);
+    try
+    {
+        code = await server.RunAsync();
+    }
+    catch (Exception e) when (NamedPipeServer.IsAlreadyRunning(e))
+    {
+        log.WriteLine($"rharness-supervisor: пайп {arguments.EffectivePipeName} занят — уже работает; выходим с кодом 0");
+        code = RpcHost.ExitCodeEof;
+    }
+}
+else
+{
+    using var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+    var host = new RpcHost(stdin, writer, BuildRouter(), outbound, log, shutdown);
+    code = await host.RunAsync();
+}
+
 await usage.DisposeAsync();
 await files.DisposeAsync(); // наблюдатели файлов — снять
 await sessions.DisposeAsync();
