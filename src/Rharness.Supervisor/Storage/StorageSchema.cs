@@ -9,11 +9,11 @@ namespace Rharness.Supervisor.Storage;
 /// программы по Velopack сохранит файл, но работать с ним не будет.
 /// Номера версий закреплены за релизами (2026-12-26): 1 — таблицы R0.5 (АДР-006), 2 — R0.3a (<c>projects</c>,
 /// <c>archived_at</c>; заполняется при слиянии), 3–11 — свободны, 12 — R0.6a (<c>session_tasks</c>),
-/// 13 — R0.3b (<c>source</c>: live · imported), 14 — MCP, 15 — lifecycle (зарезервированы).
+/// 13 — R0.3b (<c>source</c>: live · imported), 14 — R0.8b (<c>mcp_servers</c>), 15 — lifecycle (зарезервирован).
 /// </summary>
 public static class StorageSchema
 {
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     public const string SessionsTable = "sessions";
 
@@ -22,6 +22,8 @@ public static class StorageSchema
     public const string TasksTable = "session_tasks";
 
     public const string SourceColumn = "source";
+
+    public const string McpServersTable = "mcp_servers";
 
     /// <summary>Схема версии 1 (R0.5, АДР-006) — как написана в АДР; свежая база получает её, затем шаги добавляют остальное.</summary>
     public static readonly string[] CreateStatements =
@@ -84,6 +86,19 @@ public static class StorageSchema
         new(13,
         [
             $"ALTER TABLE {SessionsTable} ADD COLUMN {SourceColumn} TEXT",
+        ]),
+        // R0.8b: свой реестр MCP-серверов — spec (JSON без секретов; значения env/headers — в хранилище секретов), enabled 0/1
+        new(14,
+        [
+            $"""
+            CREATE TABLE IF NOT EXISTS {McpServersTable} (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL UNIQUE,
+                spec TEXT NOT NULL,
+                enabled INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
         ]),
     ];
 

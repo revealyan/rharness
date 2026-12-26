@@ -12,6 +12,7 @@ namespace Rharness.Supervisor.Host;
 /// <c>files/*</c> и <c>git/*</c> — блоки Files и Git (R0.7, раздел 11; без блоков — заглушки NOT_SUPPORTED);
 /// R0.6 — задачи стикера, меню команд и процессы/порты (SupervisorMethods.Tasks.cs / .Processes.cs);
 /// <c>supervisor/*</c>, <c>storage/*</c>, <c>accounts/usage</c> — R0.8c (файлы .Supervisor / .Storage / .Usage).
+/// <c>mcp/*</c> и <c>skills/*</c> — блоки Mcp и Skills (R0.8b, раздел 12); без блоков — заглушки NOT_SUPPORTED.
 /// Зависимости приходят параметрами: composition root собирает блоки, реестр только связывает имена с обработчиками.
 /// </summary>
 public static partial class SupervisorMethods
@@ -29,7 +30,9 @@ public static partial class SupervisorMethods
         Action<ClientInfo?>? onInitialized = null,
         Files.FilesMethods? files = null,
         Git.GitMethods? git = null,
-        SupervisorServices? services = null)
+        SupervisorServices? services = null,
+        Mcp.McpMethods? mcp = null,
+        Skills.SkillsMethods? skills = null)
     {
         var router = new MethodRouter(SupervisorInfo.Handshake(), onInitialized);
         services ??= SupervisorServices.Default(sessions);
@@ -94,6 +97,25 @@ public static partial class SupervisorMethods
         // R0.8c: жизненный цикл, архив и хранение
         RegisterSupervisor(router, sessions, services.Lifecycle);
         RegisterStorage(router, services.Storage);
+
+        // mcp/* и skills/* (R0.8b) — реестры MCP-серверов и навыков
+        if (mcp is null)
+        {
+            router.RegisterMcpStubs();
+        }
+        else
+        {
+            router.RegisterMcp(mcp);
+        }
+
+        if (skills is null)
+        {
+            router.RegisterSkillsStubs();
+        }
+        else
+        {
+            router.RegisterSkills(skills);
+        }
 
         return router;
     }

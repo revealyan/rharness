@@ -39,4 +39,11 @@ public enum RpcErrorCode
     FileNotFound = -32022,
     FileTooLarge = -32023,
     GitFailed = -32024,
+
+    // Реестры MCP и skills (R0.8b) — диапазон -32040…-32049
+    McpRegistryUnavailable = -32040,
+    RegistryItemNotFound = -32041,
+    McpInvalidSpec = -32042,
+    SkillsRegistryUnavailable = -32043,
+    SkillInstallFailed = -32044,
 }

@@ -94,4 +94,18 @@ public static class Methods
     public const string StorageExport = "storage/export";
     public const string StorageVacuum = "storage/vacuum";
     public const string StorageClear = "storage/clear";
+    // mcp/* — публичный реестр MCP и наши серверы (R0.8b): поиск в реестре, свой реестр, установка, переключение
+    public const string McpRegistry = "mcp/registry";
+    public const string McpList = "mcp/list";
+    public const string McpAdd = "mcp/add";
+    public const string McpUpdate = "mcp/update";
+    public const string McpRemove = "mcp/remove";
+    public const string McpToggle = "mcp/toggle";
+
+    // skills/* — индекс навыков и установленные (R0.8b)
+    public const string SkillsRegistry = "skills/registry";
+    public const string SkillsList = "skills/list";
+    public const string SkillsInstall = "skills/install";
+    public const string SkillsRemove = "skills/remove";
+    public const string SkillsToggle = "skills/toggle";
 }

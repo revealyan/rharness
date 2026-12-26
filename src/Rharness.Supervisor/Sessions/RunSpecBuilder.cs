@@ -9,7 +9,7 @@ namespace Rharness.Supervisor.Sessions;
 /// флаги машинного режима, env (унаследованное + база + материализация аккаунта), cwd = папка проекта.
 /// Проверок не делает — их делает <see cref="SessionManager"/>; адаптер дописывает <c>-p</c> и stream-json.
 /// </summary>
-public sealed class RunSpecBuilder(IEnvironmentProvider environment)
+public sealed class RunSpecBuilder(IEnvironmentProvider environment, Func<IReadOnlyList<string>>? extraArguments = null)
 {
     /// <summary>Харнес закреплён — автообновление выключено (АДР-005).</summary>
     public const string DisableAutoUpdaterVariable = "DISABLE_AUTOUPDATER";
@@ -61,7 +61,7 @@ public sealed class RunSpecBuilder(IEnvironmentProvider environment)
         return new RunSpec(
             sessionId,
             launch.ExePath,
-            [.. launch.Arguments, .. MachineModeArguments],
+            [.. launch.Arguments, .. MachineModeArguments, .. (extraArguments?.Invoke() ?? [])], // --mcp-config / --add-dir (R0.8b) — до -p
             parms.ProjectPath,
             env,
             parms.Prompt,
