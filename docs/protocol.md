@@ -7,14 +7,14 @@
 - Транспорт — stdin/stdout супервизора (режим `child`, АДР-002). **stderr — только лог**, никогда не протокол.
 - Кадрирование: **одна JSON-строка (UTF-8 без BOM, конец `\n`) — одно сообщение**. Переводы строк внутри строк JSON экранируются (`\n`); сырых `\n` внутри сообщения нет. Пустые строки игнорируются.
 - JSON-RPC 2.0: каждый объект несёт `"jsonrpc":"2.0"`. Четыре вида объекта: запрос (`id` + `method` + `params`), уведомление (`method` + `params`, без `id`), результат (`id` + `result`), ошибка (`id` + `error`).
-- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`, `files/*`, `git/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`). Диспетчер входящих запросов есть у обеих сторон.
+- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`, `files/*`, `git/*`, `supervisor/*`, `storage/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`, `accounts/usageChanged`). Диспетчер входящих запросов есть у обеих сторон.
 - `id` — целое число, уникальное среди незакрытых запросов отправителя; счётчики сторон независимы, ответ сопоставляется только со своими исходящими запросами. `? решение дочери: числа, не строки — проще логировать и сравнивать`
 - **Batch запрещён**: массив вместо объекта → `-32600`. **Порядок ответов не гарантировен** — долгий `harnesses/install` не блокирует `session/sendMessage`. Единственная гарантия порядка — уведомления `session/event` одной сессии идут по возрастанию `seq` без пропусков (пропуск = потеря транспортом, оболочка переподключается).
 - Время — строки ISO-8601 UTC (`2026-12-21T14:00:00.123Z`); длительности — целые мс; размеры — целые байты.
 - `sessionId`, `approvalId`, `accountId`, `loginId` — непрозрачные строки; оболочка их не разбирает.
 - Регистр имён методов и полей — camelCase, как сериализует `JsonSerializerDefaults.Web`.
 - Неизвестный метод: запрос → `-32601`, уведомление → молча игнорируется. Неизвестные поля объектa получатель игнорирует (так добавляются минорные расширения).
-- EOF на stdin → супервизор убивает все сессии (Job Object) и выходит с кодом 0.
+- EOF на stdin → супервизор убивает все сессии (Job Object) и выходит с кодом 0. То же делает `supervisor/shutdown` (раздел 12) — только по явной просьбе оболочки и с ответом до выхода.
 
 ## 2. Handshake `initialize`
 
@@ -30,7 +30,7 @@
 | `protocolVersion` | строка `"1"`. Несовпадение → ошибка `-32001 PROTOCOL_VERSION_MISMATCH`, `data: {"supported":["1"]}`; после ответа супервизор закрывает канал (exit 3) |
 | `supervisorVersion` | семвер `rharness-supervisor` |
 | `encoding` | пока только `"json"` (АДР-003) |
-| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
+| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`) · `supervisor.lifecycle` (R0.8c: `supervisor/status|shutdown|restart|logs/tail`) · `storage.admin` (R0.8c: `storage/stats|prune|export|vacuum|clear`) · `accounts.usage` (R0.8c: `accounts/usage` + уведомление `accounts/usageChanged`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
 | `clientInfo` | имя и версия оболочки, только для лога |
 
 Повторный `initialize` на открытом канале допустим, ответ тот же (идемпотентен). `? решение дочери: повторный initialize идемпотентен — проще для переподключения в standalone`
@@ -53,6 +53,7 @@
 | `accounts/update` | `{accountId, name?, baseUrl?, apiKey?}` | `{account: AccountInfo}` — null — не менять; `baseUrl: ""` — стандартный для провайдера; `apiKey` — заменить ключ. Смена ключа или адреса сбрасывает кэш моделей | `ACCOUNT_NOT_FOUND`, `INVALID_PARAMS` |
 | `accounts/delete` | `{accountId}` | `{}` — метаданные, секрет, каталог конфига харнеса, кэш моделей; база харнесов, указывавшая на аккаунт, сбрасывается | `ACCOUNT_NOT_FOUND` |
 | `accounts/models` | `{accountId, refresh?}` | `{accountId, models: [{id, displayName?}], fetchedAt, fromCache}` — `GET {base}/v1/models` (OpenAI: `{base}/models`) тем же способом, каким харнес станет звать API; отсортирован по id; кэш 10 минут, `refresh` — мимо. Успешный список помечает apiKey-аккаунт `valid`, 401/403 — `invalid` | `ACCOUNT_NOT_FOUND`, `ACCOUNT_INVALID` (401/403), `INTERNAL_ERROR` (сеть, другой код), `NOT_SUPPORTED` (native OAuth — ключа у супервизора нет) |
+| `accounts/usage` | `{accountId, refresh?}` | `{accountId, fiveHour?: UsageWindow, weekly?: UsageWindow, source: "zai"|"oauth"|"none", fetchedAt?, error?}` — лимиты плана (R0.8c, раздел 12): Z.ai по ключу аккаунта, Claude-подписка по OAuth-токену родного конфига; кэш 5 минут, `refresh` — мимо; неудача — `error`, не ошибка канала | `ACCOUNT_NOT_FOUND`, `INVALID_PARAMS` (`accountId`) |
 
 `AccountInfo`: `{id, harness, name, kind: "native"|"apiKey", status: "unknown"|"valid"|"invalid"|"error", detail?, source?, provider?, baseUrl?, hasKey?, createdAt?, lastValidatedAt?, lastError?}`. Для `native`: `source: "config"` (OAuth из ~/.claude) | `"env"` (ключ из переменной окружения) — поля apiKey-аккаунта отсутствуют. Для `apiKey`: `provider: "anthropic"|"zai"|"openai"`, `baseUrl` — только если переопределён (иначе стандартный провайдера), `hasKey: true` — секрет на месте (без чтения). Секреты канал не пересекают никогда: только в `params` create / update, в ответах — никогда. `status: "error"` — проверить не удалось (сеть, 5xx), ключ не виноват.
 
@@ -66,7 +67,7 @@
 
 Свой `baseUrl` подставляется в `ANTHROPIC_BASE_URL`; для apiKey-аккаунта задаётся `CLAUDE_CONFIG_DIR` — пустой каталог `accounts\<id>\` в каталоге данных, чтобы родной `~/.claude` не подмешивался. Проверка и список моделей идут с той же схемой авторизации, что и запуск (`x-api-key` для anthropic, Bearer для zai/openai). ? решение дочки: схема авторизации при проверке = схема запуска — иначе «рабочий» не гарантировал бы запуск.
 
-Уведомление `accounts/loginFinished`: `{"loginId","harness","outcome":"loggedIn"|"cancelled"|"failed","accountId?","detail?"}`.
+Уведомление `accounts/loginFinished`: `{"loginId","harness","outcome":"loggedIn"|"cancelled"|"failed","accountId?","detail?"}`. Уведомление `accounts/usageChanged` (R0.8c): `{"accountId","usage": AccountsUsageResult}` — фоновый опрос лимитов, раздел 12.
 
 ### defaults/* — база харнеса (features 4.6)
 
@@ -262,7 +263,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | -32023 | `FILE_TOO_LARGE` | `{path, size, maxBytes}` | картинка больше 10 МБ (текст больше лимита — не ошибка, а `truncated`) (R0.7) |
 | -32024 | `GIT_FAILED` | `{args, exitCode?, stderr, timedOut?}` | git вышел с ошибкой (неизвестный хеш, битый индекс) или не успел за 10 с (R0.7) |
 
-Для `-32602` у файлов и git `reason` бывает `missing` (нет обязательного поля), `invalid` (путь не разбирается, `hash`/`cursor` не hex), `outsideProject` (путь наружу корня), `isDirectory` (метод ждал файл).
+Для `-32602` у файлов и git `reason` бывает `missing` (нет обязательного поля), `invalid` (путь не разбирается, `hash`/`cursor` не hex), `outsideProject` (путь наружу корня), `isDirectory` (метод ждал файл). У методов раздела 12 — `missing` (`accountId`, `sessionId`), `outOfRange` (`lines` 1–2000, `olderThanDays` 1–3650), `negative` (`graceMs`), `notConfirmed` (`storage/clear` без `confirm: true`). Новых кодов R0.8c не вводил: незнакомая сессия экспорта — `-32010`, всё остальное — `-32602`/`-32003`.
 
 Диапазон `-32000…-32099` — определённые реализацией коды JSON-RPC; новые добавляются в конец, номера занятые не переиспользуются.
 
@@ -284,6 +285,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | события | абстрактный `SessionEvent(SessionId, Seq, At, Kind)` + по наследнику на kind: `TextDeltaEvent(Text)`, `ThinkingDeltaEvent(Text)`, `ThinkingEndEvent(DurationMs)`, `ToolStartEvent(ToolCallId, Name, Input)`, `ToolEndEvent(ToolCallId, Output, IsError, DurationMs, ExitCode?, Truncated?)`, `FileEditEvent(ToolCallId, Path, AddLines, DelLines, Diff)`, `CommandEvent(ToolCallId, Command, Cwd?)`, `ApprovalEvent(ApprovalId, Tool, Input, Description, Status, Decision?, Reason?)`, `UsageEvent(InputTokens, OutputTokens, CacheReadTokens?, CacheWriteTokens?, ContextUsedTokens?, ContextWindowTokens?)`, `ErrorEvent(Code?, Message, Recoverable, Detail?)`, `TurnEndEvent(DurationMs, StopReason)`, `ProcessStateEvent(State, Pid?, ExitCode?, Reason?, StderrTail?)`, `SessionEndEvent(Reason)`; `enum ProcessState { Running, Exited }`, `enum SessionEndReason { Closed, ProcessExited, Error }`, `enum StopReason { EndTurn, MaxTokens, Interrupted, Error }`, `enum ApprovalReason { Timeout, Policy, Interrupted }` |
 | files (R0.7) | `FilesTreeParams(ProjectPath, Depth?)`, `FilesTreeResult(Root, Entries: FileEntry[], Truncated)`, `FileEntry(Path, Kind, Size?, ModifiedAt?, Ignored)`, `FilesReadParams(ProjectPath, Path, MaxBytes?)`, `FilesReadResult(Path, Size, Binary, Content?, Encoding?, Truncated, Language?, Mime?)`, `FilesImageParams(ProjectPath, Path, MaxWidth?)`, `FilesImageResult(Mime, Base64, Width?, Height?)`, `FilesWatchParams(ProjectPath)`, `FilesUnwatchParams(ProjectPath)`, `FilesChangedNotification(ProjectPath, Paths)`; `enum FileKind { Dir, File }`, `enum FileEncoding { Utf8, Utf8Bom, Utf16, Latin1 }`; `static UnifiedDiff.Parse(patch) → GitDiffResult` |
 | git (R0.7) | `GitStatusParams(ProjectPath)`, `GitStatusResult(Branch, Upstream?, Ahead, Behind, Changes: FileChange[])`, `FileChange(Path, Status, Staged, OldPath?)`, `GitDiffParams(ProjectPath, Path?, Staged, ContextLines?)`, `GitDiffResult(Files: FileDiff[], Additions, Deletions, Truncated)`, `FileDiff(OldPath?, NewPath?, Binary, Hunks: DiffHunk[])`, `DiffHunk(OldStart, OldCount, NewStart, NewCount, Lines: DiffLine[])`, `DiffLine(Kind, Text, OldNumber?, NewNumber?)`, `GitLogParams(ProjectPath, Limit?, Path?, Cursor?)`, `GitLogResult(Commits: CommitInfo[], NextCursor?)`, `CommitInfo(Hash, ShortHash, Parents, Author, AuthoredAt, Subject, Body?, Stats)`, `CommitStats(Additions, Deletions, Files)`, `GitShowParams(ProjectPath, Hash, Path?)`, `GitShowResult(Commit, Diff)`, `GitBranchesParams(ProjectPath)`, `GitBranchesResult(Current, Detached, Branches: BranchInfo[])`, `BranchInfo(Name, Upstream?, Ahead?, Behind?, Current, Tip, LastCommitAt?, Subject?)`; `enum FileStatus { Modified, Added, Deleted, Renamed, Copied, Untracked, Ignored, Unmerged }`, `enum DiffLineKind { Add, Del, Ctx, NoNewline }` |
+| R0.8c | supervisor: `SupervisorStatusResult(Mode, Pid, Version, StartedAt, UptimeMs, DataDir, DbPath, SessionsLive, LogPath?)`, `SupervisorShutdownParams(GraceMs?)`, `SupervisorShutdownResult(ClosedSessions, ExitCode)`, `SupervisorRestartResult(RestartSupported, Reason?)`, `SupervisorLogsTailParams(Lines?)`, `SupervisorLogsTailResult(Lines)`; `enum SupervisorMode { Child, Standalone }`; storage: `StorageStatsResult(DbPath, DbSizeBytes, Sessions: StorageSessionsStats, Events, OldestEventAt?)`, `StorageSessionsStats(Live, Closed, Exited)`, `StoragePruneParams(OlderThanDays, DryRun)`, `StoragePruneResult(DeletedSessions, DeletedEvents, DryRun)`, `StorageExportParams(SessionId)`, `StorageExportResult(Path, Events)`, `StorageClearParams(Confirm)`, `StorageClearResult(DeletedSessions, DeletedEvents)`; usage: `AccountsUsageParams(AccountId, Refresh)`, `AccountsUsageResult(AccountId, FiveHour?, Weekly?, Source, FetchedAt?, Error?)`, `UsageWindow(UsedPct, ResetsAt?, Utilization?)`, `AccountsUsageChangedNotification(AccountId, Usage)`; `enum UsageSource { Oauth, Zai, None }` |
 
 События сериализуются как union: `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` на `SessionEvent`, `[JsonDerivedType(typeof(TextDeltaEvent), "textDelta")]` на каждом наследнике. `SessionEvent` в `RpcMessage.Params` читается как `SessionEvent` (базовый тип) — source-gen сам подставит наследника по `kind`.
 
@@ -319,6 +321,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 - Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
 - `session/list` = живые из памяти + строки хранилища, которых нет в памяти. Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.
 - Импорт чужой сессии (R0.3b, `foreign/import`) — строка и события одной транзакцией (`IForeignSessionStore`): прежний импорт того же `harness_session_id` удаляется (события — каскадом, `foreign_keys=ON`), `foreign/forget` — удаляет строку с `source = imported` и её события.
+- Администрирование (R0.8c, раздел 12): `storage/prune` удаляет строки с `state = exited`, у которых `COALESCE(last_event_at, created_at)` старше N дней (ISO-строки сравниваются как строки), `storage/clear` — все `state = exited`; события — каскадом, их число считаем до удаления. Счётчики `storage/stats` — тоже по `state` и `end_reason` (`closed` = `exited` с причиной `closed`). Миграция схемы не понадобилась — все выборки по существующим колонкам (версия осталась 13; слот 15 свободен).
 Хранилище и история, resume (`--resume`), echo сообщений пользователя и переподключение к живой сессии, несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
 
 ## 11. Файлы и git (R0.7)
@@ -372,3 +375,61 @@ git ищется в PATH на каждый вызов и запускается 
 ```
 
 ? решение дочки: (1) для картинок больше 10 МБ своя ошибка `-32023 FILE_TOO_LARGE` вместо `-32602 {reason:"tooLarge"}` — по коду виджет выбирает текст, не разбирая `data`; (2) `git/diff` и `fileEdit` — один DTO через `UnifiedDiff.Parse`, строка `diff` в событии не менялась (её уже показывает транскрипт); (3) `git/log` листает `cursor^@` — строго старше курсора, после корневого коммита страниц нет; (4) `hash`/`cursor` — только hex: в аргументы git нельзя пропустить своё `--option`.
+
+## 12. Жизненный цикл, хранение и лимиты (R0.8c)
+
+Страница «О супервизоре», вкладка «Архив и хранение» и виджет лимитов (features 4.37, 4.39, 1.24). Всё — инициатива оболочки; уведомление одно — `accounts/usageChanged`. Секреты канал не пересекают: ключи и OAuth-токен уходят только в заголовки HTTP-запросов супервизора к провайдеру.
+
+### supervisor/* — статус, выход, перезапуск, хвост лога
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `supervisor/status` | `{}` | `{mode: "child", pid, version, startedAt, uptimeMs, dataDir, dbPath, sessionsLive, logPath?}` — `version` тот же, что в `initialize.supervisorVersion`; `mode` готово к `standalone` (R0.10); `logPath` null — лог только в stderr, его читает оболочка | — |
+| `supervisor/shutdown` | `{graceMs?}` | `{closedSessions, exitCode}` — закрывает все сессии как `session/close` (kill-tree; события `processState(exited)` + `sessionEnd(closed)` уходят в канал **до** ответа), ждёт до `graceMs` (по умолчанию 5000), ставит сигнал выхода: хост перестаёт читать stdin, ответ уходит, процесс заканчивается с кодом 0 — оболочка видит тот же EOF на stdout, что и после закрытия stdin | `INVALID_PARAMS` (`graceMs` < 0 → `negative`) |
+| `supervisor/restart` | `{}` | `{restartSupported: false, reason: "child mode — оболочка перезапускает супервизор"}` — в child-режиме супервизор сам себя не перезапускает: оболочка закрывает канал (`shutdown`) и спавнит заново | — |
+| `supervisor/logs/tail` | `{lines?}` | `{lines: string[]}` — последние строки stderr супервизора из кольцевого буфера в памяти (2000 строк; протокол в stderr не пишет, поэтому там только диагностика); по умолчанию 200, как `tail -n 200` | `INVALID_PARAMS` (`lines` вне 1–2000 → `outOfRange`) |
+
+### storage/* — архив и хранение
+
+База транскриптов — раздел 10. Ни один метод не трогает живые сессии (`state` не `exited` — процесс ещё может идти).
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `storage/stats` | `{}` | `{dbPath, dbSizeBytes, sessions: {live, closed, exited}, events, oldestEventAt?}` — размер файла базы плюс WAL; `closed` — закрытые через `session/close`, `exited` — умершие и импортированные без причины; `oldestEventAt` null — база пуста | — |
+| `storage/prune` | `{olderThanDays, dryRun?}` | `{deletedSessions, deletedEvents, dryRun}` — закрытые/умершие (в том числе импортированные), у которых последнее событие (или создание) старше N дней; события каскадом; `dryRun` — только посчитать | `INVALID_PARAMS` (`olderThanDays` вне 1–3650 → `outOfRange`) |
+| `storage/export` | `{sessionId}` | `{path, events}` — файл `exports\<id>-<дата>.jsonl` в каталоге данных: первая строка `{"type":"session","exportedAt","session": SessionInfo}` (как в `session/list`), дальше — конверты событий ровно как в базе и канале, по `seq`; каждая строка — JSON-объект, читается `RpcFraming` построчно | `SESSION_NOT_FOUND`, `INVALID_PARAMS` (`sessionId`) |
+| `storage/vacuum` | `{}` | `{}` — `VACUUM`: перестроить файл после удалений; новый размер — в `storage/stats` | — |
+| `storage/clear` | `{confirm: true}` | `{deletedSessions, deletedEvents}` — всё, кроме живых | `INVALID_PARAMS` (`confirm` не `true` → `notConfirmed`) |
+
+### accounts/usage — лимиты плана
+
+`{accountId, refresh?}` → `{accountId, fiveHour?: {usedPct, resetsAt?, utilization?}, weekly?: {…}, source: "zai"|"oauth"|"none", fetchedAt?, error?}`. `usedPct` 0–100 — наша цифра; `utilization` — их собственная, когда отличается (Z.ai округляет вниз); `resetsAt` — когда окно сбросится, UTC; `fetchedAt` — когда спросили провайдера; `error` — почему лимитов нет (сеть, 401, протухший токен), человекочитаемо и без секретов.
+
+| аккаунт | source | куда ходит супервизор |
+|---|---|---|
+| apiKey с `provider: zai` (стандартный или свой base URL на `api.z.ai` / `open.bigmodel.cn`) | `zai` | `GET <origin>/api/monitor/usage/quota/limit`, `Authorization: Bearer <ключ>`; origin — схема и хост base URL аккаунта |
+| native `claude:oauth` и именованный native | `oauth` | `GET https://api.anthropic.com/api/oauth/usage`, `Authorization: Bearer <accessToken>`, `anthropic-beta: oauth-2025-04-20`, `User-Agent: claude-code/<версия из каталога>` (без него — агрессивный rate limit). Токен читается из `~/.claude/.credentials.json` (`claudeAiOauth.accessToken`) **только** при явном запросе, только чтение, в лог — никогда; протухший (`expiresAt` в прошлом) — запроса нет, `error` «откройте Claude Code»: refresh-токен одноразовый, его тратит только сам Claude Code |
+| native `claude:apiKey` из env, если `ANTHROPIC_BASE_URL` на Z.ai / Zhipu | `zai` | как для apiKey zai, с ключом из `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` |
+| apiKey с `provider: anthropic` / `openai`, native-ключ с иным адресом | `none` | никуда: окон нет, `fetchedAt` и `error` пусты (окна видит только сам харнес — из заголовков `anthropic-ratelimit-*`) |
+
+Кэш 5 минут (неудача кэшируется тоже — при лежащей сети не дёргаем провайдера на каждый кадр виджета); `refresh: true` — мимо кэша. Смена ключа или base URL и удаление аккаунта (`accounts/update|delete`) сбрасывают кэш.
+
+Уведомление `accounts/usageChanged`: `{accountId, usage}` — фоновый опрос супервизора каждые 10 минут, `refresh` (мимо кэша), пока у аккаунта есть живая сессия **и** о нём хотя бы раз спросили `accounts/usage`. Ошибка опроса — тоже результат (`error` внутри `usage`).
+
+Реальные форматы (Z.ai проверен живьём 2026-12-26; OAuth — по ресерчу, на машине проверки OAuth-входа нет; ресерч — `references-2/limits.md`):
+
+- Z.ai `quota/limit`: `{"code":200,"msg":"Operation successful","data":{"limits":[{"type":"CREDIT_LIMIT","unit":3,"number":5,"usage":28000,"currentValue":4596,"remaining":23403,"percentage":16,"nextResetTime":1798289070108},{"type":"CREDIT_LIMIT","unit":6,"number":1,"usage":140000,"currentValue":32633,"remaining":107366,"percentage":23,"nextResetTime":1798837157999}],"level":"max"},"success":true}` — окно узнаём по `unit`×`number` (3 = час × 5 → «5 часов»; 6 = неделя), не по `type` (был `TOKENS_LIMIT`, стал `CREDIT_LIMIT`); `usage` — лимит, `currentValue` — израсходовано, `usedPct = 100·currentValue/usage`; `nextResetTime` — epoch мс. Работает и с `Bearer`, и с сырым `Authorization` (как в плагине glm-plan-usage) — шлём Bearer.
+- Claude OAuth `/api/oauth/usage`: `{"five_hour":{"utilization":33.0,"resets_at":"2026-04-11T07:00:00.528743+00:00"},"seven_day":{…}}` — `utilization` уже проценты, окно может быть `null`.
+
+```json
+→ {"jsonrpc":"2.0","id":7,"method":"supervisor/status"}
+← {"jsonrpc":"2.0","id":7,"result":{"mode":"child","pid":21400,"version":"0.2.0","startedAt":"2026-12-26T09:44:53.995Z","uptimeMs":46041,"dataDir":"C:\\Users\\t\\AppData\\Local\\Temp\\rh","dbPath":"C:\\Users\\t\\AppData\\Local\\Temp\\rh\\rharness.db","sessionsLive":1}}
+→ {"jsonrpc":"2.0","id":8,"method":"accounts/usage","params":{"accountId":"acc_b0f0e1c70aac"}}
+← {"jsonrpc":"2.0","id":8,"result":{"accountId":"acc_b0f0e1c70aac","fiveHour":{"usedPct":43.9,"resetsAt":"2026-12-26T12:44:30.108Z","utilization":43},"weekly":{"usedPct":28.8,"resetsAt":"2027-01-01T20:59:17.999Z","utilization":28},"source":"zai","fetchedAt":"2026-12-26T09:46:00.672Z"}}
+→ {"jsonrpc":"2.0","id":9,"method":"storage/export","params":{"sessionId":"s_04100228186f"}}
+← {"jsonrpc":"2.0","id":9,"result":{"path":"C:\\Users\\t\\AppData\\Local\\Temp\\rh\\exports\\s_04100228186f-2026-12-26.jsonl","events":7}}
+→ {"jsonrpc":"2.0","id":10,"method":"supervisor/shutdown","params":{"graceMs":5000}}
+← {"jsonrpc":"2.0","id":10,"result":{"closedSessions":1,"exitCode":0}}   ← затем процесс выходит с кодом 0
+```
+
+? решение дочки: (1) `supervisor/shutdown` закрывает сессии через освобождение менеджера — то же kill-tree, что `session/close`, иного способа попросить харнес выйти в канале нет; `graceMs` — потолок ожидания, не «мягкое» завершение: не закрывшиеся за него процессы добьёт Job Object при смерти супервизора. (2) Один `ShutdownSignal` на процесс — его знают `RpcHost` и `SupervisorLifecycle`; после сигнала stdin не читается, ответ на `shutdown` уходит первым, чтение, оставшееся висеть на трубе, умирает вместе с процессом. (3) `storage/prune` отбирает только по `state = exited` и `COALESCE(last_event_at, created_at)` — колонки `archived_at`/`projects` другого релиза не нужны, миграция схемы не понадобилась (версия 13, слот 15 свободен). (4) Экспорт — JSONL без обёртки `jsonrpc`: первая строка `type: session`, дальше конверты событий как в базе; каждая строка — объект, `RpcFraming.DecodeAll` читает. (5) `storage/clear` требует `confirm: true` — иначе `-32602 {field:"confirm", reason:"notConfirmed"}`; `storage/vacuum` возвращает `{}`, размер — потом в `stats`. (6) Лимиты: `usedPct` считаем сами (`100·currentValue/usage`, точнее их `percentage`), их цифру отдаём в `utilization` при расхождении ≥ 0,5; native-ключ из env с `ANTHROPIC_BASE_URL` на Z.ai — тоже источник `zai` (иначе на машине владельца виджет был бы пуст). (7) Фоновый опрос — только «живые ∩ спрошенные» аккаунты: REST подписки Claude троттлится (~5 запросов на токен), 10 минут — безопасный интервал для обоих провайдеров. (8) Протухший OAuth access-токен — не ошибка аккаунта и не запрос: refresh одноразовый, потратив его, мы бы сломали вход хозяину. (9) Кэш лимитов хранит и неудачу: лежащая сеть не должна превращать каждый кадр виджета в запрос. (10) Новых кодов ошибок нет; в фасаде клиента `supervisor/*` — `SupervisorClient.Lifecycle` (имя `Supervisor` занято ответом `initialize`).
