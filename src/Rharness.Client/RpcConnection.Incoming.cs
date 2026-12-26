@@ -22,6 +22,9 @@ public sealed partial class RpcConnection
     /// <summary>Уведомление <c>files/changed</c> (раздел 11): что поменялось в следимом проекте с прошлого уведомления.</summary>
     public event Action<FilesChangedNotification>? FilesChanged;
 
+    /// <summary>Уведомление <c>accounts/usageChanged</c> (R0.8c): фоновый опрос обновил лимиты аккаунта.</summary>
+    public event Action<AccountsUsageChangedNotification>? UsageChanged;
+
     /// <summary>Уведомление, которого клиент не знает, или событие с незнакомым kind — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification;
 
@@ -67,6 +70,9 @@ public sealed partial class RpcConnection
                     break;
                 case Methods.FilesChanged:
                     Raise(FilesChanged, Read<FilesChangedNotification>(notification));
+                    break;
+                case Methods.AccountsUsageChanged:
+                    Raise(UsageChanged, Read<AccountsUsageChangedNotification>(notification));
                     break;
                 default:
                     Raise(UnknownNotification, notification);

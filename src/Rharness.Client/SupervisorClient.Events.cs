@@ -44,6 +44,13 @@ public sealed partial class SupervisorClient
         remove => _connection.FilesChanged -= value;
     }
 
+    /// <summary>Уведомление <c>accounts/usageChanged</c> (R0.8c): лимиты аккаунта обновились фоновым опросом — то же, что <see cref="AccountsApi.UsageChanged"/>.</summary>
+    public event Action<AccountsUsageChangedNotification>? UsageChanged
+    {
+        add => _connection.UsageChanged += value;
+        remove => _connection.UsageChanged -= value;
+    }
+
     /// <summary>Уведомление, которого клиент не знает — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification
     {

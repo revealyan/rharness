@@ -7,7 +7,7 @@ namespace Rharness.Client;
 /// <summary>
 /// Фасад «всё, что нужно оболочке, чтобы говорить с супервизором» (задача 9): подключение (spawn + <c>initialize</c>),
 /// типизированные методы по ресурсам (<see cref="Accounts"/>, <see cref="Harnesses"/>, <see cref="Env"/>, <see cref="Sessions"/>,
-/// <see cref="Approval"/>, <see cref="Files"/>, <see cref="Git"/>), события канала — трансляция с <see cref="RpcConnection"/>
+/// <see cref="Approval"/>, <see cref="Files"/>, <see cref="Git"/>, <see cref="Lifecycle"/>, <see cref="Storage"/>), события канала — трансляция с <see cref="RpcConnection"/>
 /// (файл SupervisorClient.Events.cs). Транспорт подменяется: конструктор с
 /// <see cref="IDuplexTransport"/> (в тестах — <see cref="InMemoryTransport"/>), реальный потомок — <see cref="Spawn"/>.
 /// Пока супервизор на часть методов отвечает NOT_SUPPORTED — клиент просто пробрасывает <see cref="RpcException"/>.
@@ -35,6 +35,8 @@ public sealed partial class SupervisorClient : IAsyncDisposable
         Defaults = new DefaultsApi(_connection);
         Files = new FilesApi(_connection);
         Git = new GitApi(_connection);
+        Lifecycle = new SupervisorApi(_connection);
+        Storage = new StorageApi(_connection);
     }
 
     /// <summary>Имя и версия оболочки — ушли в <c>initialize</c>.</summary>
@@ -72,6 +74,12 @@ public sealed partial class SupervisorClient : IAsyncDisposable
 
     /// <summary><c>git/*</c> — статус, дифф, история, ветки (R0.7).</summary>
     public GitApi Git { get; }
+
+    /// <summary><c>supervisor/*</c> — статус, выход, хвост лога (R0.8c; capability <c>supervisor.lifecycle</c>); перезапуск в child-режиме делает сама оболочка. Сам ответ <c>initialize</c> — <see cref="Supervisor"/>.</summary>
+    public SupervisorApi Lifecycle { get; }
+
+    /// <summary><c>storage/*</c> — архив и хранение (R0.8c).</summary>
+    public StorageApi Storage { get; }
 
     /// <summary>Спавнит rharness-supervisor как потомка (режим child, АДР-002) там, где его нашёл локатор.</summary>
     /// <exception cref="SupervisorNotFoundException">Ни настройка, ни папка оболочки не дали exe.</exception>
