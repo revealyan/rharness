@@ -12,7 +12,7 @@
         <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" Watermark="как назвать аккаунт" />
 
         <TextBlock Grid.Row="1" Classes="caption" Text="ПРОВАЙДЕР" VerticalAlignment="Center" />
-        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Providers}" SelectedItem="{Binding SelectedProviderOption, Mode=TwoWay}">
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Providers}" SelectedItem="{Binding SelectedProviderOption, Mode=TwoWay}" HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
             <DataTemplate>
               <TextBlock Text="{Binding Title}" />

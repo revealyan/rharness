@@ -80,7 +80,13 @@ public sealed partial class McpEditorViewModel : ViewModelBase
     public ChipOption<McpTransport> SelectedTransport
     {
         get => Transports.First(option => option.Value == Transport);
-        set => Transport = value.Value;
+        set
+        {
+            if (value is not null) // сброс выделения из UI (null) транспорт не трогает
+            {
+                Transport = value.Value;
+            }
+        }
     }
 
     public bool IsStdio => Transport == McpTransport.Stdio;

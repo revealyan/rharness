@@ -94,7 +94,13 @@ public sealed class AccountEditorViewModel : ViewModelBase
     public ChipOption<AccountProvider> SelectedProviderOption
     {
         get => Providers.First(option => option.Value == SelectedProvider);
-        set => SelectedProvider = value.Value;
+        set
+        {
+            if (value is not null) // сброс выделения из UI (null) провайдера не трогает
+            {
+                SelectedProvider = value.Value;
+            }
+        }
     }
 
     /// <summary>Ключ — PasswordBox (секрет), в view-model попадает строкой; подсказка при правке: пусто — не менять.</summary>

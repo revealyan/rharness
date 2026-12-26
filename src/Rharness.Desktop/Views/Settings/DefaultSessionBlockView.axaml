@@ -6,7 +6,7 @@
        аккаунт и модель, которые новая сессия берёт без явных полей (defaults/set). «Сбросить» — убрать базу.
        DataContext — AccountsTabViewModel. -->
   <Border Classes="card">
-    <StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Stretch">
+    <StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
       <StackPanel Spacing="2">
         <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="База по умолчанию" />
         <TextBlock Classes="caption dim" Text="используется в новой сессии, пока не выбрали другое в чипах композера" />

@@ -35,7 +35,13 @@
 
     <ScrollViewer>
       <StackPanel Spacing="16">
-      <tabs:AccountEditorView IsVisible="{Binding IsEditing}" />
+      <ContentControl Content="{Binding Editor}" IsVisible="{Binding IsEditing}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate>
+            <tabs:AccountEditorView />
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
 
       <ItemsControl ItemsSource="{Binding Accounts}" IsVisible="{Binding !IsEditing}">
         <ItemsControl.ItemsPanel>

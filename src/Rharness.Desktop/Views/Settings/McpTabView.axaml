@@ -21,8 +21,20 @@
 
     <ScrollViewer>
       <StackPanel Spacing="16">
-        <tabs:McpEditorView IsVisible="{Binding IsEditing}" />
-        <tabs:McpSecretFormView IsVisible="{Binding IsSecretFormOpen}" />
+        <ContentControl Content="{Binding Editor}" IsVisible="{Binding IsEditing}">
+          <ContentControl.ContentTemplate>
+            <DataTemplate>
+              <tabs:McpEditorView />
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
+        <ContentControl Content="{Binding SecretForm}" IsVisible="{Binding IsSecretFormOpen}">
+          <ContentControl.ContentTemplate>
+            <DataTemplate>
+              <tabs:McpSecretFormView />
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
 
         <Grid ColumnDefinitions="*,24,*" IsVisible="{Binding !IsEditing}">
           <!-- Реестр -->

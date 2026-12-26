@@ -6,7 +6,7 @@
        значения (env / headers) строками «ключ = значение», секрет — точками. Ошибка — текстом. DataContext — McpEditorViewModel;
        строка значения — McpVariableRow. -->
   <Border Classes="card">
-    <StackPanel Spacing="10" MaxWidth="720" HorizontalAlignment="Stretch">
+    <StackPanel Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
       <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
       <Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
         <TextBlock Classes="caption" Text="ИМЯ" VerticalAlignment="Center" />
