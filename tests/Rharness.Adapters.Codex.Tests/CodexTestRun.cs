@@ -53,6 +53,24 @@ internal static class CodexTestRun
         return Frame(server, method);
     }
 
+    /// <summary>Ждать ответ адаптера на запрос харнеса: строка stdin с <c>"id":&lt;idRaw&gt;</c> и без method.</summary>
+    public static async Task<JsonElement> WaitForResponseAsync(FakeAppServer server, string idRaw)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline)
+        {
+            var line = server.Requests.FirstOrDefault(r => r.Contains("\"id\":" + idRaw + ",") && !r.Contains("\"method\""));
+            if (line is not null)
+            {
+                return JsonDocument.Parse(line).RootElement.Clone();
+            }
+
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("ответ с id " + idRaw + " не пришёл в stdin");
+    }
+
     public static async Task<List<SessionEvent>> CollectAsync(IAsyncEnumerable<SessionEvent> events)
     {
         var list = new List<SessionEvent>();

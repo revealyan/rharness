@@ -54,12 +54,17 @@ internal static class CodexAttachments
             }
 
             var bytes = Decode(attachment.DataBase64);
-            if (bytes is null || (!IsTextMime(attachment.Mime) && !TextExtensions.Contains(Path.GetExtension(attachment.Name))) || LooksBinary(bytes))
+            if (bytes is null || (!IsTextMime(attachment.Mime) && !TextExtensions.Contains(Path.GetExtension(attachment.Name)))
+                || (!HasUtf16Bom(bytes) && LooksBinary(bytes)))
             {
                 throw new HarnessAttachmentException(HarnessAttachmentException.Unsupported, attachment.Name, attachment.Mime);
             }
         }
     }
+
+    /// <summary>UTF-16 узнаётся по BOM — тогда NUL в тексте не признак бинарности.</summary>
+    private static bool HasUtf16Bom(byte[] bytes) =>
+        bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF));
 
     /// <summary>Пишет элемент UserInput: картинка — image с data-URL, иначе — текстовый блок с содержимым файла.</summary>
     public static void Write(Utf8JsonWriter writer, Attachment attachment)

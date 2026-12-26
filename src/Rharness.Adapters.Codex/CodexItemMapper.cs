@@ -79,7 +79,9 @@ internal static class CodexItemMapper
                 ctx.State.RememberItem(id, item); // состав правок понадобится запросу прав (в нём только itemId)
                 break;
             case CodexProtocol.McpToolCall:
-                ToolStart(ctx, id, (item.String("server") ?? "mcp") + "/" + (item.String("tool") ?? "tool"), Input(("arguments", item.Get("arguments"))));
+                // аргументы вызова — сами аргументы инструмента, как у Claude (tool_use.input), без обёртки «arguments»
+                ToolStart(ctx, id, (item.String("server") ?? "mcp") + "/" + (item.String("tool") ?? "tool"),
+                    item.Get("arguments") is { ValueKind: JsonValueKind.Object } arguments ? arguments.Clone() : EmptyInput);
                 break;
             case CodexProtocol.WebSearch:
                 ToolStart(ctx, id, "web_search", Input(("query", item.Get("query")), ("action", item.Get("action"))));
