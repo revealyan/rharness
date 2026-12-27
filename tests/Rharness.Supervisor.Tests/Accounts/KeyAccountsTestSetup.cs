@@ -91,10 +91,10 @@ public sealed class KeyAccountsTestSetup
 
     public string AccountsJson => FileSystem.Files.ContainsKey(Paths.AccountsFile) ? FileSystem.ReadAllText(Paths.AccountsFile) : string.Empty;
 
-    /// <summary>Аккаунт-ключ с сохранённым секретом; id — из магазина.</summary>
-    public AccountRecord AddKey(AccountProvider provider, string? baseUrl = null, string name = "Ключ", DateTime? createdAt = null)
+    /// <summary>Аккаунт-ключ с сохранённым секретом; id — из магазина. <paramref name="harness"/> — «claude» или «codex» (R0.11a).</summary>
+    public AccountRecord AddKey(AccountProvider provider, string? baseUrl = null, string name = "Ключ", DateTime? createdAt = null, string harness = "claude")
     {
-        var record = Store.Add(new AccountRecord(Store.NewId(), name, "claude", AccountKind.ApiKey, createdAt ?? DateTime.UtcNow, provider, baseUrl));
+        var record = Store.Add(new AccountRecord(Store.NewId(), name, harness, AccountKind.ApiKey, createdAt ?? DateTime.UtcNow, provider, baseUrl));
         Secrets.Set(record.Id, Secret);
         return record;
     }

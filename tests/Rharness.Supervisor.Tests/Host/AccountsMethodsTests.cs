@@ -25,10 +25,10 @@ public class AccountsMethodsTests
     {
         var router = await new ResourcesTestSetup().InitializedRouterAsync();
 
-        var response = await router.CallAsync(2, Methods.AccountsDetect, """{"harness":"codex"}""");
+        var response = await router.CallAsync(2, Methods.AccountsDetect, """{"harness":"gemini"}""");
 
         Assert.Equal((int)RpcErrorCode.HarnessUnknown, response!.Error!.Code);
-        Assert.Contains("\"harness\":\"codex\"", response.Error.Data!.Value.GetRawText());
+        Assert.Contains("\"harness\":\"gemini\"", response.Error.Data!.Value.GetRawText());
     }
 
     [Fact]

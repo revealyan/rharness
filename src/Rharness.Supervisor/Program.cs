@@ -1,6 +1,7 @@
 using System.Text;
 using Rharness.Adapters;
 using Rharness.Adapters.Claude;
+using Rharness.Adapters.Codex;
 using Rharness.Protocol;
 using Rharness.Supervisor.Accounts;
 using Rharness.Supervisor.Env;
@@ -73,18 +74,20 @@ ISecretStore secrets = OperatingSystem.IsWindows()
 var keyAccounts = new KeyAccounts(fileSystem, paths, secrets, http);
 var detector = new EnvironmentDetector(environment, fileSystem, runner);
 
-// Sessions: адаптер Claude на настоящих процессах; без --harness-exe — изолированная установка (АДР-005),
-// с ним — запуск заданного exe напрямую (живая проба на машине, где claude стоит в PATH, а не у нас).
+// Sessions: адаптер по харнесу каталога (АДР-001: свой адаптер на нативный харнес) — Claude на stream-json, Codex на app-server
+// (R0.11a, АДР-007); оба на настоящих процессах. Без --harness-exe — изолированная установка (АДР-005),
+// с ним — запуск заданного exe напрямую (живая проба на машине, где харнес стоит в PATH, а не у нас).
 // Хранилище транскриптов — SQLite в каталоге данных (АДР-006); при старте всё, что прошлое состояние процесса
 // оставило «живым», помечаем умершим (7.4: сессии умирают вместе с супервизором, продолжение — resume из базы)
 var store = SqliteSessionStore.Open(paths);
 store.MarkAllExited();
 
 // Реестры MCP-серверов и навыков (R0.8b): свой реестр серверов — в общей базе, секреты — общее хранилище; сессии подаются
-// --mcp-config (конфиг из включённых серверов) и --add-dir (каталог навыков) — только когда есть включённое
+// --mcp-config (конфиг из включённых серверов) и --add-dir (каталог навыков) — только когда есть включённое (флаги Claude Code)
 var mcp = new McpBlock(fileSystem, paths, secrets, http);
 var skills = new SkillsBlock(fileSystem, paths, http);
-static string[] Materialization(string? path, string flag) => path is null ? [] : [flag, path];
+static string[] Materialization(string harness, string? path, string flag) =>
+    harness == HarnessCatalog.ClaudeCodeName && path is not null ? [flag, path] : [];
 // Remote control (R0.10a): исходящий канал ответвляется в RemoteHub — телефон получает те же session/event, tasksChanged
 // и approval/request, что оболочка. Без включённого remote ответвление ничего не стоит: ни сокетов, ни таймеров.
 var remoteHub = new RemoteHub();
@@ -103,8 +106,10 @@ var sessions = new SessionManager(
     harness => harnessExe is { } exe ? new HarnessLaunch(exe, []) : HarnessLaunch.Installed(locator, harness),
     accountProvider,
     fileSystem,
-    new RunSpecBuilder(environment, () => [.. Materialization(mcp.ConfigPathIfEnabled(), "--mcp-config"), .. Materialization(skills.AddDirPathIfEnabled(), "--add-dir")]),
-    () => new ClaudeAdapter(new SystemProcessLauncher()),
+    new RunSpecBuilder(environment, harness => [.. Materialization(harness, mcp.ConfigPathIfEnabled(), "--mcp-config"), .. Materialization(harness, skills.AddDirPathIfEnabled(), "--add-dir")]),
+    harness => harness.Name == HarnessCatalog.CodexName
+        ? new CodexAdapter(new SystemProcessLauncher(), SupervisorInfo.Version)
+        : new ClaudeAdapter(new SystemProcessLauncher()),
     outbound,
     store,
     keyAccounts: keyAccounts,

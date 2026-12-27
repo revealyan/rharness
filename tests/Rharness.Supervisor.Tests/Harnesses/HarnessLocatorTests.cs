@@ -2,7 +2,7 @@ using Rharness.Supervisor.Harnesses;
 
 namespace Rharness.Supervisor.Tests.Harnesses;
 
-/// <summary>Локатор собирает полные пути claude.cmd и node.exe по каталогу установки.</summary>
+/// <summary>Локатор собирает полные пути claude.cmd / codex.cmd и node.exe по каталогу установки.</summary>
 public class HarnessLocatorTests
 {
     private const string Root = HarnessTestSetup.Root;
@@ -24,6 +24,20 @@ public class HarnessLocatorTests
             Path.Combine(Root, "harnesses", "claude", "2.1.354", "node_modules", ".bin", "claude.cmd"),
             paths.EntryPoint);
         Assert.Equal(Path.Combine(Root, "runtime", "node", setup.Runtime.Release.Version, "node.exe"), paths.NodeExecutable);
+    }
+
+    [Fact]
+    public void Locate_Codex_ПутиСвоейВерсииИТочкойВхода()
+    {
+        setup.InstallCodexVersion("0.180.0");
+
+        var paths = setup.Locator.Locate(HarnessCatalog.Codex);
+
+        Assert.NotNull(paths);
+        Assert.Equal("codex", paths.Harness);
+        Assert.Equal(Path.Combine(Root, "harnesses", "codex", "0.180.0"), paths.InstallDirectory);
+        Assert.Equal(Path.Combine(Root, "harnesses", "codex", "0.180.0", "node_modules", ".bin", "codex.cmd"), paths.EntryPoint);
+        Assert.Equal(setup.Runtime.NodeExecutable, paths.NodeExecutable); // тот же приватный Node
     }
 
     [Fact]

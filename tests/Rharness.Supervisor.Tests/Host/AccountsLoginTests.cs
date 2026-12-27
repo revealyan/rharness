@@ -63,7 +63,7 @@ public class AccountsLoginTests
     }
 
     [Theory]
-    [InlineData("""{"harness":"codex"}""", RpcErrorCode.HarnessUnknown)]
+    [InlineData("""{"harness":"gemini"}""", RpcErrorCode.HarnessUnknown)]
     [InlineData(LoginClaude, RpcErrorCode.HarnessNotInstalled)]
     public async Task Login_ОшибкиДоОткрытияОкна(string parms, RpcErrorCode code)
     {

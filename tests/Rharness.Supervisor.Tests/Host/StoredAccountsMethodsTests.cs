@@ -83,7 +83,7 @@ public class StoredAccountsMethodsTests
         var setup = new ResourcesTestSetup();
         var router = await setup.InitializedRouterAsync();
 
-        var response = await router.CallAsync(2, Methods.AccountsCreate, """{"name":"x","harness":"codex","kind":"apiKey","provider":"openai","apiKey":"k"}""");
+        var response = await router.CallAsync(2, Methods.AccountsCreate, """{"name":"x","harness":"gemini","kind":"apiKey","provider":"openai","apiKey":"k"}""");
 
         Assert.Equal((int)RpcErrorCode.HarnessUnknown, response!.Error!.Code);
         Assert.Empty(setup.Keys.Store.List());

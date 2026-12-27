@@ -80,7 +80,7 @@ public sealed partial class SessionManager
             throw SessionErrors.AccountNotFound(binding.Id);
         }
 
-        var adapter = adapterFactory();
+        var adapter = adapterFactory(harness); // по харнесу: Claude и Codex — свои адаптеры (АДР-001)
         if (resume is not null && !adapter.Capabilities.Resume)
         {
             await adapter.DisposeAsync();
@@ -144,7 +144,9 @@ public sealed partial class SessionManager
         catch (HarnessStartException e)
         {
             await AbandonAsync(session);
-            throw SessionErrors.HarnessStartFailed(e.ExitCode, e.StderrTail);
+            // хвост stderr — когда процесс умер; текст исключения — когда харнес ответил ошибкой на рукопожатие
+            // (Codex: «Codex не создал нить: …» — иначе причина не доходила до оболочки; найдено живьём в R0.11a)
+            throw SessionErrors.HarnessStartFailed(e.ExitCode, e.StderrTail ?? e.Message);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

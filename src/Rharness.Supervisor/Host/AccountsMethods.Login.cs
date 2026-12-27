@@ -20,7 +20,7 @@ public sealed partial class AccountsMethods
     /// <summary>Отвечает сразу; окно родного входа открывается в фоновой задаче — окончание уведомлением.</summary>
     public Task<AccountsLoginResult> LoginAsync(AccountsLoginParams parms, CancellationToken ct)
     {
-        var harness = RequireHarness(parms.Harness);
+        var harness = RequireNativeHarness(parms.Harness);
         if (locator.Locate(harness) is null)
         {
             throw ResourceErrors.HarnessNotInstalled(harness.Name);
