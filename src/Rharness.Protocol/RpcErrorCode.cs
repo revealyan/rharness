@@ -47,4 +47,7 @@ public enum RpcErrorCode
     SkillsRegistryUnavailable = -32043,
     SkillInstallFailed = -32044,
     ProjectUnknown = -32017,
+
+    // Remote control (R0.10a) — диапазон -32050…-32059
+    RemoteUnauthorized = -32050,
 }

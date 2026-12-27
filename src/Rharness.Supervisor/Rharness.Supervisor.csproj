@@ -14,11 +14,17 @@
     <ProjectReference Include="..\Rharness.Protocol\Rharness.Protocol.csproj" />
     <ProjectReference Include="..\Rharness.Adapters\Rharness.Adapters.csproj" />
     <ProjectReference Include="..\Rharness.Adapters.Claude\Rharness.Adapters.Claude.csproj" />
+    <ProjectReference Include="..\Rharness.Adapters.Codex\Rharness.Adapters.Codex.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- R0.8a: секреты аккаунтов — DPAPI. -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- R0.10a: страница Remote control (Remote/www) — внутри сборки как rharness.www.<имя>, чтобы не зависеть от раскладки упаковки. -->
+    <EmbeddedResource Include="Remote\www\**\*" LogicalName="rharness.www.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

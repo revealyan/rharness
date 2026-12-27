@@ -3,6 +3,7 @@
     <Project Path="src/Rharness.Protocol/Rharness.Protocol.csproj" />
     <Project Path="src/Rharness.Adapters/Rharness.Adapters.csproj" />
     <Project Path="src/Rharness.Adapters.Claude/Rharness.Adapters.Claude.csproj" />
+    <Project Path="src/Rharness.Adapters.Codex/Rharness.Adapters.Codex.csproj" />
     <Project Path="src/Rharness.Client/Rharness.Client.csproj" />
     <Project Path="src/Rharness.Presentation/Rharness.Presentation.csproj" />
     <Project Path="src/Rharness.Supervisor/Rharness.Supervisor.csproj" />
@@ -12,6 +13,7 @@
     <Project Path="tests/Rharness.Protocol.Tests/Rharness.Protocol.Tests.csproj" />
     <Project Path="tests/Rharness.Adapters.Tests/Rharness.Adapters.Tests.csproj" />
     <Project Path="tests/Rharness.Adapters.Claude.Tests/Rharness.Adapters.Claude.Tests.csproj" />
+    <Project Path="tests/Rharness.Adapters.Codex.Tests/Rharness.Adapters.Codex.Tests.csproj" />
     <Project Path="tests/Rharness.Client.Tests/Rharness.Client.Tests.csproj" />
     <Project Path="tests/Rharness.Presentation.Tests/Rharness.Presentation.Tests.csproj" />
     <Project Path="tests/Rharness.Supervisor.Tests/Rharness.Supervisor.Tests.csproj" />

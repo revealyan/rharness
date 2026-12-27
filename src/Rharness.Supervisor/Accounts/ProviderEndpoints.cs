@@ -53,4 +53,47 @@ public static class ProviderEndpoints
         FormatException => "В ключе недопустимые символы.",
         _ => $"{ex.GetType().Name}: {ex.Message}",
     };
+
+    /// <summary>
+    /// Эндпоинт списка моделей для аккаунта харнеса: тот же <see cref="For"/>, но с проверкой матрицы
+    /// <see cref="HarnessProviders"/> — иначе NOT_SUPPORTED <c>{harness}:{provider}</c>. Для Codex список моделей
+    /// берётся с того же адреса провайдера, что и у Claude: id моделей у Z.ai одинаковы для Anthropic- и Responses-
+    /// протоколов, а <c>/v1/models</c> на Anthropic-адресе проверен живьём (R0.8a).
+    /// </summary>
+    public static ProviderEndpoint ForHarness(string harness, AccountProvider provider, string baseUrl)
+    {
+        if (!HarnessProviders.IsSupported(harness, provider))
+        {
+            throw new UnsupportedHarnessProviderException(harness, provider);
+        }
+
+        return For(provider, EffectiveBaseUrl(provider, baseUrl));
+    }
+}
+
+/// <summary>Харнес не говорит с провайдером (Codex ← Anthropic — ждёт авторутинга, ответ 9).</summary>
+public sealed class UnsupportedHarnessProviderException(string harness, AccountProvider provider)
+    : Exception($"{harness} не работает с провайдером {provider}")
+{
+    /// <summary>Значение <c>feature</c> для NOT_SUPPORTED.</summary>
+    public string Feature => HarnessProviders.Feature(harness, provider);
+}
+
+/// <summary>
+/// Матрица «харнес × провайдер» (ответ 9: один аккаунт кормит несколько харнесов): какие провайдеры харнес понимает
+/// нативно. Claude Code: все три (anthropic → x-api-key, zai/openai → Bearer через ANTHROPIC_BASE_URL).
+/// Codex: openai (встроенный провайдер) и zai (кастомный, Responses-эндпоинт); anthropic — только через авторутинг
+/// (R0.11, развилка владельца) → NOT_SUPPORTED <c>codex:anthropic</c>.
+/// </summary>
+public static class HarnessProviders
+{
+    public static bool IsSupported(string harness, AccountProvider provider) => harness.ToLowerInvariant() switch
+    {
+        "claude" => true,
+        "codex" => provider is AccountProvider.Openai or AccountProvider.Zai,
+        _ => false,
+    };
+
+    public static string Feature(string harness, AccountProvider provider) =>
+        harness.ToLowerInvariant() + ":" + provider.ToString().ToLowerInvariant();
 }

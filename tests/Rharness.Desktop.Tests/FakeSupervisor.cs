@@ -36,6 +36,34 @@ public sealed class FakeSupervisor : IAsyncDisposable
     public const string Handshake =
         """{"protocolVersion":"1","supervisorVersion":"0.1.0","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive"]}""";
 
+    /// <summary>Handshake с R0.8: аккаунты по ключу, база, lifecycle, хранение, лимиты (кнопка «Добавить аккаунт», блок хранения).</summary>
+    public const string HandshakeR08 =
+        """{"protocolVersion":"1","supervisorVersion":"0.3.1","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive","accounts.apiKey","defaults","supervisor.lifecycle","storage.admin","accounts.usage"]}""";
+
+    public const string SupervisorStatus =
+        """{"mode":"child","pid":4242,"version":"0.3.1","startedAt":"2026-12-26T10:00:00.000Z","uptimeMs":3725000,"dataDir":"C:\\tmp\\rh","dbPath":"C:\\tmp\\rh\\rharness.db","sessionsLive":1,"logPath":null}""";
+
+    public const string SupervisorLog =
+        """{"lines":["[10:00:00] supervisor started","[10:00:01] claude 2.1.354 ready","[10:00:02] session s_1 started (project C:\\proj)"]}""";
+
+    public const string StorageStats =
+        """{"dbPath":"C:\\tmp\\rh\\rharness.db","dbSizeBytes":524288,"sessions":{"live":1,"closed":3,"exited":2},"events":1200,"oldestEventAt":"2026-12-20T08:00:00.000Z"}""";
+
+    public const string McpRegistryContext7 =
+        """{"entries":[{"id":"io.github.upstash/context7","name":"Context7","description":"Up-to-date code docs for any prompt","repository":{"url":"https://github.com/upstash/context7","source":"github"},"version":"1.0.0","packages":[{"registry":"npm","name":"@upstash/context7-mcp","version":"1.0.25","environmentVariables":[{"name":"CONTEXT7_API_KEY","description":"API key for authentication","format":"string","isSecret":true}]}],"tags":["docs"]},{"id":"io.github.modelcontextprotocol/server-filesystem","name":"Filesystem","description":"File operations","repository":{"url":"https://github.com/modelcontextprotocol/servers","source":"github"},"version":"1.0.0","packages":[{"registry":"npm","name":"@modelcontextprotocol/server-filesystem","version":"1.0.0"}]}],"nextCursor":null}""";
+
+    public const string McpServerCtx =
+        """{"id":"m_1","name":"context7","transport":"stdio","enabled":true,"source":"registry","command":"npx","args":["-y","@upstash/context7-mcp@1.0.25"],"env":{"CONTEXT7_API_KEY":"…6789"}}""";
+
+    public const string SkillsRegistry =
+        """[{"id":"anthropics/skills/pdf","name":"pdf","description":"PDF processing","source":"anthropics/skills"},{"id":"vercel-labs/skills/react-best-practices","name":"react-best-practices","description":"React best practices","source":"vercel-labs/skills"}]""";
+
+    public const string SkillPdf =
+        """{"id":"anthropics/skills/pdf","name":"pdf","enabled":true,"description":"PDF processing","source":"anthropics/skills"}""";
+
+    public const string OneClosedSession =
+        """{"sessions":[{"sessionId":"s_1","harness":"claude","accountId":"acc_1","projectPath":"C:\\proj","model":null,"state":"exited","pid":null,"lastEventAt":"2026-12-21T10:00:00.000Z","waitingForApproval":false,"createdAt":"2026-12-21T09:00:00.000Z","title":"План фриланса","endReason":"closed"}]}""";
+
     private readonly Dictionary<string, Func<RpcMessage, RpcMessage?>> _handlers = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
     private readonly Channel<RpcMessage> _seen = Channel.CreateUnbounded<RpcMessage>();
@@ -52,6 +80,11 @@ public sealed class FakeSupervisor : IAsyncDisposable
         On(Methods.SessionList, """{"sessions":[]}""");
         On(Methods.EnvDetect, """{"tools":[]}""");
         On(Methods.DefaultsGet, """{"harness":"claude"}"""); // база харнеса не задана (R0.8a)
+        On(Methods.McpList, """{"servers":[]}"""); // R0.8b/c: пустые реестры и статус по умолчанию — вкладки без ошибок
+        On(Methods.SkillsList, """{"skills":[]}""");
+        On(Methods.SupervisorStatus, SupervisorStatus);
+        On(Methods.SupervisorLogsTail, SupervisorLog);
+        On(Methods.StorageStats, StorageStats);
         On(Methods.SessionHistory, """{"events":[],"nextAfterSeq":null}"""); // прошлое — пусто (R0.5)
         On(Methods.SessionRename, """{}""");
         On(Methods.SessionArchive, """{}""");

@@ -6,7 +6,7 @@ namespace Rharness.Supervisor.Host;
 public static class SupervisorInfo
 {
     /// <summary>Семвер <c>rharness-supervisor</c>; константа, пока нет версий сборки.</summary>
-    public const string Version = "0.3.1";
+    public const string Version = "0.4.0";
 
     /// <summary>Кодирование канала — пока только json (АДР-003).</summary>
     public const string WireEncoding = "json";
@@ -23,6 +23,7 @@ public static class SupervisorInfo
         "supervisor.lifecycle", // R0.8c: supervisor/status|shutdown|restart|logs/tail
         "storage.admin", // R0.8c: storage/stats|prune|export|vacuum|clear
         "accounts.usage", // R0.8c: accounts/usage + уведомление accounts/usageChanged
+        "remote.control", // R0.10a: remote/status|enable|disable|revoke — прямой доступ по LAN / Tailscale
     ];
 
     /// <summary>Результат <c>initialize</c> — один и тот же на все повторные вызовы (идемпотентность).</summary>

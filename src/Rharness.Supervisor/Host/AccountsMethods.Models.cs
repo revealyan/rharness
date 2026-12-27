@@ -21,8 +21,9 @@ public sealed partial class AccountsMethods
         if (keyAccounts.Store.Find(accountId) is { } stored && stored.Kind == CoreKind.ApiKey)
         {
             var provider = RequireProvider(stored);
-            return await ModelsOfAsync(stored, accountId, ProviderEndpoints.For(provider, ProviderEndpoints.EffectiveBaseUrl(provider, stored.BaseUrl)),
-                keyAccounts.Secrets.Get(accountId), parms.Refresh, ct);
+            // матрица «харнес × провайдер» (Codex ← anthropic — NOT_SUPPORTED codex:anthropic); адрес — стандартный или свой аккаунта
+            var endpoint = EndpointFor(stored, provider);
+            return await ModelsOfAsync(stored, accountId, endpoint, keyAccounts.Secrets.Get(accountId), parms.Refresh, ct);
         }
 
         // native-ключ из env — тот же эндпоинт Anthropic; адрес из ANTHROPIC_BASE_URL, Bearer — если ключ в ANTHROPIC_AUTH_TOKEN
@@ -100,6 +101,19 @@ public sealed partial class AccountsMethods
 
     private static CoreProvider RequireProvider(AccountRecord record) =>
         record.Provider is { } provider ? provider : throw new RpcException(HostErrors.InternalError("У аккаунта не задан провайдер."));
+
+    /// <summary>Эндпоинт по харнесу аккаунта; неподдерживаемая пара — NOT_SUPPORTED <c>{harness}:{provider}</c> (раздел 6).</summary>
+    private static ProviderEndpoint EndpointFor(AccountRecord stored, CoreProvider provider)
+    {
+        try
+        {
+            return ProviderEndpoints.ForHarness(stored.Harness, provider, ProviderEndpoints.EffectiveBaseUrl(provider, stored.BaseUrl));
+        }
+        catch (UnsupportedHarnessProviderException e)
+        {
+            throw ResourceErrors.NotSupported(e.Feature);
+        }
+    }
 
     private static ModelInfo ToWire(ProviderModel model) => new(model.Id, model.DisplayName);
 

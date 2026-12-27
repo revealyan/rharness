@@ -14,7 +14,7 @@ public class StoredDefaultsTests
         var router = await new ResourcesTestSetup().InitializedRouterAsync();
 
         Assert.Equal(new HarnessDefault("claude", null, null), (await router.CallAsync(2, Methods.DefaultsGet, """{"harness":"claude"}"""))!.Result(ProtocolJson.Wire.HarnessDefault));
-        var unknown = await router.CallAsync(3, Methods.DefaultsGet, """{"harness":"codex"}""");
+        var unknown = await router.CallAsync(3, Methods.DefaultsGet, """{"harness":"gemini"}""");
         Assert.Equal((int)RpcErrorCode.HarnessUnknown, unknown!.Error!.Code);
         var missing = await router.CallAsync(4, Methods.DefaultsGet);
         Assert.Equal((int)RpcErrorCode.InvalidParams, missing!.Error!.Code);

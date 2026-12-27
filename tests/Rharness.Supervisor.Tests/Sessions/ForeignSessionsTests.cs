@@ -123,9 +123,12 @@ public sealed class ForeignSessionsTests : IDisposable
         var missing = await SessionAssert.ErrorOf(_foreign.ImportAsync(new("claude", "nope"), Ct));
         Assert.Equal(((-32602), "nativeId", "notFound"), (missing.Code, missing.Data!.Value.GetProperty("field").GetString(), missing.Data.Value.GetProperty("reason").GetString()));
 
-        var unknown = await SessionAssert.ErrorOf(_foreign.ImportAsync(new("codex", "sess-a"), Ct));
+        var unknown = await SessionAssert.ErrorOf(_foreign.ImportAsync(new("gemini", "sess-a"), Ct));
         Assert.Equal((int)RpcErrorCode.HarnessUnknown, unknown.Code);
-        Assert.Equal((int)RpcErrorCode.HarnessUnknown, (await SessionAssert.ErrorOf(_foreign.ListAsync(new("codex"), Ct))).Code);
+        Assert.Equal((int)RpcErrorCode.HarnessUnknown, (await SessionAssert.ErrorOf(_foreign.ListAsync(new("gemini"), Ct))).Code);
+        // Codex в каталоге (R0.11a), но чужие сессии читаем пока только у Claude: NOT_SUPPORTED foreign:codex
+        var codex = await SessionAssert.ErrorOf(_foreign.ListAsync(new("codex"), Ct));
+        Assert.Equal((-32014, """{"feature":"foreign:codex"}"""), (codex.Code, codex.Data!.Value.GetRawText()));
         Assert.Equal(-32602, (await SessionAssert.ErrorOf(_foreign.ImportAsync(new("claude", ""), Ct))).Code);
 
         Write("C--work-app", "sess-empty.jsonl");

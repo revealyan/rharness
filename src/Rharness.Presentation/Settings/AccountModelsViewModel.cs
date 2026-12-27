@@ -72,10 +72,28 @@ public sealed class AccountModelsViewModel : ViewModelBase
 
     public bool HasModels => _all.Count > 0;
 
+    /// <summary>Все модели провайдера без фильтра — селект модели в «Базе по умолчанию» (R0.8d).</summary>
+    public IReadOnlyList<ModelItemViewModel> All => _all;
+
+    /// <summary>«показать все (N)» / «только известные»: переключатель блока моделей в карточке.</summary>
+    public RharnessCommand ToggleShowAllCommand { get; }
+
+    public AccountModelsViewModel()
+    {
+        ToggleShowAllCommand = new RharnessCommand(() =>
+        {
+            ShowAll = !ShowAll;
+            return Task.CompletedTask;
+        });
+    }
+
     /// <summary>Сколько скрыто за «показать все» (без поиска).</summary>
     public int HiddenCount => _all.Count(model => !model.IsKnown);
 
     public bool HasHidden => HiddenCount > 0;
+
+    /// <summary>Подпись переключателя: «показать все (3)» · «только известные».</summary>
+    public string ShowAllText => ShowAll ? "только известные" : HiddenCount > 0 ? $"показать все ({HiddenCount})" : "показать все";
 
     /// <summary>Список от супервизора: сортировка его, «известность» — наша.</summary>
     internal void Apply(AccountsModelsResult result, IReadOnlyList<string> knownPrefixes)
@@ -85,7 +103,7 @@ public sealed class AccountModelsViewModel : ViewModelBase
             .ToArray();
         StatusText = $"Модели ({_all.Count}) · от провайдера · {result.FetchedAt.ToLocalTime():HH:mm}" + (result.FromCache ? " · кэш" : string.Empty);
         Refilter();
-        RaiseChanged(nameof(HasModels), nameof(HiddenCount), nameof(HasHidden));
+        RaiseChanged(nameof(HasModels), nameof(HiddenCount), nameof(HasHidden), nameof(ShowAllText));
         MarkSelected();
     }
 
@@ -96,7 +114,7 @@ public sealed class AccountModelsViewModel : ViewModelBase
         _all = [];
         StatusText = null;
         Refilter();
-        RaiseChanged(nameof(HasModels), nameof(HiddenCount), nameof(HasHidden));
+        RaiseChanged(nameof(HasModels), nameof(HiddenCount), nameof(HasHidden), nameof(ShowAllText));
     }
 
     /// <summary>Известные первыми (внутри групп — как отсортировал провайдер), затем поиск; без «показать все» — только известные.</summary>
@@ -117,7 +135,7 @@ public sealed class AccountModelsViewModel : ViewModelBase
             Visible.Add(model);
         }
 
-        RaiseChanged(nameof(HiddenCount), nameof(HasHidden));
+        RaiseChanged(nameof(HiddenCount), nameof(HasHidden), nameof(ShowAllText));
     }
 
     private void MarkSelected()

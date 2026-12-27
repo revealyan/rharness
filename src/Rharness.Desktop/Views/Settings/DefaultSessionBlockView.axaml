@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Rharness.Desktop.Views.Settings.DefaultSessionBlockView">
+
+  <!-- «База по умолчанию» (кадр v2 «12», секция «По умолчанию»; features 4.6): строки «имя + подпись» слева, дропдаун справа —
+       аккаунт и модель, которые новая сессия берёт без явных полей (defaults/set). «Сбросить» — убрать базу.
+       DataContext — AccountsTabViewModel. -->
+  <Border Classes="card">
+    <StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="База по умолчанию" />
+        <TextBlock Classes="caption dim" Text="используется в новой сессии, пока не выбрали другое в чипах композера" />
+      </StackPanel>
+      <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="10">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body2" Text="Аккаунт" />
+          <TextBlock Classes="caption dim" Text="ключ или вход, который поднимет харнес" />
+        </StackPanel>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding DefaultAccountOptions}" SelectedItem="{Binding SelectedDefaultAccount, Mode=TwoWay}"
+                  HorizontalAlignment="Stretch" MinHeight="32">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <StackPanel Grid.Row="1" Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="body2" Text="Модель" />
+          <TextBlock Classes="caption dim" Text="по умолчанию — решает харнес" />
+        </StackPanel>
+        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding DefaultModelOptions}" SelectedItem="{Binding SelectedDefaultModel, Mode=TwoWay}"
+                  HorizontalAlignment="Stretch" MinHeight="32" IsEnabled="{Binding HasDefaults}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="ghost" Content="Сбросить" Command="{Binding ResetDefaultsCommand}" IsVisible="{Binding HasDefaults}" />
+        <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding DefaultsText}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

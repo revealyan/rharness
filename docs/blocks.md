@@ -31,7 +31,9 @@
 | харнес | где у него аккаунт | наша материализация |
 |---|---|---|
 | Claude Code | `~/.claude/.credentials.json` (OAuth) или `ANTHROPIC_API_KEY`; прокси — `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` | env; для отдельных аккаунтов — `CLAUDE_CONFIG_DIR` на наш каталог |
-| Codex | `~/.codex/auth.json` (ChatGPT / ключ), `config.toml` (профили) | `CODEX_HOME` на наш каталог с auth.json и config.toml |
+| Codex (R0.11a) | `~/.codex/auth.json` (ChatGPT / ключ), `config.toml` (профили; `cli_auth_credentials_store` — файл или keyring) | apiKey-аккаунт: `CODEX_HOME = accounts\<id>\codex\` — наш каталог с `config.toml` (`cli_auth_credentials_store = "file"`, без проверки обновлений, базовая политика; для `zai` — `model_provider = "zai"` и `[model_providers.zai]` с Responses-эндпоинтом `https://api.z.ai/api/v1`, `env_key = "ZAI_API_KEY"`, каталог `models.json` GLM, модель по умолчанию `glm-5.4`) и `auth.json` (`OPENAI_API_KEY`); ключ — env: `openai` → `OPENAI_API_KEY`, `zai` → `ZAI_API_KEY`. native — пока не детектится (только убрать чужие переменные); `anthropic` → `NOT_SUPPORTED codex:anthropic` (авторутинг — развилка). Материализация идёт по харнесу **сессии**, не по полю аккаунта (ответ 9) |
+
+Матрица «харнес × провайдер» (`HarnessProviders`): Claude Code — anthropic · zai · openai; Codex — openai · zai. Пара вне матрицы — `NOT_SUPPORTED {feature: "<harness>:<provider>"}` в `session/start`, `accounts/models` и `accounts/validate`.
 | Gemini CLI | OAuth в `~/.gemini/` или `GEMINI_API_KEY` | env; `GEMINI_CLI_HOME`-подобное — уточнить |
 | OpenCode / Qwen (ACP) | свои конфиги провайдеров | env + их каталог конфига |
 
@@ -39,9 +41,9 @@
 
 | блок | что делает |
 |---|---|
-| `Catalog` | наш список поддерживаемых харнесов с закреплённой версией и рецептом установки (Claude Code, Codex, Gemini CLI, OpenCode, Qwen Code…) |
+| `Catalog` | наш список поддерживаемых харнесов с закреплённой версией и рецептом установки (Claude Code `@anthropic-ai/claude-code@2.1.354`, Codex `@openai/codex@0.180.0` — R0.11a, АДР-007; дальше Gemini CLI, OpenCode, Qwen Code…) |
 | `Runtime` | приватный портабельный Node в нашем каталоге — для npm-харнесов; нативные — бинарник; системный Node не нужен |
-| `Installer` | ставит в `%LOCALAPPDATA%\rharness-data\harnesses\<имя>\<версия>\` (каталог данных — `%LOCALAPPDATA%\rharness-data`, отдельно от каталога программы `%LOCALAPPDATA%\rharness`, который занимает и сносит Velopack); checksums; прокси/зеркала для загрузок; в PATH не пишем |
+| `Installer` | ставит в `%LOCALAPPDATA%\rharness-data\harnesses\<имя>\<версия>\` (каталог данных — `%LOCALAPPDATA%\rharness-data`, отдельно от каталога программы `%LOCALAPPDATA%\rharness`, который занимает и сносит Velopack); checksums; прокси/зеркала для загрузок; в PATH не пишем. Ребёнок npm получает закрытый stdin — иначе наследует канал JSON-RPC (найдено живьём, R0.11a) |
 | `Versions` | несколько версий рядом, указатель `current`, откат переключением; `DISABLE_AUTOUPDATER=1` в спеке запуска |
 | `Capabilities` | что умеет эта версия в машинном режиме — проба при первом запуске версии |
 
@@ -49,7 +51,7 @@
 
 | блок | что делает |
 |---|---|
-| `RunSpecBuilder` | из (харнес, аккаунт, пресет, проект) → спека: exe, аргументы машинного режима, env, cwd |
+| `RunSpecBuilder` | из (харнес, аккаунт, пресет, проект) → спека: exe, аргументы машинного режима, env, cwd. Флаги до машинного режима — только Claude (`--setting-sources project`, `--mcp-config`, `--add-dir`); для Codex — одни аргументы запуска (`bin/codex.js app-server`), его MCP и навыки — в config.toml позже. Адаптер — по харнесу каталога (`Func<HarnessDefinition, IHarnessAdapter>`: ClaudeAdapter / CodexAdapter) |
 | `ProcessRunner` | spawn, **Job Object** (убить харнес = убить его детей — bash-команды и т.п.), прокачка stdin/stdout протокола, stderr → хвост лога |
 | `Lifecycle` | handshake-таймаут, жив/умер, код выхода, причина; kill-tree при закрытии; политика перезапуска |
 | `ProcessHealth` | возраст последнего события, «молчит N мин», хвост stderr для диагностики |

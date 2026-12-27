@@ -9,8 +9,8 @@ using Rharness.Supervisor.Tests.Harnesses;
 namespace Rharness.Supervisor.Tests.Host;
 
 /// <summary>
-/// harnesses/* на фейках (HarnessTestSetup: «архив» Node на 200 КБ, npm кладёт точку входа): catalog → claude с
-/// закреплённой версией; status — не установлен / установлен / устаревшая; install → прогресс уведомлениями по порядку
+/// harnesses/* на фейках (HarnessTestSetup: «архив» Node на 200 КБ, npm кладёт точку входа): catalog → claude и codex с
+/// закреплёнными версиями; status — не установлен / установлен / устаревшая; install codex — тем же установщиком; install → прогресс уведомлениями по порядку
 /// download → verify → unpack → runtime, готово → installed; ошибка → HARNESS_INSTALL_FAILED с хвостом; параллельная → SUPERVISOR_BUSY.
 /// </summary>
 public class HarnessesMethodsTests
@@ -18,23 +18,27 @@ public class HarnessesMethodsTests
     private const string InstallClaude = """{"harness":"claude"}""";
 
     [Fact]
-    public async Task Catalog_ClaudeСЗакреплённойВерсией()
+    public async Task Catalog_ДваХарнесаСЗакреплённымиВерсиями()
     {
         var router = await new ResourcesTestSetup().InitializedRouterAsync();
 
         var response = await router.CallAsync(2, Methods.HarnessesCatalog);
 
-        Assert.Equal("""{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354"}]}""", response!.Result!.Value.GetRawText());
+        Assert.Equal(
+            """{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354"},{"name":"codex","title":"Codex","version":"0.180.0"}]}""",
+            response!.Result!.Value.GetRawText());
     }
 
     [Fact]
-    public async Task Status_НичегоНеУстановлено_NotInstalled()
+    public async Task Status_НичегоНеУстановлено_NotInstalledПоОбоим()
     {
         var router = await new ResourcesTestSetup().InitializedRouterAsync();
 
         var response = await router.CallAsync(2, Methods.HarnessesStatus);
 
-        Assert.Equal("""{"harnesses":[{"name":"claude","state":"notInstalled","capabilities":[]}]}""", response!.Result!.Value.GetRawText());
+        Assert.Equal(
+            """{"harnesses":[{"name":"claude","state":"notInstalled","capabilities":[]},{"name":"codex","state":"notInstalled","capabilities":[]}]}""",
+            response!.Result!.Value.GetRawText());
     }
 
     [Theory]
@@ -46,7 +50,9 @@ public class HarnessesMethodsTests
         setup.Harnesses.InstallClaudeVersion(installed);
         var router = await setup.InitializedRouterAsync();
 
-        var status = Assert.Single((await router.CallAsync(2, Methods.HarnessesStatus))!.Result(ProtocolJson.Wire.HarnessesStatusResult).Harnesses);
+        var status = Assert.Single(
+            (await router.CallAsync(2, Methods.HarnessesStatus))!.Result(ProtocolJson.Wire.HarnessesStatusResult).Harnesses,
+            h => h.Name == "claude");
 
         Assert.Equal(("claude", state, installed), (status.Name, status.State, status.InstalledVersion));
         Assert.Equal(
@@ -60,7 +66,7 @@ public class HarnessesMethodsTests
     {
         var router = await new ResourcesTestSetup().InitializedRouterAsync();
 
-        var response = await router.CallAsync(2, Methods.HarnessesInstall, """{"harness":"codex"}""");
+        var response = await router.CallAsync(2, Methods.HarnessesInstall, """{"harness":"gemini"}""");
 
         Assert.Equal((int)RpcErrorCode.HarnessUnknown, response!.Error!.Code);
     }
@@ -79,7 +85,8 @@ public class HarnessesMethodsTests
         Assert.Equal("2.1.354", result.Harness.InstalledVersion);
         // статус после установки — тот же, что вернул install
         var status = (await router.CallAsync(3, Methods.HarnessesStatus))!.Result(ProtocolJson.Wire.HarnessesStatusResult);
-        Assert.Equal(result.Harness, Assert.Single(status.Harnesses));
+        Assert.Equal(result.Harness, Assert.Single(status.Harnesses, h => h.Name == "claude"));
+        Assert.Equal(HarnessState.NotInstalled, Assert.Single(status.Harnesses, h => h.Name == "codex").State); // Codex не тронут
 
         var progress = setup.Notifications(Methods.HarnessesInstallProgress, ProtocolJson.Wire.InstallProgressNotification);
         Assert.Equal([InstallPhase.Download, InstallPhase.Verify, InstallPhase.Unpack, InstallPhase.Runtime], progress.Select(p => p.Phase).Distinct());
@@ -90,6 +97,27 @@ public class HarnessesMethodsTests
             [InstallPhase.Verify, InstallPhase.Unpack, InstallPhase.Runtime, InstallPhase.Runtime],
             progress.TakeLast(4).Select(p => p.Phase));
         Assert.EndsWith("установлен", progress[^1].Message);
+    }
+
+    [Fact]
+    public async Task Install_Codex_ТотЖеУстановщик_ПакетИТочкаВходаCodex()
+    {
+        var setup = new ResourcesTestSetup();
+        var router = await setup.InitializedRouterAsync();
+
+        var response = await router.CallAsync(2, Methods.HarnessesInstall, """{"harness":"codex"}""");
+
+        Assert.Null(response!.Error);
+        var result = response.Result(ProtocolJson.Wire.HarnessesInstallResult);
+        Assert.Equal(("codex", HarnessState.Installed, "0.180.0"), (result.Harness.Name, result.Harness.State, result.Harness.InstalledVersion));
+        Assert.Equal(
+            Path.Combine(HarnessTestSetup.Root, "harnesses", "codex", "0.180.0", HarnessCatalog.CodexEntryPoint),
+            result.Harness.Path);
+        var request = Assert.Single(setup.Harnesses.Runner.Requests);
+        Assert.Equal("@openai/codex@0.180.0", request.Arguments[^1]);
+        Assert.All(
+            setup.Notifications(Methods.HarnessesInstallProgress, ProtocolJson.Wire.InstallProgressNotification),
+            p => Assert.Equal("codex", p.Harness));
     }
 
     [Fact]

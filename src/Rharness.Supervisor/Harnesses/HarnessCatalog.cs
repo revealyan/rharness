@@ -11,7 +11,7 @@ public sealed record HarnessDefinition(
 
 /// <summary>
 /// Наш список поддерживаемых харнесов с закреплёнными версиями (АДР-005). Обновление — только нашим релизом:
-/// меняем константу версии. В сборке 1 один харнес — Claude Code.
+/// меняем константу версии. Два харнеса: Claude Code и Codex (R0.11a, АДР-007).
 /// </summary>
 public sealed class HarnessCatalog
 {
@@ -25,6 +25,20 @@ public sealed class HarnessCatalog
     /// <summary>cmd-обёртка, которую npm кладёт в .bin; запускается приватным Node.</summary>
     public const string ClaudeCodeEntryPoint = @"node_modules\.bin\claude.cmd";
 
+    public const string CodexName = "codex";
+
+    public const string CodexNpmPackage = "@openai/codex";
+
+    /// <summary>
+    /// Закреплённая версия Codex CLI в npm (R0.11a; `npm view @openai/codex version` на 2026-12-26 — 0.180.0,
+    /// стабильный тег; alpha-сборки 0.181.0 не берём). Нативный бинарник приходит платформенным пакетом
+    /// <c>@openai/codex-win32-x64</c> (optionalDependencies), <c>bin/codex.js</c> — лаунчер, который его находит.
+    /// </summary>
+    public const string CodexVersion = "0.180.0";
+
+    /// <summary>cmd-обёртка npm — маркер установки (адаптер запускает лаунчер из package.json «bin», не её).</summary>
+    public const string CodexEntryPoint = @"node_modules\.bin\codex.cmd";
+
     public static HarnessDefinition ClaudeCode { get; } = new(
         ClaudeCodeName,
         "Claude Code",
@@ -32,7 +46,14 @@ public sealed class HarnessCatalog
         ClaudeCodeNpmPackage,
         ClaudeCodeEntryPoint);
 
-    private readonly HarnessDefinition[] all = [ClaudeCode];
+    public static HarnessDefinition Codex { get; } = new(
+        CodexName,
+        "Codex",
+        CodexVersion,
+        CodexNpmPackage,
+        CodexEntryPoint);
+
+    private readonly HarnessDefinition[] all = [ClaudeCode, Codex];
 
     /// <summary>Все харнесы каталога.</summary>
     public IReadOnlyList<HarnessDefinition> All => all;

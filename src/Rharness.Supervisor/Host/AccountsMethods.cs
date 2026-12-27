@@ -27,7 +27,7 @@ public sealed partial class AccountsMethods(
     /// <summary>Родные конфиги сейчас + именованные аккаунты из магазина.</summary>
     public async Task<AccountsResult> DetectAsync(AccountsDetectParams parms, CancellationToken ct)
     {
-        var harness = RequireHarness(parms.Harness);
+        var harness = RequireNativeHarness(parms.Harness);
         cache.Remember(harness.Name, await provider.DetectAsync(ct), keepStatus: true);
         return await ListAsync(new AccountsListParams(), ct);
     }
@@ -52,7 +52,7 @@ public sealed partial class AccountsMethods(
         }
 
         var cached = cache.Find(accountId) ?? throw ResourceErrors.AccountNotFound(accountId);
-        var harness = RequireHarness(cached.Account.Harness);
+        var harness = RequireNativeHarness(cached.Account.Harness);
 
         // микрозапрос идёт установленным харнесом (auth status) — без него проверять нечем
         if (locator.Locate(harness) is null)
@@ -83,10 +83,17 @@ public sealed partial class AccountsMethods(
         }
     }
 
-    /// <summary>Харнес из каталога, у которого есть провайдер аккаунтов; в сборке 1 — claude.</summary>
-    private HarnessDefinition RequireHarness(string? name)
+    /// <summary>
+    /// Харнес из каталога для именованных аккаунтов по ключу (create / defaults / validate / models): любой харнес
+    /// каталога — R0.11a добавила Codex, у него пока только ключи (native-detect ~/.codex — позже).
+    /// </summary>
+    private HarnessDefinition RequireHarness(string? name) =>
+        catalog.Find(ResourceErrors.Require(name, "harness")) ?? throw ResourceErrors.HarnessUnknown(name!);
+
+    /// <summary>Харнес с родным провайдером аккаунтов (detect / login / native-validate) — пока только Claude Code.</summary>
+    private HarnessDefinition RequireNativeHarness(string? name)
     {
-        var harness = catalog.Find(ResourceErrors.Require(name, "harness")) ?? throw ResourceErrors.HarnessUnknown(name!);
+        var harness = RequireHarness(name);
         if (!string.Equals(provider.Harness, harness.Name, StringComparison.OrdinalIgnoreCase))
         {
             throw ResourceErrors.NotSupported("accounts:" + harness.Name);

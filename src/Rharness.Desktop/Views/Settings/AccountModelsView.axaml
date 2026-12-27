@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Rharness.Desktop.Views.Settings.AccountModelsView">
+
+  <!-- Модели провайдера под карточкой аккаунта (features 4.3, 4.4, 4.6): поиск по всему списку, «показать все (N)» / «только известные»,
+       «Обновить» (мимо кэша); строка — id (JetBrains Mono) · имя · «в базу» (выбранная — отметка «база»). Ошибка — в статусе.
+       DataContext — AccountItemViewModel (команды_refresh/select — его; список и фильтры — Models). -->
+  <Border Classes="tile" Padding="12">
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBox Watermark="поиск по моделям" Text="{Binding Models.Search, Mode=TwoWay}" MinHeight="28" FontSize="13" />
+        <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Margin="8,0" Text="{Binding Models.StatusText}" />
+        <Button Grid.Column="2" Classes="ghost" Content="{Binding Models.ShowAllText}" Command="{Binding Models.ToggleShowAllCommand}"
+                IsVisible="{Binding Models.HasHidden}" />
+        <Button Grid.Column="3" Classes="ghost" Content="Обновить" Command="{Binding RefreshModelsCommand}" />
+      </Grid>
+      <TextBlock Classes="caption dim" Text="Модели не получены" IsVisible="{Binding !Models.HasModels}" Margin="0,0,0,0" />
+      <ItemsControl ItemsSource="{Binding Models.Visible}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Grid ColumnDefinitions="2*,*,Auto" ColumnSpacing="12" MinHeight="28">
+              <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Id}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="ghost" Content="в базу" MinHeight="26" Padding="10,3"
+                        Command="{Binding DataContext.SelectModelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}" IsVisible="{Binding !IsSelected}" />
+                <TextBlock Classes="caption accent" VerticalAlignment="Center" Text="база" IsVisible="{Binding IsSelected}" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Border>
+</UserControl>

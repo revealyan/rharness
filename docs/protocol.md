@@ -7,7 +7,7 @@
 - Транспорт — stdin/stdout супервизора (режим `child`, АДР-002). **stderr — только лог**, никогда не протокол.
 - Кадрирование: **одна JSON-строка (UTF-8 без BOM, конец `\n`) — одно сообщение**. Переводы строк внутри строк JSON экранируются (`\n`); сырых `\n` внутри сообщения нет. Пустые строки игнорируются.
 - JSON-RPC 2.0: каждый объект несёт `"jsonrpc":"2.0"`. Четыре вида объекта: запрос (`id` + `method` + `params`), уведомление (`method` + `params`, без `id`), результат (`id` + `result`), ошибка (`id` + `error`).
-- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `process/*`, `ports/*`, `approval/respond`, `files/*`, `git/*`, `supervisor/*`, `storage/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `session/tasksChanged`, `process/snapshot`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`, `accounts/usageChanged`). Диспетчер входящих запросов есть у обеих сторон.
+- Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `process/*`, `ports/*`, `approval/respond`, `files/*`, `git/*`, `supervisor/*`, `storage/*`, `remote/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `session/tasksChanged`, `process/snapshot`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`, `accounts/usageChanged`). Диспетчер входящих запросов есть у обеих сторон.
 - Роли. **Оболочка — инициатор** методов `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/respond`, `files/*`, `git/*`, `mcp/*`, `skills/*`. **Супервизор — инициатор** запросов `approval/request` и всех уведомлений (`session/event`, `harnesses/installProgress`, `accounts/loginFinished`, `files/changed`). Диспетчер входящих запросов есть у обеих сторон.
 - `id` — целое число, уникальное среди незакрытых запросов отправителя; счётчики сторон независимы, ответ сопоставляется только со своими исходящими запросами. `? решение дочери: числа, не строки — проще логировать и сравнивать`
 - **Batch запрещён**: массив вместо объекта → `-32600`. **Порядок ответов не гарантировен** — долгий `harnesses/install` не блокирует `session/sendMessage`. Единственная гарантия порядка — уведомления `session/event` одной сессии идут по возрастанию `seq` без пропусков (пропуск = потеря транспортом, оболочка переподключается).
@@ -15,7 +15,7 @@
 - `sessionId`, `approvalId`, `accountId`, `loginId` — непрозрачные строки; оболочка их не разбирает.
 - Регистр имён методов и полей — camelCase, как сериализует `JsonSerializerDefaults.Web`.
 - Неизвестный метод: запрос → `-32601`, уведомление → молча игнорируется. Неизвестные поля объектa получатель игнорирует (так добавляются минорные расширения).
-- EOF на stdin → супервизор убивает все сессии (Job Object) и выходит с кодом 0. То же делает `supervisor/shutdown` (раздел 12) — только по явной просьбе оболочки и с ответом до выхода.
+- EOF на stdin → супервизор убивает все сессии (Job Object) и выходит с кодом 0; заодно гасится сервер remote control (раздел 15) — подключения телефона закрываются. То же делает `supervisor/shutdown` (раздел 13) — только по явной просьбе оболочки и с ответом до выхода.
 
 ## 2. Handshake `initialize`
 
@@ -31,7 +31,7 @@
 | `protocolVersion` | строка `"1"`. Несовпадение → ошибка `-32001 PROTOCOL_VERSION_MISMATCH`, `data: {"supported":["1"]}`; после ответа супервизор закрывает канал (exit 3) |
 | `supervisorVersion` | семвер `rharness-supervisor` |
 | `encoding` | пока только `"json"` (АДР-003) |
-| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`) · `supervisor.lifecycle` (R0.8c: `supervisor/status|shutdown|restart|logs/tail`) · `storage.admin` (R0.8c: `storage/stats|prune|export|vacuum|clear`) · `accounts.usage` (R0.8c: `accounts/usage` + уведомление `accounts/usageChanged`). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
+| `capabilities` | возможности **супервизора** (уровень протокола): `harnesses.install` · `accounts.login` · `env.detect` · `approval.interactive` (будет присылать `approval/request`) · `accounts.apiKey` (R0.8a: `accounts/create|update|delete|models`) · `defaults` (R0.8a: `defaults/get|set`) · `supervisor.lifecycle` (R0.8c: `supervisor/status|shutdown|restart|logs/tail`) · `storage.admin` (R0.8c: `storage/stats|prune|export|vacuum|clear`) · `accounts.usage` (R0.8c: `accounts/usage` + уведомление `accounts/usageChanged`) · `remote.control` (R0.10a: `remote/status|enable|disable|revoke`, раздел 15). Возможности **харнеса** — не здесь: в `harnesses/status` и в результате `session/start` |
 | `clientInfo` | имя и версия оболочки, только для лога |
 | `supervisorName` | R0.3: имя машины, на которой работает супервизор — таб «Машины» в сайдбаре (features 2.1); null — «Этот компьютер» (до удалённых супервизоров, R0.10) |
 
@@ -69,6 +69,8 @@
 
 Свой `baseUrl` подставляется в `ANTHROPIC_BASE_URL`; для apiKey-аккаунта задаётся `CLAUDE_CONFIG_DIR` — пустой каталог `accounts\<id>\` в каталоге данных, чтобы родной `~/.claude` не подмешивался. Проверка и список моделей идут с той же схемой авторизации, что и запуск (`x-api-key` для anthropic, Bearer для zai/openai). ? решение дочки: схема авторизации при проверке = схема запуска — иначе «рабочий» не гарантировал бы запуск.
 
+R0.11a — аккаунт `harness: "codex"` (АДР-007): материализация **по харнесу сессии** (один аккаунт кормит несколько харнесов): `CODEX_HOME = accounts\<id>\codex\` с `config.toml` (`cli_auth_credentials_store = "file"`, без проверки обновлений, базовая политика; для `zai` — `model_provider = "zai"` с `model_providers.zai`: `base_url https://api.z.ai/api/v1` (Responses-протокол), `env_key = "ZAI_API_KEY"`, каталог `models.json` GLM, модель по умолчанию `glm-5.4`) и ключ env-переменной: `openai` → `OPENAI_API_KEY` (+ `auth.json`), `zai` → `ZAI_API_KEY`. Матрица «харнес × провайдер»: `codex` + `anthropic` → `NOT_SUPPORTED {feature: "codex:anthropic"}` (авторутинг — развилка, `docs/references-2/autorouting.md`); `accounts/models` для codex — тот же список провайдера (id моделей Z.ai одинаковы для обоих протоколов). `accounts/create|defaults|validate|models` принимают любой харнес каталога; `detect`/`login`/native-проверка — только харнес с родным провайдером аккаунтов (пока Claude Code), иначе `NOT_SUPPORTED {feature: "accounts:<harness>"}`.
+
 Уведомление `accounts/loginFinished`: `{"loginId","harness","outcome":"loggedIn"|"cancelled"|"failed","accountId?","detail?"}`. Уведомление `accounts/usageChanged` (R0.8c): `{"accountId","usage": AccountsUsageResult}` — фоновый опрос лимитов, раздел 13.
 
 ### defaults/* — база харнеса (features 4.6)
@@ -86,7 +88,7 @@
 
 | метод | params | result | ошибки |
 |---|---|---|---|
-| `harnesses/catalog` | `{}` | `{harnesses: [{name, title, version, sizeBytes?}]}` — статичный каталог с закреплённой версией; в сборке 1 только `claude` | — |
+| `harnesses/catalog` | `{}` | `{harnesses: [{name, title, version, sizeBytes?}]}` — статичный каталог с закреплённой версией: `claude` и `codex` (R0.11a, `@openai/codex@0.180.0`) | — |
 | `harnesses/install` | `{harness}` | `{harness: HarnessStatus}` — **долгий запрос**: результат по окончании установки, прогресс — уведомлениями | `HARNESS_UNKNOWN`, `SUPERVISOR_BUSY`, `HARNESS_INSTALL_FAILED` |
 | `harnesses/status` | `{}` | `{harnesses: HarnessStatus[]}` | — |
 
@@ -288,6 +290,7 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | -32042 | `MCP_INVALID_SPEC` | `{reason, field?, detail?}` | негодная спецификация: `nameTaken`, `unsupportedTransport`, `noTransport`, `unsupportedPackageRegistry` (R0.8b) |
 | -32043 | `SKILLS_REGISTRY_UNAVAILABLE` | `{reason, detail?}` | индекс навыков не ответил (`timeout`, `network`, `http…`, `invalidResponse`) (R0.8b) |
 | -32044 | `SKILL_INSTALL_FAILED` | `{id, reason, detail?}` | установка не удалась, файлы откатаны: `invalidArchive` (нет `SKILL.md`, выход за каталог, больше 50 МБ), `network`, `timeout`, `noSource`, `invalidId`, `accessDenied`, `io` (R0.8b) |
+| -32050 | `REMOTE_UNAUTHORIZED` | `{reason: "badToken"}` | WebSocket-клиент remote control сделал handshake с неверным токеном; после ответа соединение закрывается (R0.10a, раздел 15) |
 
 Для `-32602` у файлов и git `reason` бывает `missing` (нет обязательного поля), `invalid` (путь не разбирается, `hash`/`cursor` не hex), `outsideProject` (путь наружу корня), `isDirectory` (метод ждал файл). У методов раздела 13 — `missing` (`accountId`, `sessionId`), `outOfRange` (`lines` 1–2000, `olderThanDays` 1–3650), `negative` (`graceMs`), `notConfirmed` (`storage/clear` без `confirm: true`). Новых кодов R0.8c не вводил: незнакомая сессия экспорта — `-32010`, всё остальное — `-32602`/`-32003`.
 | -32017 | `PROJECT_UNKNOWN` | `{projectId}` | R0.3: `project/rename` / `project/remove` с id, которого нет в списке |
@@ -319,7 +322,11 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 
 События сериализуются как union: `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` на `SessionEvent`, `[JsonDerivedType(typeof(TextDeltaEvent), "textDelta")]` на каждом наследнике. `SessionEvent` в `RpcMessage.Params` читается как `SessionEvent` (базовый тип) — source-gen сам подставит наследника по `kind`.
 
-## 8. Соответствие Claude Code stream-json (АДР-001)
+## 8. Соответствие харнесов: Claude Code stream-json и Codex app-server (АДР-001, АДР-007)
+
+По одному нативному адаптеру на харнес; фабрика адаптеров — по имени харнеса каталога (`SessionManager`, composition root). Тот же `session/start`, та же модель событий (раздел 4), те же апрувы (раздел 5); различие — только в машинном режиме харнеса.
+
+### 8.1 Claude Code stream-json
 
 Только соответствие, детали адаптера — задача 4. Спека запуска: `claude --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio [--model M] [--permission-mode P] [--resume <harness_session_id>]`, cwd = `projectPath`, env = база + аккаунт (материализация) + `DISABLE_AUTOUPDATER=1`. `--resume` ставится по `resumeSessionId` (R0.5): id берётся из `session_id` init-сообщения прошлой сессии; проверено на 2.1.229 — init приходит с тем же `session_id`, контекст сохранён.
 
@@ -337,6 +344,33 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 
 Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume` (R0.5 — не событие, а умение продолжить сессию: по нему супервизор пускает `resumeSessionId`), `slashCommands` (R0.6 — CLI исполняет `/compact`, `/cost`, `/model` из stdin без модели; проверено на 2.1.229). Дрейф флагов между версиями — проба при старте (АДР-001).
 
+### 8.2 Codex app-server (R0.11a, пакет `@openai/codex@0.180.0`)
+
+Спека запуска: `node <пакет>/bin/codex.js app-server` (лаунчер из `package.json` «bin» находит нативный бинарник платформенного пакета; `.bin\codex.cmd` — только маркер установки), cwd = `projectPath`, env = база + аккаунт (`CODEX_HOME` на наш каталог, ключ — `OPENAI_API_KEY` или `ZAI_API_KEY`). app-server — JSON-RPC 2.0 по stdio **без поля `jsonrpc`** (одна JSON-строка на сообщение, как у нас); адаптер шлёт `initialize` → `initialized` → `thread/start` (продолжение — `thread/resume {threadId}`) → на каждое сообщение `turn/start`. init завершается **ответом thread/start** (модель, фактическая политика прав, cwd, id нити — наш `harness_session_id`), без хода — поэтому первый промпт уходит следом, когда id нити известен. Проверено живьём 2026-12-26 (Z.ai, GLM-5.4): текст дельтами, thinking-дельты, `usage`, `turnEnd`, апрув команды (`pending` → `allow` → команда выполнена → `toolEnd exitCode 0`).
+
+| Codex app-server | наш канал |
+|---|---|
+| ответ `thread/start`/`thread/resume` (`thread.id`, `model`, `cwd`, `approvalPolicy`, `sandbox.type`) | результат `session/start` (`model`, `cwd`, `permissionMode` ← policy+sandbox, `capabilities`); `harness_session_id` = `thread.id` |
+| `turn/started` (`turn.id`) | запоминается для `turn/interrupt` |
+| `item/agentMessage/delta` | `textDelta`; `item/completed agentMessage` без дельт — текст целиком |
+| `item/reasoning/summaryTextDelta` · `textDelta` | `thinkingDelta`; `item/completed reasoning` → `thinkingEnd` |
+| `item/started commandExecution` | `toolStart` (`shell`, `input {command, cwd}`) + `command`; `item/completed` → `toolEnd` (`aggregatedOutput`, `exitCode`, `durationMs`; `outputDelta` не пересылается) |
+| `item/started fileChange` → `item/completed` со статусом `completed` | `toolStart` (`apply_patch`, `input {changes}`) → по файлу `fileEdit` (update — unified diff как есть, add/delete — собираем `LineDiff`) → `toolEnd`; declined/failed — без `fileEdit` |
+| `item/* mcpToolCall`, `webSearch` | `toolStart` (`<server>/<tool>`, `arguments`) / (`web_search`) → `toolEnd` |
+| `thread/tokenUsage/updated` (`tokenUsage.last`, `modelContextWindow`) | `usage` (`inputTokens` у OpenAI уже включает кэш; `contextUsedTokens` = input + output) |
+| `turn/completed` (`turn.status`, `durationMs`, `error`) | `turnEnd`: `completed` → `endTurn`, `interrupted` → `interrupted`, `failed` → перед ним `error` (`code` — вариант `codexErrorInfo`, recoverable) и `stopReason: error` |
+| `error` (`error.message`, `codexErrorInfo`) | `error` (recoverable: true) |
+| `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (входящий запрос с `id`) | `approval` `pending` (`approvalId` = id запроса; `tool` `shell` / `apply_patch`, для правок `input.changes` из элемента) → `approval/request`; `approval/respond` → результат `{"decision": accept | acceptForSession | decline}` с тем же `id` (allow/allowForSession/allowAlways → accept / acceptForSession / acceptForSession) |
+| `serverRequest/resolved`, конец хода, `turn/interrupt` → `turn/completed interrupted` | ожидающий апрув закрывается `resolved` (`reason`: policy / interrupted) |
+| `item/tool/requestUserInput` и прочие входящие запросы | ответ ошибкой -32601 (experimentalApi не включаем) |
+| `contextCompaction` | `compactBoundary {trigger: auto}` |
+| `thread/*`, `hook/*`, `turn/plan/updated`, `rawResponse/*` | вне модели событий (план Codex — со стикером задач R0.6, позже) |
+| процесс умер, stderr | `processState` (`exited`, `exitCode`, `stderrTail`) + `sessionEnd`; `HARNESS_START_FAILED` без хвоста несёт текст ошибки нити |
+
+Режимы прав (один чип → два поля Codex): `default` → `untrusted` + `read-only`; `acceptEdits` → `on-request` + `workspace-write`; `plan` → `on-request` + `read-only`; `bypassPermissions` → `never` + `danger-full-access`; обратно — по `approvalPolicy` и `sandbox.type` из ответа (`never` → bypass, `untrusted` → default, иначе read-only → plan, запись → acceptEdits). В **запросе** `sandbox` — kebab-case (`read-only`), в **ответе** `sandbox.type` — camelCase (`readOnly`) — найдено живьём. Адаптер Codex объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume`; без `slashCommands` (у app-server их нет в stdin).
+
+Аккаунт Codex (раздел 3): `kind: "apiKey"`, `harness: "codex"`, провайдер `openai` (встроенный) или `zai` (кастомный `model_providers.zai`, Responses-эндпоинт `https://api.z.ai/api/v1`, `env_key ZAI_API_KEY`, каталог `models.json` GLM); `anthropic` → `NOT_SUPPORTED {feature: "codex:anthropic"}` до авторутинга (`docs/references-2/autorouting.md`). Материализация — `docs/blocks.md`.
+
 ## 9. За горизонтом
 
 «Перевод» сессии в другой харнес (саммари, 7.3), `--fork-session`, фоновый микрозапрос имени (ai-title — часть b R0.5), несколько клиентов на сессию, очередь промптов, `MessagePack` как второе значение `encoding`, режим `standalone` (адрес, токен, переподключение), работа с ветками/worktree, именованные аккаунты с секретами, политика апрувов, Codex и ACP-харнесы, стоимость ($), `project/*`.
@@ -348,6 +382,7 @@ Echo сообщений пользователя (сейчас ход челов
 
 - Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS` версии 1, дальше — шаги миграций: шаг N поднимает базу с версии N−1 на N (`StorageSchema.Steps`, индекс = N−1), при открытии недостающие шаги применяются **по возрастанию** 1 → 2 → … → `CurrentVersion`, номер — `PRAGMA user_version` (сейчас 14). Номера закреплены за релизами (2 — R0.3a `projects`, 12 — задачи R0.6a, 13 — R0.3b `source`, 14 — R0.8b `mcp_servers (id, name UNIQUE, spec, enabled, created_at)`; 15 — lifecycle), чужие номера до их слияния — пустые заглушки, при слиянии заполняются на своих местах. База от более новой сборки не открывается. Навыки и конфиг MCP — не в базе: файлы в каталоге данных (раздел 12).
 - `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, source)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`. `source` (шаг 13) — null = запущена у нас (`live`), `imported` — пришла из `foreign/import`.
+- `projects(id, name, path UNIQUE COLLATE NOCASE, created_at, archived_at)` — R0.3: проекты сайдбара (`project/*`); `archived_at` — убран из списка (такой путь можно добавить снова — запись возвращается); `sessions.project_id` → `projects(id)` (`ON DELETE SET NULL`).
 - `session_tasks(session_id, position, id, content, active_form, status, updated_at, source)` — задачи стикера (features 3.4, R0.6): весь список сессии перезаписывается при каждом изменении насосом, `position` — порядок харнеса, `source` — `todo`/`task`; читает `session/tasks` закрытой сессии и продолжение при resume (раздел 11).
 - `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase. Реплики человека (`userMessage`) пишутся насосом вместе с событиями харнеса — в общем порядке `seq`.
 - Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
@@ -588,10 +623,30 @@ Slash-команда — обычный ход: пока ход идёт → `SE
 
 **Материализация skills.** Каталог `%LOCALAPPDATA%\rharness-data\skills` подаётся флагом `--add-dir` — «Additional directory» документации Claude Code: навыки из `.claude\skills\` добавленного каталога грузятся наравне с личными (`~/.claude` не трогаем — работает и для родных аккаунтов, и для apiKey). Флаг ставится только пока есть включённый навык. Живая проверка (CLI 2.1.229, сессия через супервизор): на вопрос «какие навыки доступны?» модель первой называет наш `rh-test`; `system/init.skills` содержит его.
 
-? решение дочки: (1) `--add-dir skills` вместо копирования или junction в `~/.claude/skills` и в конфиг-каталог apiKey-аккаунтов — так `~/.claude` не трогаем вовсе, а для apiKey и родных аккаунтов поведение одинаковое; цена — вложенный каталог `.claude\skills` внутри нашего `skills`, поэтому навыки лежат в `skills\.claude\skills\<id>`, а не `skills\<id>`, и каталог `skills` становится рабочей директорией сессии (в нём только наши файлы). (2) Выключенный навык — архивом, а не переименованием `SKILL.md`: `IFileSystem` не умеет переносить каталоги, а архив уже есть. (3) skills.sh — индекс по умолчанию: единственного «официального» индекса нет, у skills.sh есть открытый JSON-поиск; установка — zipball репозитория (GitHub, лимит 60 запросов в час без токена). (4) Все значения env и headers — секреты и маскируются целиком, даже не похожие на ключи: не угадываем, что секретно. (5) oci-пакеты — `docker run -i --rm`, аргументы рантайма до образа; у npm/pypi аргументы рантайма не бывают — берём только аргументы пакета. Откат — убрать флаги из `RunSpecBuilder` (доп. аргументы) и блоки из composition root; таблица `mcp_servers` остаётся (номер 14 закреплён).
-- Файл: `%LOCALAPPDATA%\rharness-data\rharness.db` (SQLite, `Microsoft.Data.Sqlite`; каталог данных — `IPathProvider`, переживает обновление и удаление программы). Схема — `CREATE TABLE IF NOT EXISTS`, версия — `PRAGMA user_version` (сейчас **2**); база от более новой сборки не открывается. Миграции — по одному шагу на версию (`StorageSchema.Migrate`), повтор шага безопасен: R0.3 — 1 → 2 (`ALTER TABLE sessions ADD COLUMN archived_at`, `ADD COLUMN project_id`, таблица `projects`).
-- `sessions(id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, archived_at, project_id)` — строка пишется после init (известны модель, права и `harness_session_id` — ключ будущего resume), дальше её обновляют события и `session/rename`. R0.3: `archived_at` — когда строка ушла в архив (`session/archive`; null — в списке), `project_id` → `projects(id)` (`ON DELETE SET NULL` — проект убрали, сессия осталась «прочей папкой»); привязка — по `project_path` при старте сессии.
-- `projects(id, name, path UNIQUE COLLATE NOCASE, created_at, archived_at)` — R0.3: проекты сайдбара (`project/*`); `archived_at` — убран из списка (такой путь можно добавить снова — запись возвращается).
-- `events(session_id, seq, at, kind, json)` — каждое событие насоса (`json` — тот же конверт, что ушёл в канал; `kind` для выборок), первичный ключ `(session_id, seq)`. Время — ISO-8601 UTC строкой, перечисления — camelCase.
-- Старт супервизора: всё, что осталось «живым» от прошлого процесса, помечается `exited` / `processExited` (7.4: сессии умирают вместе с супервизором — Job Object; продолжение — `resumeSessionId`). Развилка 9 закрыта в пользу этого варианта; detached-процессы не делаем.
-- `session/list` = живые из памяти + строки хранилища, которых нет в памяти (архивные — только с `includeArchived`). Ошибка записи в базу не рвёт насос — сессия продолжает идти в канале, история обрывается.
+
+## 15. Remote control (R0.10a)
+
+Прямой доступ с телефона по LAN / Tailscale (ответ 13, развилка 10): по `remote/enable` супервизор поднимает HTTP + WebSocket сервер (`TcpListener`, без http.sys — LAN-адрес не требует urlacl и администратора), отдаёт страницу `http://<ip>:<port>/#<токен>` и принимает JSON-RPC по WebSocket `GET /ws`. Relay через наш сервер — позже. Оболочка только включает, смотрит и выключает (`SupervisorClient.Remote`); сама по WebSocket не ходит. Пока не включено — нет ни сокетов, ни таймеров.
+
+### remote/* — включить, статус, выключить, отозвать
+
+| метод | params | result | ошибки |
+|---|---|---|---|
+| `remote/status` | `{}` | `RemoteStatusResult`: `{enabled, transport?, url?, token?, connectedClients, port?, bindAddress?, expiresAt?, allowStart, addresses?}`; выключен — `{enabled: false, connectedClients: 0}`. Токен возвращается — он нужен оболочке для QR | — |
+| `remote/enable` | `{port?, bindToLan?, ttlMinutes?, allowStart?}` | `{url, token, expiresAt, port, bindAddress, allowStart, addresses: RemoteAddress[]}` — **новый токен**; повторный вызов перенастраивает: прежний глушится, подключения рвутся, `port` без указания сохраняется от текущего включения (закладка телефона остаётся верной) | -32602 (`port: outOfRange` — не 1–65535; `port: inUse`; `ttlMinutes: outOfRange` — не 0–10080), -32603 (`listen failed`, `detail`) |
+| `remote/disable` | `{}` | `{}` — слушатель снят, все подключения закрыты корректным Close-кадром (`1000 «closed»`, handshake до 3 с); повторно — тоже `{}` | — |
+| `remote/revoke` | `{clientId?}` | `{}` — с `clientId`: закрыть одно подключение (токен жив); без: все и **новый токен** (настройки и порт прежние — старый QR гаснет); выключен — `{}` | -32602 (`clientId: notFound`) |
+
+`RemoteEnableParams`: `port` — null → свободный выбирает ОС (итог — в `result.port`); `bindToLan` (по умолчанию false) — слушать `0.0.0.0` (все интерфейсы: LAN и Tailscale), иначе только `127.0.0.1` (проба страницы на этой машине); `ttlMinutes` — null → **240**, 0 → пока не выключат, иначе 1–10080 (неделя — потолок: доступ «по договорённости», не навсегда); `allowStart` — разрешить телефону `session/start`. `RemoteAddress {ip, kind: lan | tailscale, url}` — рабочие IPv4 машины, кроме loopback и 169.254.*: с шлюзом (обычная LAN) первыми, затем без шлюза (виртуальные коммутаторы), затем Tailscale (100.64.0.0/10); основной `url` — первый из них, без `bindToLan` — `http://127.0.0.1:port/#token`. **Токен в URL-фрагменте (`#`)**: браузер не шлёт фрагмент в запросе и в Referer, в логах сервера его нет (только маска `…abcd`). Токен — 256 случайных бит base64url (43 символа), сравнение — постоянное время. `expiresAt` — когда доступ выключится сам (TTL: один таймер на включение), `null` — без TTL. Capability `remote.control` в `initialize`; блок не подключён (реестр в тестах) — `-32014`.
+
+### WebSocket: страница и handshake
+
+- `GET /` — страница: `index.html`, `app.js`, `style.css` — ресурсы сборки, отдаются только по белому списку имён (никаких путей и `..`); методы `GET`/`HEAD`, иначе 405 `Allow: GET, HEAD`; `/ws` без апгрейда — 426. Заголовки: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, CSP `default-src 'self'; connect-src 'self' ws: wss:; script-src 'self'; style-src 'self'` — инлайн-скриптов нет, текст — только через `textContent`.
+- `GET /ws` + `Upgrade: websocket` → `101 Switching Protocols` (RFC 6455 силами BCL, keep-alive 30 с). Дальше — JSON-RPC 2.0 **текстовыми кадрами, строка на кадр**: та же рамка, что раздел 1 (`id` — числа, batch запрещён, `-32700`/`-32600` как у канала).
+- **Первое сообщение — запрос `remote/handshake {token, clientInfo {name, version}}`**: `token` — тот, что в `remote/enable`/`remote/status` (страница берёт из `location.hash`). Успех → `{clientId, protocolVersion, supervisorVersion, allowStart}`, и с этого момента клиент получает уведомления. Неверный токен → `-32050 REMOTE_UNAUTHORIZED {reason: "badToken"}`; первое сообщение не handshake → `-32000`; нет `clientInfo` → `-32602`. После любого отказа соединение закрывается. `clientId` — для `remote/revoke`.
+- Что телефон получает без спроса — те же кадры, что оболочка (`RemoteTap` ответвляет исходящий поток канала в `RemoteHub`): `session/event`, `session/tasksChanged`, `approval/request` (на запрос отвечает `{result: null}` — «карточку видели»; решение — `approval/respond`), `session/userMessageReturned` (R0.4: реплика вернулась в инпут оболочки — у телефона свой «отправлен» пузырёк снимается). Ответы на чужие запросы и остальные уведомления — нет. Широковещательно всем подключённым.
+- `ping` → `{serverTime}` — только здесь (страница проверяет связь раз в 25 с; оболочке не нужен).
+- **Ограниченный роутер** (`RemoteRouter`): всегда разрешены `session/list`, `session/history`, `session/sendMessage`, `session/interrupt`, `approval/respond`, `session/tasks`, `supervisor/status`, `ping`; `session/start` — только при `allowStart` включившего (спека — как у оболочки: `harness`, `projectPath`, `accountId?`, `prompt`…); **всё остальное — `-32601` с именем метода**, как будто метода нет (не раскрываем, что он существует). Разрешённые идут в общий роутер — те же проверки полей и те же ошибки, что у оболочки.
+- Медленный клиент: исходящая очередь 256 кадров, не успевает читать — соединение закрывается (перезайдёт, историю догрузит `session/history`); входящее сообщение больше 4 МБ — закрываем. Одно соединение — одна задача, медленный не мешает остальным.
+
+? решение дочки: (1) TcpListener + `WebSocket.CreateFromStream`, а не HttpListener — для LAN-адресов http.sys требует urlacl (администратора), у обычного пользователя «Access is denied». (2) Токен в URL-фрагменте: в запросе и логах сервера его нет; bind только по явному выбору (`bindToLan`), по умолчанию 127.0.0.1 — «включить и посмотреть» не открывает машину в сеть. (3) TTL 240 минут по умолчанию, потолок — неделя, 0 — пока не выключат; по истечении — сам `disable`. (4) Телефону — чтение, чат, апрувы и статус; `session/start` — только флагом `allowStart` включившего; остальное — `-32601`, чтобы не показывать, что метод существует. (5) Уведомления — ответвлением исходящего потока (`RemoteTap` поверх писателя канала) без правок `RpcWriter`/`RpcHost`: без включённого remote ответвление ничего не стоит. (6) Клиент фасада — только `remote/*`; handshake по WebSocket делает страница сама. (7) Повторный `enable` без порта сохраняет порт — QR и закладка телефона остаются верными.

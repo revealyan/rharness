@@ -49,24 +49,33 @@ public abstract class SettingsTabViewModel(string title, IUiDispatcher dispatche
 }
 
 /// <summary>
-/// Настройки: вкладки Аккаунты · Харнесы · Окружение · О программе. «Харнес не установлен → Установить» рядом с аккаунтом
-/// переключает на вкладку харнесов и запускает установку — вкладки не знают друг о друге, связь здесь.
+/// Настройки: вкладки Общие · Аккаунты · Харнесы · Окружение · MCP · Навыки · Супервизор · О программе («Общие» и «О программе» —
+/// настройки клиента, §5; остальные — настройки супервизора, features §4: зависят от машины). «Харнес не установлен → Установить»
+/// рядом с аккаунтом переключает на вкладку харнесов и запускает установку; первый заход на MCP спрашивает публичный реестр —
+/// вкладки не знают друг о друге, связь здесь.
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
     private SettingsTabViewModel? _selectedTab;
 
-    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null)
+    /// <param name="settings">Настройки клиента для вкладки «Общие» (режим супервизора); null — в памяти.</param>
+    public SettingsViewModel(SupervisorClient client, IUiDispatcher dispatcher, UpdateViewModel? update = null, IClientSettingsStore? settings = null)
     {
+        General = new GeneralTabViewModel(settings ?? new MemoryClientSettingsStore(), dispatcher);
         Accounts = new AccountsTabViewModel(client, dispatcher);
         Harnesses = new HarnessesTabViewModel(client, dispatcher);
         Environment = new EnvironmentTabViewModel(client, dispatcher);
+        Mcp = new McpTabViewModel(client, dispatcher);
+        Skills = new SkillsTabViewModel(client, dispatcher);
+        Supervisor = new SupervisorTabViewModel(client, dispatcher);
         About = new AboutTabViewModel(update, dispatcher);
-        Tabs = [Accounts, Harnesses, Environment, About];
+        Tabs = [General, Accounts, Harnesses, Environment, Mcp, Skills, Supervisor, About];
         _selectedTab = Accounts;
 
         Accounts.Changed += OnTabChanged;
         Harnesses.Changed += OnTabChanged;
+        Mcp.Changed += OnTabChanged;
+        Skills.Changed += OnTabChanged;
         Accounts.HarnessInstallRequested += harness =>
         {
             SelectedTab = Harnesses;
@@ -76,11 +85,23 @@ public sealed class SettingsViewModel : ViewModelBase
 
     public ObservableCollection<SettingsTabViewModel> Tabs { get; }
 
+    /// <summary>Вкладка «Общие» (R0.5b): режим супервизора — настройки клиента, не супервизора.</summary>
+    public GeneralTabViewModel General { get; }
+
     public AccountsTabViewModel Accounts { get; }
 
     public HarnessesTabViewModel Harnesses { get; }
 
     public EnvironmentTabViewModel Environment { get; }
+
+    /// <summary>MCP-серверы: публичный реестр и наши (features 4.32, 4.34).</summary>
+    public McpTabViewModel Mcp { get; }
+
+    /// <summary>Навыки: индекс и установленные (features 4.35).</summary>
+    public SkillsTabViewModel Skills { get; }
+
+    /// <summary>Супервизор: статус, лог, завершение; блок «Архив и хранение» (features 4.37, 4.39).</summary>
+    public SupervisorTabViewModel Supervisor { get; }
 
     /// <summary>Вкладка «О программе» (версия, обновления) — обновления не зависят от супервизора, вкладка переживает переподключение.</summary>
     public AboutTabViewModel About { get; }
@@ -88,7 +109,27 @@ public sealed class SettingsViewModel : ViewModelBase
     public SettingsTabViewModel? SelectedTab
     {
         get => _selectedTab;
-        set => Set(ref _selectedTab, value);
+        set
+        {
+            if (Set(ref _selectedTab, value))
+            {
+                OnTabActivated(value);
+            }
+        }
+    }
+
+    /// <summary>Реестр MCP — по первому заходу на вкладку (не при каждом подключении: внешний сервис); навыки — только по запросу
+    /// (skills.sh без <c>q</c> отвечает 400 — найдено живьём); супервизор — статус заново.</summary>
+    private void OnTabActivated(SettingsTabViewModel? tab)
+    {
+        if (tab == Mcp)
+        {
+            _ = Mcp.EnsureRegistryAsync();
+        }
+        else if (tab == Supervisor)
+        {
+            _ = Supervisor.RefreshAsync(); // аптайм, живые сессии и статистика — на момент захода
+        }
     }
 
     /// <summary>В любой вкладке что-то изменилось — App перепроверяет готовность.</summary>

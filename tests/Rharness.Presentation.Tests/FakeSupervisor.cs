@@ -21,9 +21,36 @@ internal sealed class FakeSupervisor : IAsyncDisposable
     public const string HandshakeKeyAccounts =
         """{"protocolVersion":"1","supervisorVersion":"0.1.0","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive","accounts.apiKey","defaults"]}""";
 
+    /// <summary>Handshake супервизора с R0.8b/c: реестры MCP/skills, lifecycle, хранение, лимиты.</summary>
+    public const string HandshakeR08 =
+        """{"protocolVersion":"1","supervisorVersion":"0.3.1","encoding":"json","capabilities":["harnesses.install","accounts.login","env.detect","approval.interactive","accounts.apiKey","defaults","supervisor.lifecycle","storage.admin","accounts.usage"]}""";
+
     /// <summary>База не задана — ответ <c>defaults/get</c> по умолчанию.</summary>
     public const string NoDefaults =
         """{"harness":"claude"}""";
+
+    /// <summary>R0.8c: статус и хвост лога супервизора по умолчанию.</summary>
+    public const string SupervisorStatus =
+        """{"mode":"child","pid":4242,"version":"0.3.1","startedAt":"2026-12-26T10:00:00.000Z","uptimeMs":3725000,"dataDir":"C:\\tmp\\rh","dbPath":"C:\\tmp\\rh\\rharness.db","sessionsLive":1,"logPath":null}""";
+
+    public const string SupervisorLog =
+        """{"lines":["[10:00:00] supervisor started","[10:00:01] claude 2.1.354 ready"]}""";
+
+    public const string StorageStats =
+        """{"dbPath":"C:\\tmp\\rh\\rharness.db","dbSizeBytes":524288,"sessions":{"live":1,"closed":3,"exited":2},"events":1200,"oldestEventAt":"2026-12-20T08:00:00.000Z"}""";
+
+    /// <summary>R0.8b: пустые реестры и списки.</summary>
+    public const string McpRegistryContext7 =
+        """{"entries":[{"id":"io.github.upstash/context7","name":"Context7","description":"Up-to-date code docs for any prompt","repository":{"url":"https://github.com/upstash/context7","source":"github"},"version":"1.0.0","packages":[{"registry":"npm","name":"@upstash/context7-mcp","version":"1.0.25","environmentVariables":[{"name":"CONTEXT7_API_KEY","description":"API key for authentication","format":"string","isSecret":true}]}],"tags":["docs"]}],"nextCursor":null}""";
+
+    public const string McpServerCtx =
+        """{"id":"m_1","name":"ctx","transport":"stdio","enabled":true,"source":"registry","command":"npx","args":["-y","@upstash/context7-mcp@1.0.25"],"env":{"CONTEXT7_API_KEY":"…6789"}}""";
+
+    public const string SkillsRegistry =
+        """[{"id":"anthropics/skills/pdf","name":"pdf","description":"PDF processing","source":"anthropics/skills"},{"id":"vercel-labs/skills/react-best-practices","name":"react-best-practices","description":"React best practices","source":"vercel-labs/skills"}]""";
+
+    public const string SkillPdf =
+        """{"id":"anthropics/skills/pdf","name":"pdf","enabled":true,"description":"PDF processing","source":"anthropics/skills","path":"C:\\tmp\\rh\\skills\\.claude\\skills\\anthropics__skills__pdf"}""";
 
     public const string ClaudeCatalog =
         """{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354","sizeBytes":123456}]}""";
@@ -48,6 +75,11 @@ internal sealed class FakeSupervisor : IAsyncDisposable
         On(Methods.SessionList, request => Ok(request, """{"sessions":[]}"""));
         On(Methods.EnvDetect, request => Ok(request, """{"tools":[]}"""));
         On(Methods.DefaultsGet, request => Ok(request, NoDefaults)); // R0.8a: база харнеса — не задана
+        On(Methods.McpList, """{"servers":[]}"""); // R0.8b/c: пустые реестры и статус по умолчанию — вкладки без ошибок
+        On(Methods.SkillsList, """{"skills":[]}""");
+        On(Methods.SupervisorStatus, SupervisorStatus);
+        On(Methods.SupervisorLogsTail, SupervisorLog);
+        On(Methods.StorageStats, StorageStats);
         configure?.Invoke(this);
         _loop = RunAsync();
     }
@@ -79,6 +111,9 @@ internal sealed class FakeSupervisor : IAsyncDisposable
 
     /// <summary>Первый запрос клиента с этим методом.</summary>
     public RpcMessage Request(string method) => Requests.First(r => r.Method == method);
+
+    /// <summary>Последний запрос клиента с этим методом (R0.8d: повторные defaults/set, storage/prune).</summary>
+    public RpcMessage LastRequest(string method) => Requests.Last(r => r.Method == method);
 
     public int Count(string method) => Requests.Count(r => r.Method == method);
 

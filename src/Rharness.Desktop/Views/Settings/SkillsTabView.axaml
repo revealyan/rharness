@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Settings"
+             x:Class="Rharness.Desktop.Views.Settings.SkillsTabView">
+  <UserControl.Resources>
+    <conv:IsEmpty x:Key="IsEmpty" />
+  </UserControl.Resources>
+
+  <!-- Вкладка «Навыки» (features 4.35): слева индекс (поиск skills.sh · «Установить»), справа «Мои» (вкл/выкл · «Удалить»).
+       Внизу — как материализуется. DataContext — SkillsTabViewModel; строка индекса — SkillRegistryItemViewModel, навык — SkillItemViewModel. -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Classes="caption" TextWrapping="Wrap" Text="Навыки (SKILL.md) из публичного индекса — навыки репозиториев GitHub; включённые видны модели сессии наравне с личными." />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
+    <TextBlock DockPanel.Dock="Bottom" Classes="caption dim" Text="{Binding NoteText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+
+    <ScrollViewer>
+      <Grid ColumnDefinitions="*,24,*">
+        <!-- Индекс -->
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Реестр" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Content="Найти" Command="{Binding SearchCommand}" />
+          </Grid>
+          <TextBox Watermark="поиск: pdf, excel, docker…" Text="{Binding Search, Mode=TwoWay}">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Classes="caption dim" Text="{Binding RegistryStatusText}" TextWrapping="Wrap" />
+          <TextBlock Classes="caption dim" Text="Введите запрос — индекс skills.sh ищет только по слову (без запроса отвечает 400)."
+                     TextWrapping="Wrap" IsVisible="{Binding RegistryHintVisible}" />
+          <ItemsControl ItemsSource="{Binding Registry}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="tile">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="3">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
+                        <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding SourceText}" />
+                      </StackPanel>
+                      <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
+                      <TextBlock Classes="body2 danger" Text="{Binding Error}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="outline" Content="{Binding InstallText}" Command="{Binding InstallCommand}"
+                            CommandParameter="{Binding}" VerticalAlignment="Top" IsEnabled="{Binding !IsInstalled}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Мои -->
+        <StackPanel Grid.Column="2" Spacing="8">
+          <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Мои" />
+          <TextBlock Classes="caption dim" Text="Навыков нет — установите из реестра слева."
+                     TextWrapping="Wrap" IsVisible="{Binding Skills.Count, Converter={StaticResource IsEmpty}}" />
+          <ItemsControl ItemsSource="{Binding Skills}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="tile">
+                  <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
+                      <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
+                      <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
+                      <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding VersionText}" />
+                      <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Spacing="2">
+                      <TextBlock Classes="caption dim mono" Text="{Binding Id}" />
+                      <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                      <Button Classes="ghost" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
+                      <Button Classes="ghost" Content="Удалить" Command="{Binding RemoveCommand}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,6 +1,7 @@
 using Rharness.Client;
 using Rharness.Presentation.Settings;
 using Rharness.Presentation.Shell;
+using Rharness.Protocol;
 
 namespace Rharness.Presentation;
 
@@ -33,7 +34,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         {
             client = await _factory.CreateAsync(ct).ConfigureAwait(false);
             var shell = new ShellViewModel(client, _dispatcher, _folderPicker, _layoutStore);
-            var settings = new SettingsViewModel(client, _dispatcher, Update);
+            var settings = new SettingsViewModel(client, _dispatcher, Update, _clientSettings);
             await shell.RefreshAsync().ConfigureAwait(false);
             await settings.RefreshAsync().ConfigureAwait(false);
             await settings.Accounts.DetectAsync().ConfigureAwait(false); // из коробки: аккаунты ищем сами, не ждём кнопки «Обнаружить»
@@ -113,11 +114,42 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         Shell = null;
         Settings = null;
         IsConfigured = false;
+        if (client.Mode == SupervisorMode.Standalone)
+        {
+            // отдельный процесс: канал оборвался, а процесс (и его сессии) может быть жив — «Переподключиться» идёт к тому же пайпу
+            ConnectionError = "Канал с супервизором (отдельный процесс) оборвался. Если процесс жив, сессии продолжают работать — переподключитесь.";
+            ConnectionState = ConnectionState.Lost;
+            return;
+        }
+
         var code = closed.ExitCode?.ToString() ?? "?";
         ConnectionError = closed.StderrTail is { } tail
             ? $"Супервизор вышел (код {code}). stderr: {tail}"
             : $"Супервизор вышел (код {code}).";
         ConnectionState = ConnectionState.Failed;
+    }
+
+    /// <summary>
+    /// Освободить супервизора перед перезапуском оболочки (обновление приложения). В standalone — сначала <c>supervisor/shutdown</c>
+    /// по каналу: иначе Velopack перезапустит оболочку, а старый супервизор останется с сессиями и заблокирует свой файл; в child —
+    /// как <see cref="DisposeAsync"/> (EOF на stdin = тот же shutdown). В остальном закрытие окна в standalone — только
+    /// отключение: супервизор и сессии живут, таймаут простоя — на супервизоре.
+    /// </summary>
+    public async ValueTask DisposeForRestartAsync()
+    {
+        if (_client is { Mode: SupervisorMode.Standalone } standalone)
+        {
+            try
+            {
+                await standalone.Lifecycle.ShutdownAsync(graceMs: 2000).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // супервизор уже не отвечает — отключимся как обычно
+            }
+        }
+
+        await DisposeAsync().ConfigureAwait(false);
     }
 
     public async ValueTask DisposeAsync()

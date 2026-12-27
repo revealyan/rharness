@@ -69,13 +69,15 @@ internal sealed partial class SessionsTestSetup
     /// <param name="store">Настоящее хранилище для тестов R0.5; null — без истории.</param>
     /// <param name="keys">Именованные аккаунты по ключу и база харнеса (R0.8a); null — блок не подключён.</param>
     /// <param name="projects">Проекты (R0.3); null — без проектов.</param>
+    /// <param name="decorateChannel">Обернуть «stdout» канала (R0.10a: RemoteTap поверх <see cref="Output"/>); null — как есть.</param>
     public SessionsTestSetup(
         SessionManagerOptions? options = null,
         Func<FakeHarnessAdapter>? adapterFactory = null,
         HarnessLaunch? launchOverride = null,
         ISessionStore? store = null,
         KeyAccountsTestSetup? keys = null,
-        IProjectStore? projects = null)
+        IProjectStore? projects = null,
+        Func<TextWriter, TextWriter>? decorateChannel = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
@@ -91,14 +93,14 @@ internal sealed partial class SessionsTestSetup
         FileSystem.CreateDirectory(ProjectPath);
         Accounts.Accounts.Add(new HarnessAccount(OAuthAccountId, "claude", "Tester", Rharness.Supervisor.Accounts.AccountKind.Native, Rharness.Supervisor.Accounts.AccountSource.Config));
 
-        Outbound = new OutboundCalls(new RpcWriter(Output));
+        Outbound = new OutboundCalls(new RpcWriter(decorateChannel?.Invoke(Output) ?? Output));
         Manager = new SessionManager(
             new HarnessCatalog(),
             harness => LaunchOverride ?? HarnessLaunch.Installed(Locator, harness),
             Accounts,
             FileSystem,
             new RunSpecBuilder(Environment),
-            () =>
+            _ =>
             {
                 var adapter = adapterFactory?.Invoke() ?? new FakeHarnessAdapter();
                 Created.Writer.TryWrite(adapter);
@@ -114,6 +116,18 @@ internal sealed partial class SessionsTestSetup
     /// <summary>«Не установлен»: указатель current убран.</summary>
     public void UninstallClaude() =>
         FileSystem.DeleteFile(Path.Combine(Root, "harnesses", HarnessCatalog.ClaudeCodeName, HarnessVersions.CurrentFileName));
+
+    /// <summary>R0.11a: Codex закреплённой версии помечен установленным и текущим (по умолчанию в схеме стоит только Claude).</summary>
+    public void InstallCodex(string version = HarnessCatalog.CodexVersion)
+    {
+        var versions = new HarnessVersions(Paths, FileSystem);
+        versions.MarkInstalled(HarnessCatalog.CodexName, version);
+        versions.SetCurrent(HarnessCatalog.CodexName, version);
+    }
+
+    /// <summary>Аккаунт-ключ Codex в подключённом блоке именованных аккаунтов (тесты R0.11a зовут с <c>keys</c>).</summary>
+    public SessionStartParams CodexStartParams(string accountId, string? prompt = null, string? model = null) =>
+        new(HarnessCatalog.CodexName, ProjectPath, accountId, Prompt: prompt, Model: model);
 
     public SessionStartParams StartParams(string? prompt = null, string? worktree = null, string? branch = null) =>
         new("claude", ProjectPath, OAuthAccountId, Prompt: prompt, Worktree: worktree, Branch: branch);
