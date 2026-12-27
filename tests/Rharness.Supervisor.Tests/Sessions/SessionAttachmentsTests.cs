@@ -81,7 +81,9 @@ public class SessionAttachmentsTests
         await setup.Manager.SendMessageAsync(new(result.SessionId, "", [Png()]), Ct); // картинка без подписи — ход
         Assert.Equal(string.Empty, adapter.Messages.Single());
         Assert.Single(adapter.Inputs.Single().Attachments!);
-        var events = await setup.WaitForEventsAsync(2, Ct);
+        // реплика уходит в канал перед первым событием хода (насос) — харнес должен подать это событие
+        adapter.Emit(new TextDeltaEvent(result.SessionId, 0, default, "Квадрат"));
+        var events = await setup.WaitForEventsAsync(3, Ct); // processState + userMessage + textDelta
         Assert.Equal("shot.png", events.OfType<UserMessageEvent>().Single().Attachments!.Single().Name);
     }
 

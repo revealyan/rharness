@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Rharness.Desktop.Views.Settings.McpEditorView">
+
+  <!-- Форма сервера MCP (features 4.32): имя, транспорт (stdio · http · sse), для stdio — команда и аргументы, для удалённого — адрес;
+       значения (env / headers) строками «ключ = значение», секрет — точками. Ошибка — текстом. DataContext — McpEditorViewModel;
+       строка значения — McpVariableRow. -->
+  <Border Classes="card">
+    <StackPanel Spacing="10" MaxWidth="720" HorizontalAlignment="Left">
+      <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
+      <Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+        <TextBlock Classes="caption" Text="ИМЯ" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name, Mode=TwoWay}" Watermark="ключ в mcpServers: буквы, цифры, _ и -" />
+
+        <TextBlock Grid.Row="1" Classes="caption" Text="ТРАНСПОРТ" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Transports}" SelectedItem="{Binding SelectedTransport, Mode=TwoWay}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="2" Classes="caption" Text="{Binding LaunchLabel}" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Command, Mode=TwoWay}" Watermark="npx" IsVisible="{Binding IsStdio}" />
+        <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding Args, Mode=TwoWay}" Watermark="-y @scope/package" IsVisible="{Binding IsStdio}" MinWidth="260" />
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Url, Mode=TwoWay}" Watermark="https://mcp.example.com/mcp" IsVisible="{Binding IsRemote}" />
+
+        <TextBlock Grid.Row="3" Classes="caption" Text="ЗНАЧЕНИЯ" VerticalAlignment="Top" Margin="0,8,0,0" />
+        <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Spacing="6">
+          <TextBlock Classes="caption" FontWeight="Medium" Text="{Binding VariablesLabel}" />
+          <ItemsControl ItemsSource="{Binding Variables}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding Key, Mode=TwoWay}" Watermark="КЛЮЧ" IsEnabled="{Binding !IsFixed}" MinHeight="28" FontSize="13" />
+                  <TextBox Grid.Column="1" PasswordChar="•" Text="{Binding Value, Mode=TwoWay}" Watermark="{Binding Hint}" MinHeight="28" FontSize="13" />
+                  <Button Grid.Column="2" Classes="ghost" Content="×" MinWidth="28" MinHeight="28" Padding="8,2"
+                          Command="{Binding DataContext.RemoveVariableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                          ToolTip.Tip="Убрать значение" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="ghost" Content="+ значение" Command="{Binding AddVariableCommand}" />
+            <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding ValuesHint}" TextWrapping="Wrap" MaxWidth="460" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="accent" Content="{Binding SaveText}" Command="{Binding SaveCommand}" />
+        <Button Classes="ghost" Content="Отмена" Command="{Binding CancelCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

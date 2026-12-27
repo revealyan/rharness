@@ -55,6 +55,11 @@ public static class ErrorText
             (int)RpcErrorCode.NotSupported => "Этот харнес такого не умеет: " + (String(error.Details, "feature") ?? "?"),
             (int)RpcErrorCode.SupervisorBusy => "Супервизор занят другой операцией: " + (String(error.Details, "operation") ?? "?"),
             (int)RpcErrorCode.ProcessDied => "Процесс харнеса умер." + Tail(error, "stderrTail"),
+            (int)RpcErrorCode.McpRegistryUnavailable => Reason(error, "Публичный реестр MCP не ответил"),
+            (int)RpcErrorCode.SkillsRegistryUnavailable => Reason(error, "Индекс навыков не ответил"),
+            (int)RpcErrorCode.RegistryItemNotFound => "Записи нет в реестре: " + (String(error.Details, "id") ?? "?"),
+            (int)RpcErrorCode.McpInvalidSpec => Reason(error, "Негодная спецификация сервера"),
+            (int)RpcErrorCode.SkillInstallFailed => Reason(error, "Навык не установился"),
             _ => $"Ошибка супервизора ({error.Code}).",
         };
         return text;
@@ -64,6 +69,28 @@ public static class ErrorText
     {
         var tail = String(error.Details, field);
         return tail is null ? string.Empty : " stderr: " + tail;
+    }
+
+    /// <summary>Ошибки реестров: <c>{reason, detail}</c> — reason по-русски, detail как есть (пишет супервизор: сеть, архив).</summary>
+    private static string Reason(RpcException error, string prefix)
+    {
+        var reason = String(error.Details, "reason");
+        var detail = String(error.Details, "detail");
+        var text = reason switch
+        {
+            "nameTaken" => "имя уже занято",
+            "unsupportedTransport" => "такой транспорт не поддерживается",
+            "noTransport" => "в записи нет транспорта",
+            "unsupportedPackageRegistry" => "реестр пакетов не поддерживается",
+            "invalidArchive" => "в архиве нет SKILL.md или он выходит за каталог",
+            "network" or "timeout" => "сеть или таймаут",
+            "noSource" => "неизвестно, откуда качать",
+            "invalidId" => "неверный идентификатор",
+            "accessDenied" => "нет доступа к файлу",
+            "io" => "ошибка ввода-вывода",
+            _ => reason,
+        };
+        return prefix + (text is null ? string.Empty : ": " + text) + (detail is null ? string.Empty : " — " + detail) + ".";
     }
 
     private static string? String(JsonElement? data, string property)

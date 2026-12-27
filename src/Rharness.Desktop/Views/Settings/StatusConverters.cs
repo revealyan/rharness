@@ -8,16 +8,20 @@ using Rharness.Protocol;
 
 namespace Rharness.Desktop.Views.Settings;
 
-/// <summary>Пункт навигации настроек → иконка набора v2 (Themes/Steklo.Icons.axaml): Аккаунты · Харнесы · Окружение · О программе.</summary>
+/// <summary>Пункт навигации настроек → иконка набора v2 (Themes/Steklo.Icons.axaml): Аккаунты · Харнесы · Окружение · MCP · Навыки · Супервизор · О программе.</summary>
 public sealed class TabIcon : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var key = (value as string) switch
         {
+            "Общие" => "IconSet",
             "Аккаунты" => "IconUser",
             "Харнесы" => "IconTerm",
             "Окружение" => "IconEnv",
+            "MCP" => "IconLink",
+            "Навыки" => "IconSpark",
+            "Супервизор" => "IconServer",
             "О программе" => "IconInfo",
             _ => null,
         };
@@ -129,6 +133,16 @@ public sealed class IsEmpty : IValueConverter
         string text => text.Length == 0,
         _ => false,
     };
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Число 0 / null / пустая коллекция → false (обратное <see cref="IsEmpty"/>): «есть записи».</summary>
+public sealed class IsNotEmpty : IValueConverter
+{
+    private static readonly IsEmpty Empty = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => !(bool)Empty.Convert(value, targetType, parameter, culture)!;
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

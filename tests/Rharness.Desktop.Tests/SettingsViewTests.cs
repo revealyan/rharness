@@ -8,7 +8,7 @@ using Rharness.Protocol;
 namespace Rharness.Desktop.Tests;
 
 /// <summary>Экран настроек (кадры B/C/D): строки по view-model, команды с кнопок, навигация вкладок, прогресс установки.</summary>
-public sealed class SettingsViewTests : HeadlessTest
+public sealed partial class SettingsViewTests : HeadlessTest
 {
     [Fact]
     public async Task Accounts_tab_renders_rows_from_view_model()

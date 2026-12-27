@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization;
+using Rharness.Protocol;
+
 namespace Rharness.Presentation.Updates;
 
 /// <summary>
-/// Настройки клиента (features 5.5, раздел 5 «Общие»), которые живут вне супервизора: обновления. Desktop хранит их
-/// файлом <c>client-settings.json</c> в каталоге данных (<c>%LOCALAPPDATA%\rharness-data</c>), тесты — в памяти.
+/// Настройки клиента (features 5.5, раздел 5 «Общие»), которые живут вне супервизора: обновления, режим супервизора. Desktop
+/// хранит их файлом <c>client-settings.json</c> в каталоге данных (<c>%LOCALAPPDATA%\rharness-data</c>), тесты — в памяти.
 /// Простая запись с публичными свойствами — Desktop сериализует source-gen JSON.
 /// </summary>
 public sealed class ClientSettings
@@ -21,6 +24,15 @@ public sealed class ClientSettings
     /// после старта новая версия один раз показывает тост «Обновлено до X» и стирает флаг.
     /// </summary>
     public string? UpdatedToVersion { get; set; }
+
+    /// <summary>
+    /// Как запускать супервизор (АДР-002, R0.5b): <c>standalone</c> — отдельный процесс, сессии переживают закрытие окна
+    /// (по умолчанию); <c>child</c> — потомок оболочки по stdio, сессии закрываются вместе с окном. В файле — строкой
+    /// (<c>"supervisorMode": "standalone"</c>). Не получилось подключиться к отдельному процессу — оболочка откатывается
+    /// на потомка и пишет об этом в лог.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<SupervisorMode>))]
+    public SupervisorMode SupervisorMode { get; set; } = SupervisorMode.Standalone;
 }
 
 /// <summary>Хранилище настроек клиента: настройки загружены при создании, <see cref="Save"/> записывает их как есть.</summary>
