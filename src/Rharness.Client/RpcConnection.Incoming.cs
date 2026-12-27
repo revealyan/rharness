@@ -32,6 +32,9 @@ public sealed partial class RpcConnection
     /// <summary>R0.4: реплика из очереди супервизора вернулась (Esc до того, как харнес её получил) — текст и вложения назад в инпут.</summary>
     public event Action<UserMessageReturnedNotification>? UserMessageReturned;
 
+    /// <summary>R0.5c: имя сессии поменял супервизор — фоновый микрозапрос после первого хода (<c>ai</c>) или <c>session/rename</c> (<c>manual</c>).</summary>
+    public event Action<SessionRenamedNotification>? SessionRenamed;
+
     /// <summary>Уведомление, которого клиент не знает, или событие с незнакомым kind — сырьём.</summary>
     public event Action<RpcMessage>? UnknownNotification;
 
@@ -89,6 +92,9 @@ public sealed partial class RpcConnection
                     break;
                 case Methods.SessionUserMessageReturned:
                     Raise(UserMessageReturned, Read<UserMessageReturnedNotification>(notification));
+                    break;
+                case Methods.SessionRenamed:
+                    Raise(SessionRenamed, Read<SessionRenamedNotification>(notification));
                     break;
                 default:
                     Raise(UnknownNotification, notification);
