@@ -73,6 +73,7 @@ public static partial class SupervisorMethods
         router.Register<SessionCloseParams, EmptyResult>(Methods.SessionClose, sessions.CloseAsync);
         router.Register<SessionHistoryParams, SessionHistoryResult>(Methods.SessionHistory, sessions.HistoryAsync);
         router.Register<SessionRenameParams, EmptyResult>(Methods.SessionRename, sessions.RenameAsync);
+        router.Register<SessionHandoffParams, SessionStartResult>(Methods.SessionHandoff, sessions.HandoffAsync); // R0.5c: перенос саммари
         router.RegisterTasks(sessions); // R0.6: session/tasks, session/commands, session/command
         router.RegisterProcesses(sessions); // R0.6: process/list, ports/list, process/watch, process/unwatch
 

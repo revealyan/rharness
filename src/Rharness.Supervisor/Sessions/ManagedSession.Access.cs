@@ -23,6 +23,7 @@ public sealed partial class ManagedSession
             }
 
             _lifecycle.TurnStarted();
+            BeginTurnSignal();
             return SessionAccess.Ok;
         }
     }

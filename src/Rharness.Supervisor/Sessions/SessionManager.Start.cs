@@ -13,7 +13,10 @@ namespace Rharness.Supervisor.Sessions;
 /// </summary>
 public sealed partial class SessionManager
 {
-    public async Task<SessionStartResult> StartAsync(SessionStartParams parms, CancellationToken ct)
+    public Task<SessionStartResult> StartAsync(SessionStartParams parms, CancellationToken ct) => StartCoreAsync(parms, null, ct);
+
+    /// <param name="adoption">Перенос (R0.5c, <c>session/handoff</c>): новая сессия — дочка <see cref="Adoption.ParentId"/> с готовым именем.</param>
+    private async Task<SessionStartResult> StartCoreAsync(SessionStartParams parms, Adoption? adoption, CancellationToken ct)
     {
         SessionErrors.Require(parms.Harness, "harness");
         SessionErrors.Require(parms.ProjectPath, "projectPath");
@@ -52,7 +55,7 @@ public sealed partial class SessionManager
         Reserve();
         try
         {
-            return await LaunchAsync(harness, launch, binding, parms, resume, ct);
+            return await LaunchAsync(harness, launch, binding, parms, resume, adoption, ct);
         }
         finally
         {
@@ -66,6 +69,7 @@ public sealed partial class SessionManager
         AccountBinding binding,
         SessionStartParams parms,
         Resume? resume,
+        Adoption? adoption,
         CancellationToken ct)
     {
         var sessionId = NewSessionId();
@@ -111,10 +115,15 @@ public sealed partial class SessionManager
         }
 
         // имя продолженной — от родителя (первый промпт «продолжай» именем не бывает); новой — первый промпт;
-        // проект сайдбара — по пути (R0.3): папка, добавленная в список, становится группой с именем
-        // задачи стикера продолженной — тоже от родителя (R0.6): у харнеса при --resume те же id задач
-        var title = resume?.Title ?? SessionTitles.FromPrompt(parms.Prompt);
+        // перенесённой (R0.5c) — «→ старое имя», её задаст Adopt; проект сайдбара — по пути (R0.3): папка, добавленная
+        // в список, становится группой с именем; задачи стикера продолженной — тоже от родителя (R0.6): у харнеса при --resume те же id задач
+        var title = adoption is null ? resume?.Title ?? SessionTitles.FromPrompt(parms.Prompt) : null;
         var session = new ManagedSession(sessionId, parms, adapter, run, DateTime.UtcNow, title, Projects.FindProjectByPath(parms.ProjectPath)?.Id, resume?.TitleManual ?? false);
+        if (adoption is not null)
+        {
+            session.Adopt(adoption.ParentId, adoption.Title);
+        }
+
         if (parms.ResumeSessionId is { } parentId)
         {
             session.Tasks.Inherit(store.LoadTasks(parentId));

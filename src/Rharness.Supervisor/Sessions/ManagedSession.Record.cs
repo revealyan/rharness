@@ -36,7 +36,7 @@ public sealed partial class ManagedSession
 
     private readonly TaskCompletionSource _processStateSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события.</summary>
+    /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события, сигнал конца хода.</summary>
     public void Apply(SessionEvent evt)
     {
         lock (_gate)
@@ -49,6 +49,10 @@ public sealed partial class ManagedSession
             }
 
             _health.Touched(evt.At);
+            if (evt is TurnEndEvent or SessionEndEvent or ProcessStateEvent { State: ProcessState.Exited })
+            {
+                SignalTurnEnded();
+            }
         }
     }
 

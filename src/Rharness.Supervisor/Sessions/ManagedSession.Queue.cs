@@ -42,6 +42,7 @@ public sealed partial class ManagedSession
             }
 
             _lifecycle.TurnStarted();
+            BeginTurnSignal();
             return new SendEntry(SendAccess.Sent, EnqueueUserMessage(input.Text, at, AttachmentInfo.FromAll(input.Attachments)));
         }
     }
@@ -73,6 +74,7 @@ public sealed partial class ManagedSession
 
             var next = _pending.Dequeue();
             _lifecycle.TurnStarted();
+            BeginTurnSignal();
             return next;
         }
     }
