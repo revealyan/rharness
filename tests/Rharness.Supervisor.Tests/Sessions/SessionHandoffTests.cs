@@ -187,6 +187,29 @@ public sealed class SessionHandoffTests : IDisposable
     }
 
     [Fact]
+    public async Task ПереносПеренесённой_СтрелкаВИмениНеРастёт()
+    {
+        var setup = Setup();
+        await using var manager = setup.Manager;
+        var (_, first) = await LiveIdleAsync(setup, null);
+        await manager.CloseAsync(new(first.SessionId), Ct);
+        var firstHandoff = manager.HandoffAsync(new(first.SessionId), Ct);
+        (await setup.Created.Reader.ReadAsync(Ct)).Initialize();
+        var second = await firstHandoff;
+        Assert.Equal("→ " + FirstPrompt, _store.Find(second.SessionId)!.Title);
+        await manager.CloseAsync(new(second.SessionId), Ct);
+
+        var secondHandoff = manager.HandoffAsync(new(second.SessionId), Ct); // живая находка: цепочка давала «→ → имя»
+        var thirdAdapter = await setup.Created.Reader.ReadAsync(Ct);
+        thirdAdapter.Initialize();
+        var third = await secondHandoff;
+
+        Assert.Equal("→ " + FirstPrompt, _store.Find(third.SessionId)!.Title);
+        Assert.StartsWith("Продолжаешь сессию «" + FirstPrompt + "»:", thirdAdapter.Spec!.Prompt);
+        Assert.Equal(second.SessionId, _store.Find(third.SessionId)!.ParentId);
+    }
+
+    [Fact]
     public async Task БезИсточника_ФрагментПерепискиКакСаммари()
     {
         var setup = Setup();

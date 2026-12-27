@@ -34,6 +34,13 @@ public sealed partial class SessionManager
     /// <summary>Безымянной старой сессии — такое имя в промпте и «→ …».</summary>
     public const string UntitledName = "Без имени";
 
+    /// <summary>Имя новой сессии — стрелка + имя старой; у уже перенесённой («→ …») стрелку снимаем, чтобы цепочка не росла («→ → …»).</summary>
+    public const string TitleArrow = "→ ";
+
+    /// <summary>Имя старой для промпта и «→ …»: без своей стрелки, безымянной — «Без имени».</summary>
+    public static string HandoffSourceName(string? oldTitle) =>
+        oldTitle is { } t && t.StartsWith(TitleArrow, StringComparison.Ordinal) ? t[TitleArrow.Length..] : oldTitle ?? UntitledName;
+
     public async Task<SessionStartResult> HandoffAsync(SessionHandoffParams parms, CancellationToken ct)
     {
         var sessionId = SessionErrors.Require(parms.SessionId, "sessionId");
@@ -51,10 +58,10 @@ public sealed partial class SessionManager
         summary ??= await SummaryFromTranscriptAsync(record.AccountId, record.Model, transcript, ct).ConfigureAwait(false);
 
         // (б) новая сессия — тот же харнес, проект, аккаунт, модель и режим прав; parentId = старая; первой репликой — саммари
-        var oldTitle = record.Title ?? UntitledName;
+        var oldTitle = HandoffSourceName(record.Title);
         var start = new SessionStartParams(record.Harness, record.ProjectPath, record.AccountId, record.Model, record.PermissionMode,
             Prompt: string.Format(HandoffStartPrompt, oldTitle, summary));
-        var result = await StartCoreAsync(start, new Adoption(sessionId, "→ " + oldTitle), ct).ConfigureAwait(false);
+        var result = await StartCoreAsync(start, new Adoption(sessionId, TitleArrow + oldTitle), ct).ConfigureAwait(false);
 
         // старая закрывается (если жива) — события processState/sessionEnd уйдут в канал до ответа; провал старта её не тронул бы
         if (live is not null && !live.IsExited)
