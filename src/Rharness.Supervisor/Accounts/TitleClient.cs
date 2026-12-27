@@ -90,10 +90,14 @@ public sealed class TitleClient(Func<HttpClient> httpClientFactory)
         return null;
     }
 
+    /// <summary>Тиры Z.ai, которые для имени не берём: <c>flash</c> — бесплатный со своими лимитами и послабее в следовании промпту, <c>plus</c>/<c>max</c> — дорогие.</summary>
+    private static readonly string[] ZaiSkippedTiers = ["flash", "plus", "max"];
+
     /// <summary>
     /// Самая дешёвая подходящая модель по имени из списка провайдера (ids отсортированы): anthropic — новейший haiku
-    /// (последний по id из содержащих <c>haiku</c>), zai — сначала <c>flash</c> (бесплатный/дешёвый тир; 30 токенов имени ему
-    /// по силам), затем <c>-air</c>, затем любой <c>glm-4.5</c>; ничего не подошло — null, вызывающий берёт модель сессии.
+    /// (последний по id из содержащих <c>haiku</c>), zai — <c>glm-4.5-air</c> (дешёвый тир 4.5; префикс — покрывает и <c>-airx</c>),
+    /// иначе первая по списку без <c>flash</c>/<c>plus</c>/<c>max</c> (<see cref="ZaiSkippedTiers"/>); ничего не подошло — null,
+    /// вызывающий берёт модель сессии. Решение R0.5c — docs/decisions.md.
     /// </summary>
     public static string? PickModel(AccountProvider provider, IReadOnlyList<ProviderModel> models)
     {
@@ -101,9 +105,8 @@ public sealed class TitleClient(Func<HttpClient> httpClientFactory)
         return provider switch
         {
             AccountProvider.Anthropic => ids.Where(id => id.Contains("haiku", StringComparison.OrdinalIgnoreCase)).OrderBy(id => id, StringComparer.Ordinal).LastOrDefault(),
-            AccountProvider.Zai => ids.FirstOrDefault(id => id.Contains("flash", StringComparison.OrdinalIgnoreCase))
-                ?? ids.FirstOrDefault(id => id.EndsWith("-air", StringComparison.OrdinalIgnoreCase) || id.Contains("-air-", StringComparison.OrdinalIgnoreCase))
-                ?? ids.FirstOrDefault(id => id.StartsWith("glm-4.5", StringComparison.OrdinalIgnoreCase)),
+            AccountProvider.Zai => ids.FirstOrDefault(id => id.StartsWith("glm-4.5-air", StringComparison.OrdinalIgnoreCase))
+                ?? ids.FirstOrDefault(id => !ZaiSkippedTiers.Any(tier => id.Contains(tier, StringComparison.OrdinalIgnoreCase))),
             _ => null,
         };
     }

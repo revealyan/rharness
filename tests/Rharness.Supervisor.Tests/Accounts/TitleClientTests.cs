@@ -90,10 +90,12 @@ public class TitleClientTests
         Assert.Equal("claude-haiku-4-5", TitleClient.PickModel(AccountProvider.Anthropic, Models("claude-3-5-haiku-20241022", "claude-3-7-haiku-20250219", "claude-haiku-4-5", "claude-sonnet-4-6", "claude-opus-5-5")));
         Assert.Null(TitleClient.PickModel(AccountProvider.Anthropic, Models("claude-sonnet-4-6")));
 
-        Assert.Equal("glm-4.5-flash", TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.5", "glm-4.5-air", "glm-4.5-flash", "glm-4.6", "glm-5.3-flash")));
-        Assert.Equal("glm-4.5-air", TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.5", "glm-4.5-air", "glm-4.6")));
+        // zai: glm-4.5-air (префикс — и -airx), иначе первая без flash/plus/max, иначе null (модель сессии)
+        Assert.Equal("glm-4.5-air", TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.5", "glm-4.5-air", "glm-4.5-flash", "glm-4.6", "glm-5.3-flash")));
+        Assert.Equal("glm-4.5-airx", TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.5", "glm-4.5-airx", "glm-4.6")));
         Assert.Equal("glm-4.5", TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.5", "glm-4.6", "glm-5")));
-        Assert.Null(TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.6", "glm-5")));
+        Assert.Equal("glm-5", TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.6-plus", "glm-5")));
+        Assert.Null(TitleClient.PickModel(AccountProvider.Zai, Models("glm-4.6-flash", "glm-5-max", "glm-5.3-plus")));
         Assert.Null(TitleClient.PickModel(AccountProvider.Openai, Models("gpt-5")));
         Assert.Null(TitleClient.PickModel(AccountProvider.Anthropic, []));
     }
