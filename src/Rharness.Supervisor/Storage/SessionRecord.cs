@@ -18,6 +18,7 @@ namespace Rharness.Supervisor.Storage;
 /// <param name="ProjectId">R0.3: проект сайдбара по <c>project_path</c> на момент старта; null — «прочая папка» или проект убран из списка.</param>
 /// <param name="Source">Откуда строка (R0.3b): null = запущена у нас (<c>live</c>), <c>imported</c> — из родного хранилища харнеса
 /// через <c>foreign/import</c> (у таких <c>state = exited</c>, <c>endReason</c> пуст, продолжаются как обычные).</param>
+/// <param name="TitleManual">R0.5c: имя поставил человек (<c>session/rename</c>) — фоновый микрозапрос имени его не перезаписывает.</param>
 public sealed record SessionRecord(
     string Id,
     string Harness,
@@ -35,7 +36,8 @@ public sealed record SessionRecord(
     SessionEndReason? EndReason = null,
     DateTime? ArchivedAt = null,
     string? ProjectId = null,
-    SessionSource? Source = null);
+    SessionSource? Source = null,
+    bool TitleManual = false);
 
 /// <summary>Строка <c>events</c>: конверт события как он ушёл в канал (<see cref="SessionEvent"/> JSON с <c>kind</c> первым).</summary>
 public sealed record StoredEvent(string SessionId, long Seq, DateTime At, string Kind, string Json);

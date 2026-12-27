@@ -87,6 +87,18 @@ public sealed partial class SessionViewModel
 
     private void OnCommand(CommandEvent command) => Step(command.ToolCallId, command.At).AttachCommand(command.Command);
 
+    /// <summary>
+    /// R0.5c: уведомление <c>session/renamed</c> — супервизор назвал сессию (модель после первого хода, <c>ai</c>) или её
+    /// переименовали в другом клиенте (<c>manual</c>; своё <c>session/rename</c> тоже приходит эхом — то же имя, безвредно).
+    /// Имя — в шапку и строкой сайдбара через <see cref="TitleChanged"/>; текст открытой правки не трогаем.
+    /// </summary>
+    public void OnRenamed(SessionRenamedNotification notification)
+    {
+        Title = notification.Title;
+        _titleIsFallback = false;
+        TitleChanged?.Invoke(this);
+    }
+
     /// <summary>Шаг по toolCallId; если факт (toolEnd/fileEdit/command) пришёл без toolStart — шаг создаётся здесь.</summary>
     private ToolStepItem Step(string toolCallId, DateTime at)
     {

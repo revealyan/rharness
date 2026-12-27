@@ -27,19 +27,27 @@ public sealed partial class SessionManager
             store.SetTitle(session.SessionId, title);
         }
 
-        var entry = session.EnterSend(new UserInput(parms.Text, parms.Attachments), DateTime.UtcNow);
-        switch (entry.Access)
+        var entry = await SendToHarnessAsync(session, new UserInput(parms.Text, parms.Attachments), DateTime.UtcNow, ct);
+        return entry.Access == SendAccess.Died ? throw Died(session) : new EmptyResult(); // Queued: насос отправит после turnEnd, Esc вернёт
+    }
+
+    /// <summary>
+    /// Реплика харнесу (без логики имени — её ведёт <see cref="SendMessageAsync"/>, а перенос шлёт промпт-саммари безымянной
+    /// старой сессии): ход свободен — уходит сейчас; идёт — в очередь отправки; умерла → <see cref="SendAccess.Died"/>.
+    /// Не ушло в харнес — ход откатан, реплика снята из транскрипта.
+    /// </summary>
+    private async Task<SendEntry> SendToHarnessAsync(ManagedSession session, UserInput input, DateTime at, CancellationToken ct)
+    {
+        var entry = session.EnterSend(input, at);
+        if (entry.Access != SendAccess.Sent)
         {
-            case SendAccess.Died:
-                throw Died(session);
-            case SendAccess.Queued:
-                return new EmptyResult(); // насос отправит после turnEnd; Esc вернёт
+            return entry;
         }
 
         // реплика человека — в транскрипт (база + канал) перед первым событием хода; не ушло в харнес — снимается
         try
         {
-            await session.Adapter.SendMessageAsync(new UserInput(parms.Text, parms.Attachments), ct);
+            await session.Adapter.SendMessageAsync(input, ct);
         }
         catch
         {
@@ -48,7 +56,7 @@ public sealed partial class SessionManager
             throw;
         }
 
-        return new EmptyResult();
+        return entry;
     }
 
     /// <summary>Вложения: лимиты канала (10 МБ файл, 25 МБ суммарно, base64) и поддержка харнесом → -32602 <c>{field: "attachments", reason, name?}</c>.</summary>

@@ -55,6 +55,17 @@ public sealed partial class SupervisorClient
         remove => _connection.UserMessageReturned -= value;
     }
 
+    /// <summary>
+    /// R0.5c (features 2.7): супервизор переименовал сессию (<c>session/renamed</c>) — имя придумала модель после первого хода
+    /// (<c>source: "ai"</c>) или человек через <c>session/rename</c> (<c>"manual"</c>; приходит и тому, кто звал метод — второй клиент,
+    /// remote control). Не событие <c>session/event</c>: вне транскрипта. Строку сайдбара и открытую сессию обновляют по нему.
+    /// </summary>
+    public event Action<SessionRenamedNotification>? SessionRenamed
+    {
+        add => _connection.SessionRenamed += value;
+        remove => _connection.SessionRenamed -= value;
+    }
+
     /// <summary>Супервизор спросил прав (<c>approval/request</c>): показать карточку; решение — <see cref="ApprovalApi.RespondAsync"/>.</summary>
     public event Action<ApprovalRequestParams>? ApprovalRequested
     {

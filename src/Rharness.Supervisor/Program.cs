@@ -113,7 +113,8 @@ var sessions = new SessionManager(
     outbound,
     store,
     keyAccounts: keyAccounts,
-    projects: store); // проекты сайдбара (R0.3) — та же база, отдельным интерфейсом IProjectStore
+    projects: store, // проекты сайдбара (R0.3) — та же база, отдельным интерфейсом IProjectStore
+    titler: new SessionTitler(keyAccounts, accountProvider, environment)); // имя от модели и саммари переноса (R0.5c) — микрозапросы к провайдеру аккаунта
 
 // Привязка accounts/*, harnesses/*, env/detect: те же экземпляры блоков, кэш статусов — в памяти
 var accountCache = new AccountCache();

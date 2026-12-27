@@ -16,7 +16,7 @@ public enum SessionAccess
 /// процесса (<see cref="ProcessHealth"/>), токен жизни (снимает ожидающие апрувы при закрытии) и шлюз публикации.
 /// Состояние меняется только под <see cref="_gate"/>: его пишут насос событий и обработчики методов, читает список.
 /// Доступ обработчиков (ход, прерывание, снимок, освобождение) — ManagedSession.Access.cs; init и строка хранилища —
-/// ManagedSession.Record.cs.
+/// ManagedSession.Record.cs; происхождение имени и переписка — ManagedSession.Title.cs.
 /// </summary>
 public sealed partial class ManagedSession : IAsyncDisposable
 {
@@ -27,6 +27,7 @@ public sealed partial class ManagedSession : IAsyncDisposable
 
     /// <param name="title">Имя при старте: первая строка промпта или унаследованное от продолжаемой сессии; null — имени нет.</param>
     /// <param name="projectId">Проект сайдбара, найденный по <c>projectPath</c> (R0.3); null — «прочая папка».</param>
+    /// <param name="titleManual">Имя унаследовано от родителя, которого назвал человек (R0.5c) — автоматическое его не трогает.</param>
     public ManagedSession(
         string sessionId,
         SessionStartParams parms,
@@ -34,7 +35,8 @@ public sealed partial class ManagedSession : IAsyncDisposable
         HarnessRun run,
         DateTime createdAt,
         string? title = null,
-        string? projectId = null)
+        string? projectId = null,
+        bool titleManual = false)
     {
         SessionId = sessionId;
         Harness = parms.Harness;
@@ -50,6 +52,7 @@ public sealed partial class ManagedSession : IAsyncDisposable
 
         ParentId = parms.ResumeSessionId;
         _title = title;
+        _titleManual = titleManual;
         ProjectId = projectId;
         Adapter = adapter;
         Run = run;
@@ -66,8 +69,8 @@ public sealed partial class ManagedSession : IAsyncDisposable
 
     public DateTime CreatedAt { get; }
 
-    /// <summary>Чья это продолжение (<c>resumeSessionId</c> из спеки); null — новая сессия.</summary>
-    public string? ParentId { get; }
+    /// <summary>Чья это продолжение (<c>resumeSessionId</c> из спеки) или дочка переноса (<c>session/handoff</c>, R0.5c); null — новая сессия.</summary>
+    public string? ParentId { get; private set; }
 
     /// <summary>Проект сайдбара, к которому привязана при старте (R0.3); null — «прочая папка». Убранный проект отвязывает строку только в базе.</summary>
     public string? ProjectId { get; }

@@ -57,6 +57,15 @@ public sealed partial class SessionsApi(RpcConnection connection)
     public Task RenameAsync(string sessionId, string title, CancellationToken ct = default) =>
         connection.CallAsync<EmptyResult>(Methods.SessionRename, new SessionRenameParams(sessionId, title).ToJson(), ct);
 
+    /// <summary>
+    /// Перенос сессии (features 7.3, R0.5c): новая сессия в том же проекте с чистым контекстом и саммари этой вместо истории
+    /// (<c>parentId</c> = старая, имя «→ старое»); живой саммари делает сам харнес одним ходом (до 2 мин), закрытой — фоновый
+    /// микрозапрос по истории из базы. Живая старая закрывается — её <c>processState</c>/<c>sessionEnd</c> уходят до ответа.
+    /// Ошибки: SESSION_NOT_FOUND, SESSION_BUSY (ход идёт — сначала interrupt), NOT_SUPPORTED (<c>targetHarness</c> иной → <c>{feature: "handoff:&lt;harness&gt;"}</c>).
+    /// </summary>
+    public Task<SessionStartResult> HandoffAsync(string sessionId, string? targetHarness = null, CancellationToken ct = default) =>
+        connection.CallAsync<SessionStartResult>(Methods.SessionHandoff, new SessionHandoffParams(sessionId, targetHarness).ToJson(), ct);
+
     /// <summary>Меню команд сессии (R0.6): по capabilities харнеса — тот же список, что <c>commands</c> в <c>session/start</c>.</summary>
     public Task<SessionCommandsResult> CommandsAsync(string sessionId, CancellationToken ct = default) =>
         connection.CallAsync<SessionCommandsResult>(Methods.SessionCommands, new SessionCommandsParams(sessionId).ToJson(), ct);

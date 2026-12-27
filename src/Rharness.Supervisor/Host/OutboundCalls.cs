@@ -121,6 +121,10 @@ public sealed class OutboundCalls(RpcWriter writer)
     public Task NotifyTasksChangedAsync(SessionTasksChangedNotification n, CancellationToken ct) =>
         NotifyAsync(Methods.SessionTasksChanged, n, ProtocolJson.Wire.SessionTasksChangedNotification, ct);
 
+    /// <summary>R0.5c: имя сессии поменял супервизор — модель придумала (<c>ai</c>) или человек через <c>session/rename</c> (<c>manual</c>).</summary>
+    public Task NotifySessionRenamedAsync(SessionRenamedNotification n, CancellationToken ct) =>
+        NotifyAsync(Methods.SessionRenamed, n, ProtocolJson.Wire.SessionRenamedNotification, ct);
+
     /// <summary>R0.6: очередной снимок процессов и портов по подписке <c>process/watch</c>.</summary>
     public Task NotifyProcessSnapshotAsync(ProcessSnapshotNotification n, CancellationToken ct) =>
         NotifyAsync(Methods.ProcessSnapshot, n, ProtocolJson.Wire.ProcessSnapshotNotification, ct);

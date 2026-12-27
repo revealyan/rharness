@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Rharness.Protocol;
 using Rharness.Supervisor.Tests.Host;
 
@@ -21,6 +22,12 @@ internal sealed partial class SessionsTestSetup
 
     /// <summary>Кадры, у которых есть id с method — исходящие запросы супервизора (approval/request).</summary>
     public List<RpcMessage> Requests() => Frames().Where(f => f.Id is not null && f.Method is not null).ToList();
+
+    /// <summary>R0.5c: уведомления <c>session/renamed</c> по порядку — от модели (ai) и ручные (manual).</summary>
+    public List<SessionRenamedNotification> Renamed() =>
+        Frames().Where(f => f.Method == Methods.SessionRenamed)
+            .Select(f => (SessionRenamedNotification)f.Params!.Value.Deserialize(ProtocolJson.Wire.SessionRenamedNotification)!)
+            .ToList();
 
     /// <summary>Ждёт условие (брокер и насос работают асинхронно): 5 с, иначе отмена.</summary>
     public async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct = default)

@@ -122,6 +122,21 @@ public sealed partial class ShellViewModel
         }
     }
 
+    /// <summary>
+    /// R0.5c: <c>session/renamed</c> — супервизор назвал сессию (модель после первого хода, <c>source: ai</c>) или её переименовали
+    /// в другом клиенте (<c>manual</c>): строка сайдбара — любой сессии, открытой — ещё и шапка (<see cref="SessionViewModel.OnRenamed"/>).
+    /// </summary>
+    public void OnSessionRenamed(SessionRenamedNotification notification)
+    {
+        ItemFor(notification.SessionId).Title = notification.Title;
+        if (_opened.TryGetValue(notification.SessionId, out var session))
+        {
+            session.OnRenamed(notification);
+        }
+
+        Touch();
+    }
+
     private void OnSessionDiscarded(SessionViewModel session)
     {
         Sessions.Remove(session);

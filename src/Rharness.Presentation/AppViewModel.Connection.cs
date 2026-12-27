@@ -68,6 +68,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         client.SessionEventReceived += e => _dispatcher.Post(() => Shell?.OnSessionEvent(e));
         client.ApprovalRequested += request => _dispatcher.Post(() => Shell?.OnApprovalRequested(request));
         client.LoginFinished += notification => _dispatcher.Post(() => Settings?.Accounts.OnLoginFinished(notification));
+        client.SessionRenamed += notification => _dispatcher.Post(() => Shell?.OnSessionRenamed(notification)); // R0.5c: имя от модели / rename в другом клиенте
         client.HandlerFailed += error => Failed?.Invoke(error);
         ConnectionState = ConnectionState.Connected;
         _ = WatchClosedAsync(client);
