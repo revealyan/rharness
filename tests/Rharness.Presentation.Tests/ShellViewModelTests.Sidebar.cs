@@ -159,6 +159,28 @@ public partial class ShellViewModelTests
         Assert.Equal(("Кошелёк", false), (row.Title, session.IsRenaming));
     }
 
+    /// <summary>R0.5c: <c>session/renamed</c> из канала — имя от модели после первого хода (<c>ai</c>) попадает в строку любой сессии
+    /// и в шапку открытой; rename из другого клиента (<c>manual</c>) — то же для закрытой, не открытой строки.</summary>
+    [Fact]
+    public async Task Renamed_ИзКанала_СтрокаЛюбойСессии_ИШапкаОткрытой()
+    {
+        await using var supervisor = SidebarSupervisor();
+        await using var app = await PresentationTest.ConnectAsync(supervisor);
+        var shell = app.Shell!;
+        var parent = Row(shell, "s_parent");
+        var child = Row(shell, "s_child");
+        var session = shell.Open(parent);
+
+        supervisor.Notify(Methods.SessionRenamed, """{"sessionId":"s_parent","title":"Кошелёк и сметы","source":"ai"}""");
+        await PresentationTest.UntilAsync(() => session.Title == "Кошелёк и сметы");
+        Assert.Equal("Кошелёк и сметы", parent.Title);
+        Assert.Equal("Кошелёк и сметы", parent.TitleText);
+
+        supervisor.Notify(Methods.SessionRenamed, """{"sessionId":"s_child","title":"Дочка из телефона","source":"manual"}""");
+        await PresentationTest.UntilAsync(() => child.Title == "Дочка из телефона");
+        Assert.Equal("карточки приложения", Row(shell, "s_site").Title); // чужую строку не тронуло
+    }
+
     [Fact]
     public async Task Архив_ШлётSessionArchive_СтрокаВАрхиве_ВосстановитьВозвращаетВГруппу()
     {
