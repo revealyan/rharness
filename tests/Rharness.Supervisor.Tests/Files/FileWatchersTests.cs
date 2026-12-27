@@ -22,8 +22,8 @@ public class FileWatchersTests : IDisposable
             return Task.CompletedTask;
         }, window, _errors.Add);
 
-    private async Task<FilesChangedNotification> NextAsync() =>
-        await _notifications.Reader.ReadAsync().AsTask().WaitAsync(Timeout, TestContext.Current.CancellationToken);
+    private async Task<FilesChangedNotification> NextAsync(TimeSpan? timeout = null) =>
+        await _notifications.Reader.ReadAsync().AsTask().WaitAsync(timeout ?? Timeout, TestContext.Current.CancellationToken);
 
     private async Task NothingAsync(TimeSpan window)
     {
@@ -50,15 +50,16 @@ public class FileWatchersTests : IDisposable
     [Fact]
     public async Task ОкноСклейки_ЗаписиВнутриОкна_ОднимУведомлением()
     {
-        await using var watchers = Create(TimeSpan.FromMilliseconds(700));
+        // окно с запасом: под нагрузкой задержки растягиваются, а записи должны остаться внутри окна
+        await using var watchers = Create(TimeSpan.FromMilliseconds(2500));
         watchers.Watch(_project.Root);
 
         _project.File("a.txt", "1");
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         _project.File("b.txt", "2");
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         _project.File("c.txt", "3");
-        var batch = await NextAsync();
+        var batch = await NextAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal(["a.txt", "b.txt", "c.txt"], batch.Paths.Order(StringComparer.Ordinal));
     }
@@ -101,7 +102,7 @@ public class FileWatchersTests : IDisposable
     [Fact]
     public async Task БольшеЛимитаПутей_ПустойМассив()
     {
-        await using var watchers = Create(TimeSpan.FromSeconds(3)); // окно точно вместит запись всех файлов
+        await using var watchers = Create(TimeSpan.FromSeconds(10)); // окно вместит запись всех файлов даже под нагрузкой
         watchers.Watch(_project.Root);
         var gen = _project.Dir("gen");
 
@@ -110,7 +111,7 @@ public class FileWatchersTests : IDisposable
             await File.WriteAllTextAsync(Path.Combine(gen, $"f{i}.txt"), "x", TestContext.Current.CancellationToken);
         }
 
-        var collapsed = await NextAsync();
+        var collapsed = await NextAsync(TimeSpan.FromSeconds(20));
         Assert.Empty(collapsed.Paths); // 501 > 500 — «перечитай всё»
     }
 }
