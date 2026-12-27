@@ -1,0 +1,44 @@
+using Rharness.Protocol;
+
+namespace Rharness.Presentation.Session;
+
+/// <summary>
+/// Чип вложения над полем композера (features 1.17, R0.4): имя, размер, вид (картинка / файл) и «✕». Данные
+/// (<see cref="DataBase64"/>) лежат здесь же, пока сообщение не ушло; после отправки они переходят в хранилище сессии
+/// (<see cref="SessionViewModel.AttachmentData"/>) — для эскизов в транскрипте.
+/// </summary>
+public sealed class AttachmentItemViewModel : ViewModelBase
+{
+    public AttachmentItemViewModel(Attachment attachment)
+    {
+        Name = attachment.Name;
+        Mime = attachment.Mime;
+        SizeBytes = attachment.SizeBytes;
+        DataBase64 = attachment.DataBase64 ?? string.Empty;
+        Path = attachment.Path;
+    }
+
+    public string Name { get; }
+
+    public string Mime { get; }
+
+    public long SizeBytes { get; }
+
+    /// <summary>Содержимое base64 — уходит в <c>sendMessage</c>; в транскрипт не попадает.</summary>
+    public string DataBase64 { get; }
+
+    /// <summary>Откуда файл; null — вставка из буфера.</summary>
+    public string? Path { get; }
+
+    /// <summary>Картинка (png/jpeg/gif/webp) — харнесу уйдёт content-блоком image, в транскрипте будет эскиз.</summary>
+    public bool IsImage => AttachmentFiles.IsImage(Mime);
+
+    /// <summary>«картинка» · «файл» — подпись чипа.</summary>
+    public string KindText => IsImage ? "картинка" : "файл";
+
+    /// <summary>«121 КБ».</summary>
+    public string SizeText => Formatting.Bytes(SizeBytes);
+
+    /// <summary>Тот же файл как вложение канала.</summary>
+    public Attachment ToAttachment() => new(Name, Mime, SizeBytes, DataBase64, Path);
+}

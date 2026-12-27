@@ -1,3 +1,4 @@
+using Rharness.Presentation.Notifications;
 using Rharness.Presentation.Session;
 using Rharness.Protocol;
 
@@ -146,6 +147,20 @@ public sealed partial class ShellViewModel
             ActiveSession = null;
         }
     }
+
+    /// <summary>
+    /// R0.4 (features 1.18): <c>session/userMessageReturned</c> — реплика открытой сессии вернулась по Esc; реплика не из
+    /// окна (remote control) сессии не касается — Shell только маршрутизирует в открытую.
+    /// </summary>
+    public void OnUserMessageReturned(UserMessageReturnedNotification notification)
+    {
+        if (_opened.TryGetValue(notification.SessionId, out var session))
+        {
+            session.OnUserMessageReturned(notification);
+        }
+    }
+
+    private void OnMessageReturned(SessionViewModel session) => Notification?.Invoke(ToastTexts.MessageReturned);
 
     private void RemoveOpened(string sessionId)
     {

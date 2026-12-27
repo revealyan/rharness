@@ -74,6 +74,8 @@ public sealed partial class SessionViewModel
         Transcript.Clear();
         _steps.Clear();
         _approvals.Clear();
+        _attachmentData.Clear();
+        _pendingUser.Clear();
         Panels.Reset();
         Usage.Reset();
         ResetSeq();

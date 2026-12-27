@@ -49,8 +49,9 @@ public sealed partial class SessionViewModel
     /// </summary>
     private void OnLiveUserMessage(UserMessageEvent user)
     {
-        if (_pendingUser.TryDequeue(out _))
+        if (_pendingUser.TryDequeue(out var sent))
         {
+            sent.MarkSent(); // реплика ушла харнесу — пометка «в очереди» снята (R0.4)
             return;
         }
 

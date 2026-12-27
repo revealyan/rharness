@@ -7,7 +7,7 @@ namespace Rharness.Presentation.Session;
 /// права · модель · усилие. Чипы «Ветка» и «Усилие» в сборке 1 показаны, но выключены — в <c>SessionStartParams</c> полей нет.
 /// Команды (Отправить / Прервать / Правка на лету) — у <see cref="SessionViewModel"/>, ему нужен id сессии.
 /// </summary>
-public sealed class ComposerViewModel : ViewModelBase
+public sealed partial class ComposerViewModel : ViewModelBase
 {
     private string _text = string.Empty;
     private string? _error;
@@ -15,6 +15,7 @@ public sealed class ComposerViewModel : ViewModelBase
     public ComposerViewModel()
     {
         Project = new TextChipViewModel("Проект", hint: "Папка проекта — станет рабочей папкой харнеса");
+        WatchAttachments(); // R0.4: вложения меняют CanSend
         Harness = new ChoiceChipViewModel<string>("Харнес");
         Account = new ChoiceChipViewModel<string>("Аккаунт");
         Branch = new ChoiceChipViewModel<string>("Ветка", isEnabled: false, hint: "В сборке 1 ветки и worktree не поддерживаются");
@@ -78,7 +79,8 @@ public sealed class ComposerViewModel : ViewModelBase
         set => Set(ref _error, value);
     }
 
-    public bool CanSend => !string.IsNullOrWhiteSpace(Text);
+    /// <summary>Есть текст или хоть одно вложение (картинка без подписи — тоже сообщение, R0.4).</summary>
+    public bool CanSend => !string.IsNullOrWhiteSpace(Text) || HasAttachments;
 
     /// <summary>Текст изменился — сессия пересчитывает CanExecute команд.</summary>
     public event Action<ComposerViewModel>? TextChanged;
@@ -90,14 +92,15 @@ public sealed class ComposerViewModel : ViewModelBase
     public IReadOnlyList<ChipViewModel> Chips =>
     [Harness, Account, Project, Branch, Permission, Model, Effort];
 
-    /// <summary>Спека запуска из чипов; промпт добавляет сессия.</summary>
-    public SessionStartParams BuildSpec(string? prompt) => new(
+    /// <summary>Спека запуска из чипов; промпт и вложения добавляет сессия.</summary>
+    public SessionStartParams BuildSpec(string? prompt, IReadOnlyList<Attachment>? attachments = null) => new(
         Harness.SelectedValue ?? string.Empty,
         Project.Value.Trim(),
         Account.SelectedValue ?? string.Empty,
         string.IsNullOrWhiteSpace(Model.Value) ? null : Model.Value.Trim(),
         Permission.Selected?.Value,
-        prompt);
+        prompt,
+        Attachments: attachments as Attachment[] ?? attachments?.ToArray());
 
     /// <summary>Init-сообщение харнеса (результат <c>session/start</c>): модель и права, как их понял харнес; cwd.</summary>
     public void ApplyStart(SessionStartResult start)

@@ -69,6 +69,8 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         client.ApprovalRequested += request => _dispatcher.Post(() => Shell?.OnApprovalRequested(request));
         client.LoginFinished += notification => _dispatcher.Post(() => Settings?.Accounts.OnLoginFinished(notification));
         client.SessionRenamed += notification => _dispatcher.Post(() => Shell?.OnSessionRenamed(notification)); // R0.5c: имя от модели / rename в другом клиенте
+        client.UserMessageReturned += notification => _dispatcher.Post(() => Shell?.OnUserMessageReturned(notification)); // R0.4: Esc вернул реплику из очереди
+        shell.Notification += text => Toast.Show(text); // R0.4: общий тост (события сессий уже в UI-потоке)
         client.HandlerFailed += error => Failed?.Invoke(error);
         ConnectionState = ConnectionState.Connected;
         _ = WatchClosedAsync(client);

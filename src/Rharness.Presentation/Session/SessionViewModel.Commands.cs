@@ -13,26 +13,33 @@ public sealed partial class SessionViewModel
     /// <summary>Локальные реплики, отправленные и ждущие эха <c>userMessage</c> из канала (R0.3b, дедуп — SessionViewModel.History).</summary>
     private readonly Queue<UserMessageItem> _pendingUser = new();
 
-    /// <summary>Отправить: черновику — <c>session/start</c> с промптом (спека из чипов); в режиме возобновления — то же
-    /// с <c>resumeSessionId</c>; живой — <c>sendMessage</c>.</summary>
+    /// <summary>Отправить: черновику — <c>session/start</c> с промптом и вложениями (спека из чипов); в режиме возобновления —
+    /// то же с <c>resumeSessionId</c>; живой — <c>sendMessage</c>. Ход уже идёт — реплика встаёт в очередь супервизора
+    /// (<see cref="UserMessageItem.IsQueued"/>, features 1.19): уйдёт харнесу после <c>turnEnd</c>, Esc вернёт.</summary>
     public async Task SendAsync()
     {
         var text = Composer.Text.Trim();
-        if (text.Length == 0)
+        var attachments = Composer.TakeAttachments();
+        if (text.Length == 0 && attachments is null)
         {
             return;
         }
 
         if (Title is null || _titleIsFallback)
         {
-            Title = FirstLine(text);
+            Title = FirstLine(text.Length > 0 ? text : FirstLine(string.Join(", ", attachments!.Select(a => a.Name))));
             _titleIsFallback = false;
             TitleChanged?.Invoke(this);
         }
 
-        var message = new UserMessageItem(text, DateTime.UtcNow);
+        var message = NewUserMessage(text, DateTime.UtcNow, AttachmentInfo.FromAll(attachments), IsRunning);
         _pendingUser.Enqueue(message);
-        Panels.Changes.BeginTurn();
+        if (!IsRunning)
+        {
+            Panels.Changes.BeginTurn();
+        }
+
+        RememberAttachments(attachments);
         Add(message);
         _turnEnded = NewTurnSignal();
         IsRunning = true;
@@ -42,41 +49,62 @@ public sealed partial class SessionViewModel
         {
             if (IsDraft || IsResuming)
             {
-                await StartAsync(text).ConfigureAwait(false);
+                await StartAsync(text, attachments).ConfigureAwait(false);
             }
             else
             {
-                await _client.Sessions.SendMessageAsync(SessionId!, text).ConfigureAwait(false);
+                await _client.Sessions.SendMessageAsync(SessionId!, text, attachments).ConfigureAwait(false);
             }
 
-            _dispatcher.Post(() => Composer.Text = string.Empty);
+            _dispatcher.Post(() =>
+            {
+                Composer.Text = string.Empty;
+                Composer.ClearAttachments();
+            });
         }
         catch (Exception e)
         {
-            _dispatcher.Post(() => FailSend(message, text, e));
+            _dispatcher.Post(() => FailSend(message, text, attachments, e));
         }
     }
 
-    private void FailSend(UserMessageItem message, string text, Exception error)
+    private void FailSend(UserMessageItem message, string text, IReadOnlyList<Attachment>? attachments, Exception error)
     {
         if (_pendingUser.TryPeek(out var head) && ReferenceEquals(head, message))
         {
             _pendingUser.Dequeue(); // эха не будет — канал не принял
         }
+        else
+        {
+            var rest = _pendingUser.Where(item => !ReferenceEquals(item, message)).ToArray();
+            _pendingUser.Clear();
+            foreach (var item in rest)
+            {
+                _pendingUser.Enqueue(item);
+            }
+        }
 
         Transcript.Remove(message);
-        Composer.Text = text; // ввод не теряется
-        Composer.Error = ErrorText.Describe(error);
-        IsRunning = false;
-        if (State != SessionState.Exited)
+        Composer.Text = text; // ввод не теряется (поле до успеха не очищалось — там и был этот текст)
+        if (attachments is { Count: > 0 })
         {
-            State = SessionState.Idle;
+            Composer.Restore(attachments.Select(attachment => new AttachmentItemViewModel(attachment)));
+        }
+
+        Composer.Error = DescribeSendError(error);
+        if (_pendingUser.Count == 0)
+        {
+            IsRunning = false;
+            if (State != SessionState.Exited)
+            {
+                State = SessionState.Idle;
+            }
         }
     }
 
-    private async Task StartAsync(string? prompt)
+    private async Task StartAsync(string? prompt, IReadOnlyList<Attachment>? attachments = null)
     {
-        var spec = Composer.BuildSpec(prompt) with { ResumeSessionId = IsResuming ? _resumeId : null };
+        var spec = Composer.BuildSpec(prompt, attachments) with { ResumeSessionId = IsResuming ? _resumeId : null };
         var start = await _client.Sessions.StartAsync(spec).ConfigureAwait(false);
         _dispatcher.Post(() => ApplyStarted(start, spec));
     }
@@ -97,6 +125,7 @@ public sealed partial class SessionViewModel
         Composer.ApplyStart(start);
         Composer.Lock();
         SessionId = start.SessionId;
+        Status.AttachAccount(AccountId, _client); // лимиты аккаунта — в статус-бар (R0.4)
         IdentityChanged?.Invoke(this);
     }
 
@@ -133,6 +162,7 @@ public sealed partial class SessionViewModel
         SessionId = sessionId;
         State = state;
         HasEnded = state == SessionState.Exited;
+        Status.AttachAccount(AccountId, _client); // лимиты аккаунта — в статус-бар (R0.4)
     }
 
     private static string FirstLine(string text)

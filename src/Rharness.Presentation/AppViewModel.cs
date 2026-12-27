@@ -1,3 +1,4 @@
+using Rharness.Presentation.Notifications;
 using Rharness.Presentation.Settings;
 using Rharness.Presentation.Shell;
 using Rharness.Presentation.Updates;
@@ -34,6 +35,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         _layoutStore = layoutStore;
         Update = new UpdateViewModel(updater ?? new UninstalledUpdater(), dispatcher, () => Shell?.LiveSessionCount ?? 0, stamp ?? new MemoryUpdateCheckStamp(),
             _clientSettings);
+        Toast = new ToastViewModel(dispatcher); // R0.4: общие уведомления (Esc-возврат и т. п.)
         ConnectCommand = new RharnessCommand(() => ConnectAsync(), dispatcher: dispatcher);
         ReconnectCommand = new RharnessCommand(ReconnectAsync, dispatcher: dispatcher);
         OpenSettingsCommand = new RharnessCommand(OpenSettings, dispatcher: dispatcher);

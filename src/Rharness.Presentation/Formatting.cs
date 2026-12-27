@@ -7,6 +7,9 @@ public static class Formatting
 {
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
 
+    /// <summary>Русская культура — для строк даты в видах («28 дек, 14:05»).</summary>
+    public static CultureInfo Culture => Russian;
+
     /// <summary>Форма слова по числу: 1 шаг · 2 шага · 5 шагов (11–14 — много).</summary>
     public static string Plural(int count, string one, string few, string many)
     {

@@ -1,4 +1,5 @@
 using Rharness.Client;
+using Rharness.Presentation.Status;
 using Rharness.Protocol;
 
 namespace Rharness.Presentation.Session;
@@ -26,6 +27,7 @@ public sealed partial class SessionViewModel : ViewModelBase
         _dispatcher = dispatcher;
         Composer = new ComposerViewModel();
         Usage = new UsageViewModel();
+        Status = new StatusViewModel(Usage, ModeOf(client), dispatcher); // статус-бар (R0.4)
         Tasks = new TasksViewModel(client, dispatcher, () => SessionId); // стикер «Задачи» (R0.6b)
         InitMode();
 
@@ -51,6 +53,11 @@ public sealed partial class SessionViewModel : ViewModelBase
             CancelResume();
             return Task.CompletedTask;
         }, () => CanCancelResume, dispatcher); // «Отмена» в режиме возобновления (R0.3)
+        HandoffCommand = new RharnessCommand(() =>
+        {
+            HandoffRequested?.Invoke(this);
+            return Task.CompletedTask;
+        }, () => CanHandoff, dispatcher); // «Перенести в новую сессию» (features 7.3, R0.4): перенос делает Shell — новая сессия открывается в сайдбаре
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
         Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
         AgentCommands = new AgentCommandsViewModel(client, dispatcher, this); // меню «⋯» (R0.6b) — после команд сессии
@@ -59,6 +66,9 @@ public sealed partial class SessionViewModel : ViewModelBase
     }
 
     public ComposerViewModel Composer { get; }
+
+    /// <summary>Статус-бар под композером (features 1.23–1.25, R0.4): подключение · лимиты · автокомпакт · контекст.</summary>
+    public StatusViewModel Status { get; }
 
     /// <summary>Панели dock (R0.6b): «Изменения», «Процесс», «Процессы и порты», «Контекст».</summary>
     public SessionPanelsViewModel Panels { get; }
@@ -91,6 +101,13 @@ public sealed partial class SessionViewModel : ViewModelBase
 
     public RharnessCommand CancelRenameCommand { get; }
 
+    /// <summary>«Перенести в новую сессию» (features 7.3, R0.5c/R0.4): <c>session/handoff</c> — саммари этой сессии становится
+    /// первым промптом новой с чистым контекстом; выполняет Shell (<see cref="HandoffRequested"/>), она же открывает новую.</summary>
+    public RharnessCommand HandoffCommand { get; }
+
+    /// <summary>Человек попросил перенос (меню «⋯» шапки) — Shell зовёт <c>session/handoff</c> и открывает новую сессию.</summary>
+    public event Action<SessionViewModel>? HandoffRequested;
+
     /// <summary>Сессия получила id (старт черновика, перезапуск, продолжение) — оболочка обновляет строку сайдбара.</summary>
     public event Action<SessionViewModel>? IdentityChanged;
 
@@ -101,4 +118,7 @@ public sealed partial class SessionViewModel : ViewModelBase
     public event Action<SessionViewModel>? Discarded;
 
     private static TaskCompletionSource NewTurnSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Режим супервизора для статус-бара; клиента нет (тесты режима транскрипта без канала) — child.</summary>
+    private static SupervisorMode ModeOf(SupervisorClient? client) => client?.Mode ?? SupervisorMode.Child;
 }

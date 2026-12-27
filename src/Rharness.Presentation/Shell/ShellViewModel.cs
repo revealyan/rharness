@@ -44,6 +44,8 @@ public sealed partial class ShellViewModel : ViewModelBase
         CloseActiveCommand = new RharnessCommand(() => ActiveSession?.CloseCommand.ExecuteAsync() ?? Task.CompletedTask, () => ActiveSession is not null, dispatcher);
         OpenCommand = new ParameterCommand<SessionListItemViewModel>(item => Open(item));
         InitSidebarCommands();
+        InitHandoffCommand(); // R0.4: «Перенести в новую сессию» в меню строки
+        InitImport(); // R0.4: «Импорт» внизу сайдбара
     }
 
     /// <summary>Группы сайдбара: проекты (созданные вручную, с именем) и «прочие папки»; пустой проект без сессий тоже здесь.
@@ -140,5 +142,10 @@ public sealed partial class ShellViewModel : ViewModelBase
         session.Discarded += OnSessionDiscarded;
         session.TitleChanged += OnTitleChanged;
         session.ResumeCancelled += OnResumeCancelled;
+        session.MessageReturned += OnMessageReturned; // R0.4: Esc-возврат → тост
+        session.HandoffRequested += OnHandoffRequested; // R0.4: «Перенести в новую сессию» из меню «⋯»
     }
+
+    /// <summary>Уведомление для человека (текст тоста) — App показывает его общим тостом (features 5.4, R0.4).</summary>
+    public event Action<string>? Notification;
 }

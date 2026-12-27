@@ -16,6 +16,7 @@ public sealed partial class ShellViewModel
         _installedHarnesses = installedHarnesses;
         _accounts = accounts;
         _defaults = defaults ?? new Dictionary<string, HarnessDefault>();
+        Import.Harness = _installedHarnesses.FirstOrDefault() ?? "claude"; // диалог импорта читает родное хранилище этого харнеса (R0.4)
         OnPropertyChanged(nameof(LaunchDefaultsText));
     }
 

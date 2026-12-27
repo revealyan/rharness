@@ -43,7 +43,7 @@ public sealed class AgentCommandsViewTests : HeadlessTest
             var popup = TopLevel.GetTopLevel(menu)!;
             popup.UpdateLayout();
             var items = menu.All<MenuItem>().ToList();
-            Assert.Equal(["Прервать", "Переименовать", "Продолжить", "/compact", "/context", "/cost", "/model"], items.Select(item => TitleOf(item.Header)).ToArray());
+            Assert.Equal(["Прервать", "Переименовать", "Продолжить", "Перенести в новую сессию", "/compact", "/context", "/cost", "/model"], items.Select(item => TitleOf(item.Header)).ToArray());
             Assert.Single(menu.All<Separator>());
             Assert.NotNull(menu.All<TextBlock>(text => text.Text == "инструкции" && text.IsEffectivelyVisible).FirstOrDefault());
             Assert.Same(session.InterruptCommand, items[0].Command);
