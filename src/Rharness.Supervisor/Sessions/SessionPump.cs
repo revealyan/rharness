@@ -52,8 +52,8 @@ public static partial class SessionPump
                     }
                 }
 
+                session.Observe(evt); // до Apply: сигнал конца хода (TurnEnded) будит перенос, а тот читает текст хода из выжимки
                 session.Apply(evt);
-                session.Observe(evt);
                 // стикер «Задачи» (features 3.4): состояние считается всегда, в базу и в канал — после публикации
                 var tasksChanged = session.Tasks.Apply(evt);
                 if (!forward)

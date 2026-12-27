@@ -170,7 +170,11 @@ public sealed class SessionTitleTests : IDisposable
 
         Assert.Equal("Человек: первый вопрос\nАссистент: Ответ", transcript.Render());
         Assert.Equal("Ответ", transcript.LastTurnText);
-        Assert.Equal(1, transcript.UserMessages);
+        transcript.Apply(new UserMessageEvent("s", 1, at, "второй вопрос"));
+        Assert.Equal(string.Empty, transcript.LastTurnText); // новый ход начался — харнес, умерший посреди него, оставит пусто (перенос → микрозапрос)
+        Assert.Equal(2, transcript.UserMessages);
+        transcript.Apply(new TurnEndEvent("s", 6, at, 1, StopReason.EndTurn)); // умерла без текста
+        Assert.Equal(string.Empty, transcript.LastTurnText);
         Assert.Null(transcript.Render(turns: 0));
 
         for (var i = 0; i < 20; i++)
@@ -183,6 +187,6 @@ public sealed class SessionTitleTests : IDisposable
         var full = transcript.Render()!;
         Assert.Equal(SessionTranscript.MaxTurns * 2, full.Split('\n').Length);
         Assert.EndsWith("…", full.Split('\n')[^1]);
-        Assert.Equal(21, transcript.UserMessages);
+        Assert.Equal(22, transcript.UserMessages);
     }
 }

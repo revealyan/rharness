@@ -8,8 +8,8 @@ namespace Rharness.Supervisor.Tests.Sessions;
 /// <summary>
 /// Перенос сессии (features 7.3, R0.5c) на настоящем SQLite: закрытая — саммари микрозапросом по переписке из базы → новая с
 /// <c>parentId</c>, именем «→ старое» и промптом-саммари в том же проекте; живая — промпт-саммари уходит харнесу, ждём
-/// <c>turnEnd</c>, текст хода — саммари, старая закрывается; ход идёт — SESSION_BUSY; иной харнес — NOT_SUPPORTED; умерла
-/// во время саммари — микрозапрос; без источника — фрагмент переписки.
+/// <c>turnEnd</c>, текст хода — саммари, старая закрывается (у безымянной промпт не становится именем); ход идёт — SESSION_BUSY;
+/// иной харнес — NOT_SUPPORTED; умерла во время саммари — микрозапрос; без источника — фрагмент переписки.
 /// </summary>
 public sealed class SessionHandoffTests : IDisposable
 {
@@ -95,8 +95,43 @@ public sealed class SessionHandoffTests : IDisposable
         var (first, started) = await LiveIdleAsync(setup, titler);
 
         var handoff = manager.HandoffAsync(new(started.SessionId), Ct);
-        await Task.Delay(300, Ct);
-        Assert.Fail("DIAG handoff=" + handoff.Status + " ex=" + handoff.Exception + " msgs=" + first.Messages.Count + " list=" + string.Join(" | ", manager.List().Select(s => s.SessionId + ":" + s.State + "/" + s.Phase + ":" + s.TurnActive)) + " events=" + string.Join(",", setup.Events().Select(e => e.Kind)) + " inputs=" + first.Inputs.Count + " hash=" + first.GetHashCode() + " specSid=" + first.Spec?.SessionId + " started=" + started.SessionId + " created2=" + setup.Created.Reader.TryRead(out _));
+        await setup.WaitUntilAsync(() => first.Messages.Count == 1, Ct); // первый промпт ушёл в спеке запуска — здесь только саммари
+        Assert.Equal(SessionManager.HandoffSummaryPrompt, first.Messages[0]); // промпт-саммари — харнесу, а не микрозапрос
+        Turn(first, started.SessionId, "Цель: перенести. Сделано: всё."); // харнес сделал саммари одним ходом
+
+        var secondAdapter = await setup.Created.Reader.ReadAsync(Ct);
+        secondAdapter.Initialize();
+        var result = await handoff;
+
+        Assert.Contains(setup.Events(), e => e is UserMessageEvent { Text: SessionManager.HandoffSummaryPrompt } user && user.SessionId == started.SessionId); // реплика — в транскрипте старой, перед ответом
+        Assert.Equal("Продолжаешь сессию «" + AiName + "»: Цель: перенести. Сделано: всё.", secondAdapter.Spec!.Prompt);
+        Assert.Empty(titler.SummaryRequests); // микрозапроса не было — саммари сделал сам харнес
+        var row = _store.Find(result.SessionId)!;
+        Assert.Equal(("→ " + AiName, started.SessionId), (row.Title, row.ParentId));
+        Assert.Equal(SessionEndReason.Closed, _store.Find(started.SessionId)!.EndReason);
+        Assert.True(first.Disposed);
+        Assert.Equal(SessionState.Exited, manager.List().Single(s => s.SessionId == started.SessionId).State);
+        Assert.Single(setup.Renamed()); // имя «→ …» готово — модель не спрашивали
+    }
+
+    [Fact]
+    public async Task Живая_Безымянная_ПромптСаммариНеСтанетИменем_НовуюЗовутБезымянной()
+    {
+        var setup = Setup();
+        await using var manager = setup.Manager;
+        var (first, started) = await setup.StartAsync(ct: Ct); // без промпта — без имени
+
+        var handoff = manager.HandoffAsync(new(started.SessionId), Ct);
+        await setup.WaitUntilAsync(() => first.Messages.Count == 1, Ct);
+        Assert.Null(_store.Find(started.SessionId)!.Title); // промпт-саммари не стал именем старой
+        Turn(first, started.SessionId, "Переписки не было.");
+
+        var secondAdapter = await setup.Created.Reader.ReadAsync(Ct);
+        secondAdapter.Initialize();
+        var result = await handoff;
+
+        Assert.StartsWith("Продолжаешь сессию «" + SessionManager.UntitledName + "»: Переписки не было.", secondAdapter.Spec!.Prompt);
+        Assert.Equal("→ " + SessionManager.UntitledName, _store.Find(result.SessionId)!.Title);
     }
 
     [Fact]
@@ -108,7 +143,8 @@ public sealed class SessionHandoffTests : IDisposable
 
         var error = await SessionAssert.ErrorOf(manager.HandoffAsync(new(result.SessionId), Ct));
         Assert.Equal((int)RpcErrorCode.SessionBusy, error.Code);
-        Assert.Equal(FirstPrompt, Assert.Single(adapter.Messages)); // промпт-саммари не уходил
+        Assert.Equal(FirstPrompt, adapter.Spec!.Prompt); // ход по нему идёт
+        Assert.Empty(adapter.Messages); // промпт-саммари не уходил
         Assert.Single(manager.List());
     }
 
@@ -138,7 +174,7 @@ public sealed class SessionHandoffTests : IDisposable
         var (first, started) = await LiveIdleAsync(setup, titler);
 
         var handoff = manager.HandoffAsync(new(started.SessionId), Ct);
-        await setup.WaitUntilAsync(() => first.Messages.Count == 2, Ct);
+        await setup.WaitUntilAsync(() => first.Messages.Count == 1, Ct); // промпт-саммари ушёл харнесу — ход идёт
         first.Die(1, "boom");
 
         var secondAdapter = await setup.Created.Reader.ReadAsync(Ct);

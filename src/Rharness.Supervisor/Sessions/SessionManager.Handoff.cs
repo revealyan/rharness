@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Rharness.Adapters;
 using Rharness.Protocol;
 using Rharness.Supervisor.Host;
 
@@ -36,7 +37,7 @@ public sealed partial class SessionManager
     public async Task<SessionStartResult> HandoffAsync(SessionHandoffParams parms, CancellationToken ct)
     {
         var sessionId = SessionErrors.Require(parms.SessionId, "sessionId");
-        Trace("H1 enter"); var live = FindLive(sessionId); Trace("H2 live=" + (live is not null));
+        var live = FindLive(sessionId);
         var record = live?.Record() ?? store.Find(sessionId) ?? throw SessionErrors.SessionNotFound(sessionId);
         var harness = string.IsNullOrEmpty(parms.TargetHarness) ? record.Harness : parms.TargetHarness;
         if (!string.Equals(harness, record.Harness, StringComparison.Ordinal))
@@ -45,7 +46,7 @@ public sealed partial class SessionManager
         }
 
         // (а) саммари: живая — сам харнес одним ходом; закрытая, умершая или не ответившая текстом — микрозапрос по переписке
-        Trace("H3 state=" + live?.State + " exited=" + live?.IsExited); var transcript = live?.Transcript.Render() ?? TranscriptFromStore(sessionId)?.Render(); Trace("H4 transcript=" + (transcript is not null));
+        var transcript = live?.Transcript.Render() ?? TranscriptFromStore(sessionId)?.Render();
         var summary = live is { IsExited: false } ? await SummaryFromHarnessAsync(live, ct).ConfigureAwait(false) : null;
         summary ??= await SummaryFromTranscriptAsync(record.AccountId, record.Model, transcript, ct).ConfigureAwait(false);
 
@@ -72,9 +73,15 @@ public sealed partial class SessionManager
             throw SessionErrors.SessionBusy(live.SessionId); // ход идёт — сначала interrupt; иначе промпт-саммари встал бы в очередь
         }
 
-        Trace("H5 before send state=" + live.State); await SendMessageAsync(new SessionSendMessageParams(live.SessionId, HandoffSummaryPrompt), ct).ConfigureAwait(false); Trace("H6 after send adapter=" + live.Adapter.GetHashCode() + " msgs2=" + messagesOf(live));
-        if (live.PendingCount > 0)
+        // не через SendMessageAsync: у безымянной старой сессии промпт-саммари не станет именем
+        var entry = await SendToHarnessAsync(live, new UserInput(HandoffSummaryPrompt), DateTime.UtcNow, ct).ConfigureAwait(false);
+        if (entry.Access != SendAccess.Sent)
         {
+            if (entry.Access == SendAccess.Died)
+            {
+                throw Died(live);
+            }
+
             throw SessionErrors.SessionBusy(live.SessionId); // ход начался в интервале между проверкой и отправкой
         }
 
@@ -128,10 +135,4 @@ public sealed partial class SessionManager
 
         return any ? transcript : null;
     }
-}
-
-public sealed partial class SessionManager
-{
-    private static int messagesOf(ManagedSession s) => s.GetType().Name.Length * 0 + System.Linq.Enumerable.Count(System.Linq.Enumerable.OfType<object>(new object[0])) + 0;
-    private static void Trace(string text) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rh-handoff-trace.log"), DateTime.UtcNow.ToString("HH:mm:ss.fff") + " " + text + "\n");
 }

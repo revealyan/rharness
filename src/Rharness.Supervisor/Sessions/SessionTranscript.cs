@@ -23,7 +23,8 @@ public sealed class SessionTranscript
     /// <summary>Сколько реплик человека увидено — триггер «после 3 реплик» для имени.</summary>
     public int UserMessages { get; private set; }
 
-    /// <summary>Текст последнего закончившегося хода ассистента (склеенные textDelta) — саммари, которое сделал сам харнес.</summary>
+    /// <summary>Текст последнего закончившегося хода ассистента (склеенные textDelta) — саммари, которое сделал сам харнес;
+    /// сбрасывается репликой человека: харнес, умерший посреди хода, оставляет пусто, и перенос идёт к микрозапросу.</summary>
     public string LastTurnText { get; private set; } = string.Empty;
 
     public void Apply(SessionEvent evt)
@@ -37,6 +38,7 @@ public sealed class SessionTranscript
                 }
 
                 UserMessages++;
+                LastTurnText = string.Empty; // новый ход: текст прошлого хода больше не «последний» (умерла, не ответив — пусто)
                 if (_lines.Count >= MaxTurns * 2 - 1)
                 {
                     break; // лимит обменов: реплика без места под ответ не записывается
