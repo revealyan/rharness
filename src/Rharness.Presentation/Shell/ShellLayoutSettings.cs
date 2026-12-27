@@ -1,11 +1,18 @@
 namespace Rharness.Presentation.Shell;
 
 /// <summary>
-/// Раскладка оболочки — клиентские настройки (features 5.2 «профиль оболочки», первая из них, R0.3): свёрнут ли
-/// сайдбар до рейки. Живёт на машине клиента, не у супервизора.
+/// Раскладка одной панели dock (R0.6b): ключ дескриптора, видимость, «закреплено» (панель в колонке; откреплённая —
+/// вкладка внизу колонки, открывается поверх) и свёрнутость («±»). Порядок панелей — порядок в массиве.
+/// </summary>
+public sealed record PanelLayout(string Key, bool Visible = true, bool Pinned = true, bool Collapsed = false);
+
+/// <summary>
+/// Раскладка оболочки — клиентские настройки (features 5.2 «профиль оболочки»): свёрнут ли сайдбар до рейки (R0.3),
+/// порядок и состояние панелей dock (R0.6b). Живёт на машине клиента, не у супервизора.
 /// </summary>
 /// <param name="SidebarCollapsed">Сайдбар свёрнут до рейки 56 px (кнопка «☰» в рамке).</param>
-public sealed record ShellLayout(bool SidebarCollapsed = false);
+/// <param name="Panels">Панели dock в порядке колонки; null — файл старой оболочки, панели по умолчанию.</param>
+public sealed record ShellLayout(bool SidebarCollapsed = false, PanelLayout[]? Panels = null);
 
 /// <summary>
 /// Где хранится раскладка: Desktop — файл в каталоге данных (<c>rharness-data\shell-layout.json</c>), тесты — в памяти
@@ -53,6 +60,17 @@ public sealed class ShellLayoutSettings : ViewModelBase
             _store.Save(_layout);
             OnPropertyChanged();
         }
+    }
+
+    /// <summary>Сохранённое состояние панелей dock (R0.6b) в сохранённом порядке; пусто — ещё не сохраняли.</summary>
+    public IReadOnlyList<PanelLayout> Panels => _layout.Panels ?? [];
+
+    /// <summary>Новая раскладка панелей — записывается целиком (порядок массива и есть порядок колонки).</summary>
+    public void SetPanels(IReadOnlyList<PanelLayout> panels)
+    {
+        _layout = _layout with { Panels = panels.ToArray() };
+        _store.Save(_layout);
+        OnPropertyChanged(nameof(Panels));
     }
 }
 

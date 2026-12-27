@@ -4,14 +4,10 @@
              xmlns:conv="using:Rharness.Desktop.Views.Home"
              xmlns:home="using:Rharness.Desktop.Views.Home"
              x:Class="Rharness.Desktop.Views.Home.ChangesCardView">
-  <UserControl.IsVisible>
-    <Binding Path="IsVisible" />
-  </UserControl.IsVisible>
   <UserControl.Resources>
     <conv:FileRowBackground x:Key="FileRowBackground" />
     <conv:LineCountText x:Key="LineCountText" />
     <conv:IsNotZero x:Key="IsNotZero" />
-    <conv:FileCountText x:Key="FileCountText" />
   </UserControl.Resources>
   <UserControl.Styles>
     <!-- Строка файла: кнопка без фона, 28 px; hover — белое 6 %, открытая — белое 10 % (FileRowBackground) -->
@@ -35,62 +31,53 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- Карточка «Изменения» (кадр H, v2): шапка — иконка диффа · «Изменения» · подзаголовок «за ход · N файлов» тусклым · ± справа · ✕;
-       файлы — строки 28 (иконка диффа, имя моно, +N −M зелёным/красным); клик по строке — дифф этого файла под списком
-       (OpenCommand с параметром-файлом). ✕ скрывает карточку (IsVisible view-model; вернуть — меню «Карточка»). DataContext — ChangesCardViewModel. -->
-  <Border Classes="card enter" Padding="14,10" Margin="12,0,12,8">
-    <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
-    <StackPanel Spacing="6">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8" MinHeight="32">
-        <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-        <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Title}" />
-        <TextBlock Grid.Column="2" Classes="meta dim" VerticalAlignment="Center" Margin="2,0,0,0" Text="{Binding FileCount, Converter={StaticResource FileCountText}}" />
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                    IsVisible="{Binding HasChanges}">
-          <TextBlock Classes="meta success" Text="{Binding TotalAdded, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
-          <TextBlock Classes="meta danger" Text="{Binding TotalDeleted, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
-        </StackPanel>
-        <Button Grid.Column="4" Classes="close" Click="OnClose" ToolTip.Tip="Скрыть карточку">
-          <ctl:StekloIcon Data="{StaticResource IconX}" Size="14" />
-        </Button>
-      </Grid>
-      <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding !HasChanges}"
-                 Text="За этот ход правок не было." />
-      <ItemsControl ItemsSource="{Binding Files}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <Button Classes="row" Height="28"
-                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
-              <Border CornerRadius="8" Padding="8,0,10,0">
-                <Border.Background>
-                  <MultiBinding Converter="{StaticResource FileRowBackground}">
-                    <Binding Path="." />
-                    <Binding Path="DataContext.SelectedFile" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                  </MultiBinding>
-                </Border.Background>
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                  <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-                  <TextBlock Grid.Column="1" Classes="body2" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="2" Classes="meta success" VerticalAlignment="Center"
-                             IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
-                             Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
-                  <TextBlock Grid.Column="3" Classes="meta danger" VerticalAlignment="Center"
-                             IsVisible="{Binding DelLines, Converter={StaticResource IsNotZero}}"
-                             Text="{Binding DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
-                </Grid>
-              </Border>
-            </Button>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <ContentControl Content="{Binding SelectedFile}" IsVisible="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <ContentControl.ContentTemplate>
-          <DataTemplate>
-            <home:DiffView Diff="{Binding Diff}" />
-          </DataTemplate>
-        </ContentControl.ContentTemplate>
-      </ContentControl>
-    </StackPanel>
-  </Border>
+  <!-- Содержимое панели «Изменения» (R0.6b; шапка — у DockPanelView: иконка, название, подзаголовок «за ход · N файлов», «±», «✕»):
+       итог хода ± (зелёным/красным), файлы — строки 28 (иконка диффа, имя моно, +N −M); клик по строке — дифф этого файла
+       под списком (OpenCommand с параметром-файлом). DataContext — ChangesCardViewModel. -->
+  <StackPanel Spacing="6">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" MinHeight="18" IsVisible="{Binding HasChanges}">
+      <TextBlock Classes="meta" VerticalAlignment="Center" Text="{Binding Summary}" />
+      <TextBlock Grid.Column="1" Classes="meta success" VerticalAlignment="Center"
+                 Text="{Binding TotalAdded, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
+      <TextBlock Grid.Column="2" Classes="meta danger" VerticalAlignment="Center"
+                 Text="{Binding TotalDeleted, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
+    </Grid>
+    <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding !HasChanges}"
+               Text="За этот ход правок не было." />
+    <ItemsControl ItemsSource="{Binding Files}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Classes="row" Height="28"
+                  Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
+            <Border CornerRadius="8" Padding="8,0,10,0">
+              <Border.Background>
+                <MultiBinding Converter="{StaticResource FileRowBackground}">
+                  <Binding Path="." />
+                  <Binding Path="DataContext.SelectedFile" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                </MultiBinding>
+              </Border.Background>
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+                <TextBlock Grid.Column="1" Classes="body2" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Classes="meta success" VerticalAlignment="Center"
+                           IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
+                           Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
+                <TextBlock Grid.Column="3" Classes="meta danger" VerticalAlignment="Center"
+                           IsVisible="{Binding DelLines, Converter={StaticResource IsNotZero}}"
+                           Text="{Binding DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
+              </Grid>
+            </Border>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ContentControl Content="{Binding SelectedFile}" IsVisible="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <ContentControl.ContentTemplate>
+        <DataTemplate>
+          <home:DiffView Diff="{Binding Diff}" />
+        </DataTemplate>
+      </ContentControl.ContentTemplate>
+    </ContentControl>
+  </StackPanel>
 </UserControl>

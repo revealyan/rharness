@@ -37,6 +37,11 @@ internal static class SessionScenario
         fake.On(Methods.SessionInterrupt, "{}");
         fake.On(Methods.SessionClose, "{}");
         fake.On(Methods.ApprovalRespond, "{}");
+        fake.On(Methods.SessionTasks, """{"tasks":[]}"""); // стикер задач — пуст (R0.6b)
+        fake.On(Methods.ProcessList, """{"processes":[]}"""); // панель процессов — без дерева
+        fake.On(Methods.PortsList, """{"ports":[]}""");
+        fake.On(Methods.ProcessWatch, "{}");
+        fake.On(Methods.ProcessUnwatch, "{}");
         extra?.Invoke(fake);
     });
 

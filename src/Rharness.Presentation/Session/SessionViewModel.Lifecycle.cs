@@ -60,7 +60,7 @@ public sealed partial class SessionViewModel
     private void OnTurnEnd(TurnEndEvent turnEnd)
     {
         Add(new TurnSummaryItem(turnEnd.DurationMs, turnEnd.StopReason, Usage.InputTokens, Usage.OutputTokens,
-            Cards.Changes.FileCount, Cards.Changes.TotalAdded, Cards.Changes.TotalDeleted, turnEnd.At));
+            Panels.Changes.FileCount, Panels.Changes.TotalAdded, Panels.Changes.TotalDeleted, turnEnd.At));
         IsRunning = false;
         if (State != SessionState.Exited)
         {
@@ -72,12 +72,13 @@ public sealed partial class SessionViewModel
 
     private void OnProcessState(ProcessStateEvent process)
     {
-        Cards.Process.Apply(process);
+        Panels.Process.Apply(process);
         if (process.State != ProcessState.Exited)
         {
             return;
         }
 
+        Panels.OnHarnessExited();
         Add(new ProcessExitedItem(process.ExitCode, process.Reason, process.StderrTail, RestartCommand, process.At));
         IsRunning = false;
         State = SessionState.Exited;

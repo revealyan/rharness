@@ -80,8 +80,6 @@ public sealed partial class SessionViewModel
 
     public ObservableCollection<TranscriptItem> Transcript { get; } = [];
 
-    public CardsViewModel Cards { get; }
-
     public UsageViewModel Usage { get; }
 
     private void RaiseCommands()

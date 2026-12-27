@@ -24,10 +24,11 @@ public sealed partial class HomeViewTests : HeadlessTest
             Assert.True(window.Find<HomeView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<SidebarView>()!.IsEffectivelyVisible);
             Assert.True(window.Find<ChatView>()!.IsEffectivelyVisible);
-            Assert.True(window.Find<CardsView>()!.IsEffectivelyVisible);
+            Assert.True(window.Find<DockView>()!.IsEffectivelyVisible);
             Assert.NotNull(window.VisibleText("Все: 0 · Ждут: 0")); // счётчики сайдбара
             Assert.NotNull(window.VisibleText("Сессий пока нет")); // пустое состояние в центре чата
-            Assert.NotNull(window.VisibleText("Нет активной сессии")); // и в колонке карточек
+            Assert.NotNull(window.VisibleText("Нет активной сессии")); // и в колонке панелей
+            Assert.False(window.Find<TasksStickerView>()?.IsEffectivelyVisible ?? false); // стикер «Задачи» без сессии не рисуется (живая проверка R0.6b)
             Assert.True(window.Button(app.OpenSettingsCommand).IsEffectivelyVisible); // «⚙ Настройки» внизу сайдбара
             window.Snapshot("home-empty");
             return Task.CompletedTask;

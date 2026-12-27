@@ -15,7 +15,7 @@ public partial class SessionViewModelTests
         var session = PresentationTest.Draft(app.Shell!);
         session.Composer.Text = "Привет";
         await session.SendCommand.ExecuteAsync();
-        var process = session.Cards.Process;
+        var process = session.Panels.Process;
         var raised = 0;
         process.PropertyChanged += (_, e) =>
         {

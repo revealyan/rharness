@@ -25,6 +25,7 @@ internal static partial class Ui
         Control? presenter = button.Flyout switch
         {
             Rharness.Desktop.Views.Home.CardsMenuFlyout menu => menu.Presenter,
+            Rharness.Desktop.Views.Home.Dock.DockMenuFlyout dockMenu => dockMenu.Presenter,
             Rharness.Desktop.Views.Home.ContextFlyout popover => popover.Presenter,
             Rharness.Desktop.Views.Home.OverflowFlyout overflow => overflow.Presenter, // «⋯» в композере
             _ => null,

@@ -4,7 +4,7 @@ using Rharness.Protocol;
 namespace Rharness.Presentation.Session;
 
 /// <summary>
-/// Сессия: транскрипт + композер + карточки + usage + состояние процесса. Черновик (<see cref="IsDraft"/>) — сессия,
+/// Сессия: транскрипт + композер + панели dock + usage + состояние процесса. Черновик (<see cref="IsDraft"/>) — сессия,
 /// которую ещё не запускали: чипы композера и есть спека запуска, первая отправка делает <c>session/start</c> с промптом.
 /// С R0.5 открытая сессия сначала подгружает историю из <c>session/history</c> (SessionViewModel.History), а закрытую
 /// можно продолжить (<see cref="ResumeCommand"/>, SessionViewModel.Resume) и переименовать (SessionViewModel.Rename).
@@ -25,8 +25,8 @@ public sealed partial class SessionViewModel : ViewModelBase
         _client = client;
         _dispatcher = dispatcher;
         Composer = new ComposerViewModel();
-        Cards = new CardsViewModel();
         Usage = new UsageViewModel();
+        Tasks = new TasksViewModel(client, dispatcher, () => SessionId); // стикер «Задачи» (R0.6b)
         InitMode();
 
         SendCommand = new RharnessCommand(SendAsync, () => CanSend, dispatcher);
@@ -53,10 +53,21 @@ public sealed partial class SessionViewModel : ViewModelBase
         }, () => CanCancelResume, dispatcher); // «Отмена» в режиме возобновления (R0.3)
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
         Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
-        Cards.Process.RestartCommand = RestartCommand;
+        AgentCommands = new AgentCommandsViewModel(client, dispatcher, this); // меню «⋯» (R0.6b) — после команд сессии
+        Panels = new SessionPanelsViewModel(client, dispatcher, () => SessionId, Usage, AgentCommands);
+        Panels.Process.RestartCommand = RestartCommand;
     }
 
     public ComposerViewModel Composer { get; }
+
+    /// <summary>Панели dock (R0.6b): «Изменения», «Процесс», «Процессы и порты», «Контекст».</summary>
+    public SessionPanelsViewModel Panels { get; }
+
+    /// <summary>Стикер «Задачи» над композером (features 3.4): список харнеса из <c>session/tasks</c>.</summary>
+    public TasksViewModel Tasks { get; }
+
+    /// <summary>Меню команд сессии «⋯» (features 3.10): Прервать · Переименовать · Продолжить · slash-команды харнеса.</summary>
+    public AgentCommandsViewModel AgentCommands { get; }
 
     public RharnessCommand SendCommand { get; }
 

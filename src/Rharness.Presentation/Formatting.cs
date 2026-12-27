@@ -76,6 +76,12 @@ public static class Formatting
     /// <summary>Токены с разрядами: «19 540».</summary>
     public static string Tokens(int count) => string.Format(Russian, "{0:N0}", count);
 
+    /// <summary>Дробное число с одним знаком, запятая как в русском: «0,9», «368,9», «12,5» (CPU за окно, память).</summary>
+    public static string Decimal(double value) => string.Format(Russian, "{0:0.#}", value);
+
+    /// <summary>Токены коротко, как в строке «Контекст сжат: 25k → 2k»: до 1000 — как есть, дальше — тысячи, округлённо (1891 → «2k»).</summary>
+    public static string TokensShort(int count) => count < 1000 ? count.ToString(Russian) : Decimal(Math.Round(count / 1000.0)) + "k";
+
     /// <summary>Время суток в локальной зоне: «14:05».</summary>
     public static string Time(DateTime at) => at.ToLocalTime().ToString("HH:mm", Russian);
 }

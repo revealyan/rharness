@@ -3,13 +3,14 @@ using System.Collections.ObjectModel;
 namespace Rharness.Presentation.Session;
 
 /// <summary>
-/// Карточка «Изменения»: файлы ± за ход из <c>fileEdit</c> (features 10.4, 10.6), «открыть дифф» — <see cref="Open"/>
+/// Панель «Изменения»: файлы ± за ход из <c>fileEdit</c> (features 10.4, 10.6), «открыть дифф» — <see cref="Open"/>
 /// выбирает файл, view показывает его <c>Diff</c>. Новый ход (<see cref="BeginTurn"/>) начинает список заново;
-/// повторная правка того же файла за ход суммируется (<see cref="FileChangeViewModel.Merge"/>).
+/// повторная правка того же файла за ход суммируется (<see cref="FileChangeViewModel.Merge"/>). Подзаголовок шапки
+/// панели — «за ход · 2 файла» (<see cref="IPanelSubtitle"/>).
 /// </summary>
-public sealed class ChangesCardViewModel : CardViewModelBase
+public sealed class ChangesCardViewModel : ViewModelBase, IPanelSubtitle
 {
-    public ChangesCardViewModel() : base("Изменения")
+    public ChangesCardViewModel()
     {
         OpenCommand = new ParameterCommand<FileChangeViewModel>(Open);
     }
@@ -41,6 +42,9 @@ public sealed class ChangesCardViewModel : CardViewModelBase
         ? "Нет правок"
         : $"{Formatting.Count(FileCount, "файл", "файла", "файлов")} +{TotalAdded} −{TotalDeleted}";
 
+    /// <summary>Шапка панели: «за ход · 2 файла»; без правок — пусто.</summary>
+    public string? Subtitle => FileCount == 0 ? null : "за ход · " + Formatting.Count(FileCount, "файл", "файла", "файлов");
+
     /// <summary>Новый ход: правки прошлого хода больше не показываются.</summary>
     public void BeginTurn()
     {
@@ -67,5 +71,5 @@ public sealed class ChangesCardViewModel : CardViewModelBase
     /// <summary>«Открыть дифф» файла.</summary>
     public void Open(FileChangeViewModel change) => SelectedFile = change;
 
-    private void Refresh() => RaiseChanged(nameof(FileCount), nameof(TotalAdded), nameof(TotalDeleted), nameof(HasChanges), nameof(Summary));
+    private void Refresh() => RaiseChanged(nameof(FileCount), nameof(TotalAdded), nameof(TotalDeleted), nameof(HasChanges), nameof(Summary), nameof(Subtitle));
 }

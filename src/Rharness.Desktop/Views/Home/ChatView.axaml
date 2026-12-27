@@ -13,13 +13,16 @@
     <DataTemplate x:Key="ComposerTemplate">
       <home:ComposerView />
     </DataTemplate>
+    <DataTemplate x:Key="TasksTemplate">
+      <home:TasksStickerView />
+    </DataTemplate>
   </UserControl.Resources>
 
   <!-- Чат — центр кадра H: шапка поверх транскрипта (титлбар его не отрезает), транскрипт на всю высоту, композер снизу —
        всё по Shell.ActiveSession (DataContext частей — сессия). Без активной сессии — пустое состояние с «Новая сессия».
        DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloWindowBrush}">
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
       <ContentControl Content="{Binding Shell.ActiveSession}" ContentTemplate="{StaticResource HeaderTemplate}"
                       IsVisible="{Binding Shell.HasActiveSession}" />
       <ContentControl Grid.Row="1" Content="{Binding Shell.ActiveSession}" ContentTemplate="{StaticResource TranscriptTemplate}"
@@ -28,7 +31,11 @@
                       Title="Сессий пока нет"
                       Message="Выберите сессию в сайдбаре или начните новую: промпт уйдёт вместе с чипами композера — харнес, аккаунт, проект, права."
                       ActionText="Новая сессия" ActionCommand="{Binding Shell.NewSessionCommand}" />
-      <ContentControl Grid.Row="2" Margin="16,0,16,18" Content="{Binding Shell.ActiveSession}"
+      <!-- Стикер «Задачи» (R0.6b): над композером, во всю ширину чата; виден, только когда у сессии есть задачи
+           (без сессии путь биндинга рвётся — FallbackValue False, иначе пустая строка стикера оставалась видимой; живая проверка) -->
+      <ContentControl Grid.Row="2" Margin="16,0,16,8" Content="{Binding Shell.ActiveSession.Tasks}"
+                      ContentTemplate="{StaticResource TasksTemplate}" IsVisible="{Binding Shell.ActiveSession.Tasks.HasTasks, FallbackValue=False}" />
+      <ContentControl Grid.Row="3" Margin="16,0,16,18" Content="{Binding Shell.ActiveSession}"
                       ContentTemplate="{StaticResource ComposerTemplate}" IsVisible="{Binding Shell.HasActiveSession}" />
     </Grid>
   </Border>

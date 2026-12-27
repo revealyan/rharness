@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:cards="using:Rharness.Presentation.Session"
+             xmlns:home="using:Rharness.Desktop.Views.Home"
+             xmlns:dock="using:Rharness.Desktop.Views.Home.Dock"
+             x:Class="Rharness.Desktop.Views.Home.DockView">
+  <UserControl.Resources>
+    <dock:PanelIconConverter x:Key="PanelIcon" />
+  </UserControl.Resources>
+  <UserControl.DataTemplates>
+    <!-- Содержимое панелей по типу view-model: новая панель — дескриптор в PanelCatalog + свой view-model + шаблон здесь -->
+    <DataTemplate DataType="{x:Type cards:ChangesCardViewModel}">
+      <home:ChangesCardView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:ProcessCardViewModel}">
+      <home:ProcessCardView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:ProcessesViewModel}">
+      <home:ProcessesPanelView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:ContextPanelViewModel}">
+      <home:ContextPanelView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <!-- Правая колонка — dock (R0.6b, кадр H): панели по Shell.Dock.Panels (видимые и закреплённые; шапку тянут — перестановка,
+       код-бихайнд), не хватает места — скролл, панели не сжимаются (StackPanel по содержимому). Внизу: вкладки откреплённых
+       панелей (содержимое открывается поверх) и «+ Панель» — меню: видимость · «Закреплено» · «позже». Без сессии — пустое
+       состояние. DataContext — AppViewModel. -->
+  <Border Background="{DynamicResource StekloPanelBrush}">
+    <DockPanel>
+      <Border DockPanel.Dock="Bottom" Margin="12,0,12,12">
+        <Grid ColumnDefinitions="*,Auto">
+          <ItemsControl x:Name="Tabs" Grid.Column="0" ItemsSource="{Binding Shell.Dock.Panels}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Classes="tab" IsVisible="{Binding IsTab}" ToolTip.Tip="Откреплённая панель — открыть поверх">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctl:StekloIcon Data="{Binding Icon, Converter={StaticResource PanelIcon}}" Size="12" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button.Flyout>
+                    <home:ContextFlyout Placement="Top">
+                      <dock:DockPanelView Width="372" Margin="0" />
+                    </home:ContextFlyout>
+                  </Button.Flyout>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Grid.Column="1" Classes="ghost" ToolTip.Tip="Панели: показать, закрепить">
+            <Button.Flyout>
+              <dock:DockMenuFlyout Placement="Top" MenuSource="{Binding Shell.Dock.Menu}" />
+            </Button.Flyout>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ctl:StekloIcon Data="{StaticResource IconPlus}" />
+              <TextBlock Text="Панель" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+      <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
+                      Message="Панели — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID и состояние, «Процессы и порты» — дерево процессов, «Контекст» — токены и сжатие. Выберите сессию слева или начните новую." />
+      <ScrollViewer IsVisible="{Binding Shell.HasActiveSession}" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="Panels" ItemsSource="{Binding Shell.Dock.Panels}" Margin="0,36,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ContentControl IsVisible="{Binding IsShown}">
+                <dock:DockPanelView />
+              </ContentControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

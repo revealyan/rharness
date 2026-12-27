@@ -67,6 +67,19 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- Разделитель «Контекст сжат: 25k → 2k» (R0.6b, /compact или автокомпакт): линия · подпись · линия, кольцо иконкой -->
+    <DataTemplate DataType="{x:Type session:CompactBoundaryItem}">
+      <Grid Classes="enter" ColumnDefinitions="*,Auto,*" Margin="0,10,0,6">
+        <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
+        <Border Height="1" Background="{DynamicResource StekloLineBrush}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0">
+          <ctl:StekloIcon Data="{StaticResource IconRing}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" />
+          <TextBlock Classes="caption" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" Text="{Binding Summary}" />
+        </StackPanel>
+        <Border Grid.Column="2" Height="1" Background="{DynamicResource StekloLineBrush}" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type session:TurnSummaryItem}">
       <Grid Classes="enter" ColumnDefinitions="*,Auto,*" Margin="0,10,0,6">
         <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
