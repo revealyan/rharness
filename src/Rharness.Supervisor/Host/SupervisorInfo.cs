@@ -24,6 +24,7 @@ public static class SupervisorInfo
         "storage.admin", // R0.8c: storage/stats|prune|export|vacuum|clear
         "accounts.usage", // R0.8c: accounts/usage + уведомление accounts/usageChanged
         "remote.control", // R0.10a: remote/status|enable|disable|revoke — прямой доступ по LAN / Tailscale
+        "session.handoff", // R0.5c: session/handoff (перенос саммари) + уведомление session/renamed (имя от модели, rename)
     ];
 
     /// <summary>Результат <c>initialize</c> — один и тот же на все повторные вызовы (идемпотентность).</summary>

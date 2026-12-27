@@ -63,9 +63,20 @@
 |---|---|
 | `SessionManager` | сессия = процесс + поток событий + ожидающий апрув; старт / сообщение / прервать / закрыть; лимит параллельных |
 | `ApprovalBroker` | запрос прав от адаптера → запрос в UI → ответ обратно; таймаут |
+| `ISessionTitler` → `SessionTitler` + `TitleClient` (R0.5c) | фоновые микрозапросы маленькой модели провайдера аккаунта (Anthropic-совместимый `POST {base}/v1/messages`): имя сессии после первого `turnEnd` (и после третьей реплики, если имя ещё из промпта; ≤ 2 попыток) и саммари для переноса; аккаунт → адрес/ключ (именованный магазин + секреты, native-ключ из env; OAuth — ключа нет, молча); модель — haiku / `glm-4.5-air`; список моделей — кэш 10 мин; любая неудача — молча |
+| Перенос (R0.5c, `session/handoff`) | `SessionManager.Handoff`: живая свободная — промпт-саммари харнесу, ждём `turnEnd` (сигнал `ManagedSession.TurnEnded`, до 2 мин), текст хода — саммари; закрытая / умершая / не ответившая — микрозапрос по выжимке переписки (`SessionTranscript`: «Человек: … / Ассистент: …») из базы; → новая сессия в том же проекте с `parentId` и именем «→ старое», старая закрывается |
 
-### 5. Channel — хост `child` (АДР-002/003)
-JSON-RPC по stdio; метод `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `approval/*` (имена — по `docs/protocol.md`).
+### 5. Channel — хост `child` и `standalone` (АДР-002/003)
+JSON-RPC 2.0, одна строка на кадр; метод `accounts/*`, `harnesses/*`, `env/*`, `session/*`, `process/*`, `files/*`, `git/*`, `mcp/*`, `skills/*`, `supervisor/*`, `storage/*`, `approval/*` (имена — по `docs/protocol.md`).
+
+| блок | что делает |
+|---|---|
+| `RpcHost` (Host) | цикл канала: чтение кадров → роутер методов → писатель; запрос `approval/request`; EOF / `supervisor/shutdown` → убийство сессий, код 0 |
+| `MethodRouter` (Host) | `Register<Params, Result>` по имени метода; ошибка метода — в JSON-RPC error, не в процесс; на каждого клиента standalone — новый роутер (рукопожатие своё) |
+| stdio-хост (`child`) | stdin/stdout потомка, запущенного оболочкой; stderr — только лог; EOF на stdin = shutdown |
+| `NamedPipeServer` (standalone, R0.5b) | пара однонаправленных пайпов `rharness-supervisor-<SID>.in/.out` (`SupervisorPipeName` в Protocol; `--pipe` / `RHARNESS_PIPE`), по одному клиенту за раз, отключение — не событие; `--idle-timeout` (30 мин без клиентов и живых сессий) → код 0; имя занято → код 0, «уже работает» |
+| `SupervisorMethods` (Host) | регистрация всех методов: `Accounts`, `Harnesses`, `Sessions` (start/sendMessage/interrupt/close/list/history/rename/**handoff** R0.5c), `Tasks`, `Processes`, `Files`, `Git`, `Mcp`, `Skills`, `Supervisor`, `Storage`, `Remote` |
+| `RemoteServer` (Remote, R0.10a) | телефон по LAN: HTTP-страница + WebSocket, ограниченный роутер, ответвление уведомлений через `RemoteTap` |
 
 ## Зеркало в UI
 
