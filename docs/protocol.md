@@ -69,6 +69,8 @@
 
 Свой `baseUrl` подставляется в `ANTHROPIC_BASE_URL`; для apiKey-аккаунта задаётся `CLAUDE_CONFIG_DIR` — пустой каталог `accounts\<id>\` в каталоге данных, чтобы родной `~/.claude` не подмешивался. Проверка и список моделей идут с той же схемой авторизации, что и запуск (`x-api-key` для anthropic, Bearer для zai/openai). ? решение дочки: схема авторизации при проверке = схема запуска — иначе «рабочий» не гарантировал бы запуск.
 
+R0.11a — аккаунт `harness: "codex"` (АДР-007): материализация **по харнесу сессии** (один аккаунт кормит несколько харнесов): `CODEX_HOME = accounts\<id>\codex\` с `config.toml` (`cli_auth_credentials_store = "file"`, без проверки обновлений, базовая политика; для `zai` — `model_provider = "zai"` с `model_providers.zai`: `base_url https://api.z.ai/api/v1` (Responses-протокол), `env_key = "ZAI_API_KEY"`, каталог `models.json` GLM, модель по умолчанию `glm-5.4`) и ключ env-переменной: `openai` → `OPENAI_API_KEY` (+ `auth.json`), `zai` → `ZAI_API_KEY`. Матрица «харнес × провайдер»: `codex` + `anthropic` → `NOT_SUPPORTED {feature: "codex:anthropic"}` (авторутинг — развилка, `docs/references-2/autorouting.md`); `accounts/models` для codex — тот же список провайдера (id моделей Z.ai одинаковы для обоих протоколов). `accounts/create|defaults|validate|models` принимают любой харнес каталога; `detect`/`login`/native-проверка — только харнес с родным провайдером аккаунтов (пока Claude Code), иначе `NOT_SUPPORTED {feature: "accounts:<harness>"}`.
+
 Уведомление `accounts/loginFinished`: `{"loginId","harness","outcome":"loggedIn"|"cancelled"|"failed","accountId?","detail?"}`. Уведомление `accounts/usageChanged` (R0.8c): `{"accountId","usage": AccountsUsageResult}` — фоновый опрос лимитов, раздел 13.
 
 ### defaults/* — база харнеса (features 4.6)
@@ -86,7 +88,7 @@
 
 | метод | params | result | ошибки |
 |---|---|---|---|
-| `harnesses/catalog` | `{}` | `{harnesses: [{name, title, version, sizeBytes?}]}` — статичный каталог с закреплённой версией; в сборке 1 только `claude` | — |
+| `harnesses/catalog` | `{}` | `{harnesses: [{name, title, version, sizeBytes?}]}` — статичный каталог с закреплённой версией: `claude` и `codex` (R0.11a, `@openai/codex@0.180.0`) | — |
 | `harnesses/install` | `{harness}` | `{harness: HarnessStatus}` — **долгий запрос**: результат по окончании установки, прогресс — уведомлениями | `HARNESS_UNKNOWN`, `SUPERVISOR_BUSY`, `HARNESS_INSTALL_FAILED` |
 | `harnesses/status` | `{}` | `{harnesses: HarnessStatus[]}` | — |
 
@@ -320,7 +322,11 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 
 События сериализуются как union: `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` на `SessionEvent`, `[JsonDerivedType(typeof(TextDeltaEvent), "textDelta")]` на каждом наследнике. `SessionEvent` в `RpcMessage.Params` читается как `SessionEvent` (базовый тип) — source-gen сам подставит наследника по `kind`.
 
-## 8. Соответствие Claude Code stream-json (АДР-001)
+## 8. Соответствие харнесов: Claude Code stream-json и Codex app-server (АДР-001, АДР-007)
+
+По одному нативному адаптеру на харнес; фабрика адаптеров — по имени харнеса каталога (`SessionManager`, composition root). Тот же `session/start`, та же модель событий (раздел 4), те же апрувы (раздел 5); различие — только в машинном режиме харнеса.
+
+### 8.1 Claude Code stream-json
 
 Только соответствие, детали адаптера — задача 4. Спека запуска: `claude --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio [--model M] [--permission-mode P] [--resume <harness_session_id>]`, cwd = `projectPath`, env = база + аккаунт (материализация) + `DISABLE_AUTOUPDATER=1`. `--resume` ставится по `resumeSessionId` (R0.5): id берётся из `session_id` init-сообщения прошлой сессии; проверено на 2.1.229 — init приходит с тем же `session_id`, контекст сохранён.
 
@@ -337,6 +343,33 @@ Cap-зависимые в сборке 1: `thinking`, `usage`, `fileEdit`, `comm
 | процесс умер, stderr | `processState` (`exited`, `exitCode`, `stderrTail`) + `sessionEnd` |
 
 Адаптер Claude объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume` (R0.5 — не событие, а умение продолжить сессию: по нему супервизор пускает `resumeSessionId`), `slashCommands` (R0.6 — CLI исполняет `/compact`, `/cost`, `/model` из stdin без модели; проверено на 2.1.229). Дрейф флагов между версиями — проба при старте (АДР-001).
+
+### 8.2 Codex app-server (R0.11a, пакет `@openai/codex@0.180.0`)
+
+Спека запуска: `node <пакет>/bin/codex.js app-server` (лаунчер из `package.json` «bin» находит нативный бинарник платформенного пакета; `.bin\codex.cmd` — только маркер установки), cwd = `projectPath`, env = база + аккаунт (`CODEX_HOME` на наш каталог, ключ — `OPENAI_API_KEY` или `ZAI_API_KEY`). app-server — JSON-RPC 2.0 по stdio **без поля `jsonrpc`** (одна JSON-строка на сообщение, как у нас); адаптер шлёт `initialize` → `initialized` → `thread/start` (продолжение — `thread/resume {threadId}`) → на каждое сообщение `turn/start`. init завершается **ответом thread/start** (модель, фактическая политика прав, cwd, id нити — наш `harness_session_id`), без хода — поэтому первый промпт уходит следом, когда id нити известен. Проверено живьём 2026-12-26 (Z.ai, GLM-5.4): текст дельтами, thinking-дельты, `usage`, `turnEnd`, апрув команды (`pending` → `allow` → команда выполнена → `toolEnd exitCode 0`).
+
+| Codex app-server | наш канал |
+|---|---|
+| ответ `thread/start`/`thread/resume` (`thread.id`, `model`, `cwd`, `approvalPolicy`, `sandbox.type`) | результат `session/start` (`model`, `cwd`, `permissionMode` ← policy+sandbox, `capabilities`); `harness_session_id` = `thread.id` |
+| `turn/started` (`turn.id`) | запоминается для `turn/interrupt` |
+| `item/agentMessage/delta` | `textDelta`; `item/completed agentMessage` без дельт — текст целиком |
+| `item/reasoning/summaryTextDelta` · `textDelta` | `thinkingDelta`; `item/completed reasoning` → `thinkingEnd` |
+| `item/started commandExecution` | `toolStart` (`shell`, `input {command, cwd}`) + `command`; `item/completed` → `toolEnd` (`aggregatedOutput`, `exitCode`, `durationMs`; `outputDelta` не пересылается) |
+| `item/started fileChange` → `item/completed` со статусом `completed` | `toolStart` (`apply_patch`, `input {changes}`) → по файлу `fileEdit` (update — unified diff как есть, add/delete — собираем `LineDiff`) → `toolEnd`; declined/failed — без `fileEdit` |
+| `item/* mcpToolCall`, `webSearch` | `toolStart` (`<server>/<tool>`, `arguments`) / (`web_search`) → `toolEnd` |
+| `thread/tokenUsage/updated` (`tokenUsage.last`, `modelContextWindow`) | `usage` (`inputTokens` у OpenAI уже включает кэш; `contextUsedTokens` = input + output) |
+| `turn/completed` (`turn.status`, `durationMs`, `error`) | `turnEnd`: `completed` → `endTurn`, `interrupted` → `interrupted`, `failed` → перед ним `error` (`code` — вариант `codexErrorInfo`, recoverable) и `stopReason: error` |
+| `error` (`error.message`, `codexErrorInfo`) | `error` (recoverable: true) |
+| `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (входящий запрос с `id`) | `approval` `pending` (`approvalId` = id запроса; `tool` `shell` / `apply_patch`, для правок `input.changes` из элемента) → `approval/request`; `approval/respond` → результат `{"decision": accept | acceptForSession | decline}` с тем же `id` (allow/allowForSession/allowAlways → accept / acceptForSession / acceptForSession) |
+| `serverRequest/resolved`, конец хода, `turn/interrupt` → `turn/completed interrupted` | ожидающий апрув закрывается `resolved` (`reason`: policy / interrupted) |
+| `item/tool/requestUserInput` и прочие входящие запросы | ответ ошибкой -32601 (experimentalApi не включаем) |
+| `contextCompaction` | `compactBoundary {trigger: auto}` |
+| `thread/*`, `hook/*`, `turn/plan/updated`, `rawResponse/*` | вне модели событий (план Codex — со стикером задач R0.6, позже) |
+| процесс умер, stderr | `processState` (`exited`, `exitCode`, `stderrTail`) + `sessionEnd`; `HARNESS_START_FAILED` без хвоста несёт текст ошибки нити |
+
+Режимы прав (один чип → два поля Codex): `default` → `untrusted` + `read-only`; `acceptEdits` → `on-request` + `workspace-write`; `plan` → `on-request` + `read-only`; `bypassPermissions` → `never` + `danger-full-access`; обратно — по `approvalPolicy` и `sandbox.type` из ответа (`never` → bypass, `untrusted` → default, иначе read-only → plan, запись → acceptEdits). В **запросе** `sandbox` — kebab-case (`read-only`), в **ответе** `sandbox.type` — camelCase (`readOnly`) — найдено живьём. Адаптер Codex объявляет `capabilities`: `thinking`, `usage`, `fileEdit`, `command`, `approval`, `interrupt`, `resume`; без `slashCommands` (у app-server их нет в stdin).
+
+Аккаунт Codex (раздел 3): `kind: "apiKey"`, `harness: "codex"`, провайдер `openai` (встроенный) или `zai` (кастомный `model_providers.zai`, Responses-эндпоинт `https://api.z.ai/api/v1`, `env_key ZAI_API_KEY`, каталог `models.json` GLM); `anthropic` → `NOT_SUPPORTED {feature: "codex:anthropic"}` до авторутинга (`docs/references-2/autorouting.md`). Материализация — `docs/blocks.md`.
 
 ## 9. За горизонтом
 
