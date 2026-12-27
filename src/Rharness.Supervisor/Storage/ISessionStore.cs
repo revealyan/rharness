@@ -12,8 +12,9 @@ public interface ISessionStore
     /// <summary>Вставка или полная замена строки по <c>Id</c> (после init известны всё: модель, права, id харнеса).</summary>
     void Save(SessionRecord record);
 
-    /// <summary>Ручное имя (<c>session/rename</c>) или имя по первому сообщению сессии, стартовавшей без промпта.</summary>
-    void SetTitle(string sessionId, string title);
+    /// <summary>Ручное имя (<c>session/rename</c>, <paramref name="manual"/> = true — автоматическое больше не трогает), имя по первому
+    /// сообщению сессии, стартовавшей без промпта, или имя от модели (R0.5c).</summary>
+    void SetTitle(string sessionId, string title, bool manual = false);
 
     /// <summary>
     /// Событие насоса: строка <c>events</c> (первичный ключ session_id + seq — повтор не возможен) и в той же транзакции

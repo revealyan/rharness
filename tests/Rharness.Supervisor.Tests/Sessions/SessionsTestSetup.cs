@@ -70,6 +70,7 @@ internal sealed partial class SessionsTestSetup
     /// <param name="keys">Именованные аккаунты по ключу и база харнеса (R0.8a); null — блок не подключён.</param>
     /// <param name="projects">Проекты (R0.3); null — без проектов.</param>
     /// <param name="decorateChannel">Обернуть «stdout» канала (R0.10a: RemoteTap поверх <see cref="Output"/>); null — как есть.</param>
+    /// <param name="titler">Фоновые микрозапросы модели (R0.5c); null — выключены, имя остаётся из промпта.</param>
     public SessionsTestSetup(
         SessionManagerOptions? options = null,
         Func<FakeHarnessAdapter>? adapterFactory = null,
@@ -77,7 +78,8 @@ internal sealed partial class SessionsTestSetup
         ISessionStore? store = null,
         KeyAccountsTestSetup? keys = null,
         IProjectStore? projects = null,
-        Func<TextWriter, TextWriter>? decorateChannel = null)
+        Func<TextWriter, TextWriter>? decorateChannel = null,
+        ISessionTitler? titler = null)
     {
         Options = options ?? TestOptions;
         LaunchOverride = launchOverride;
@@ -110,7 +112,8 @@ internal sealed partial class SessionsTestSetup
             Store,
             Options,
             keys?.Block,
-            Projects);
+            Projects,
+            titler);
     }
 
     /// <summary>«Не установлен»: указатель current убран.</summary>

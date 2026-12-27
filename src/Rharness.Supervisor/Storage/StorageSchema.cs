@@ -9,11 +9,12 @@ namespace Rharness.Supervisor.Storage;
 /// программы по Velopack сохранит файл, но работать с ним не будет.
 /// Номера версий закреплены за релизами (2026-12-26): 1 — таблицы R0.5 (АДР-006), 2 — R0.3a (<c>projects</c>,
 /// <c>archived_at</c>, <c>project_id</c>), 3–11 — свободны, 12 — R0.6a (<c>session_tasks</c>),
-/// 13 — R0.3b (<c>source</c>: live · imported), 14 — R0.8b (<c>mcp_servers</c>), 15 — lifecycle (зарезервирован); 2 — R0.3a применён.
+/// 13 — R0.3b (<c>source</c>: live · imported), 14 — R0.8b (<c>mcp_servers</c>), 15 — R0.5c (<c>title_manual</c>: имя от
+/// человека, фоновый микрозапрос его не перезаписывает; номер был зарезервирован за lifecycle, но той миграции не понадобилось).
 /// </summary>
 public static class StorageSchema
 {
-    public const int CurrentVersion = 14;
+    public const int CurrentVersion = 15;
 
     public const string SessionsTable = "sessions";
 
@@ -22,6 +23,9 @@ public static class StorageSchema
     public const string TasksTable = "session_tasks";
 
     public const string SourceColumn = "source";
+
+    /// <summary>R0.5c: 1 — имя ручное (<c>session/rename</c>), 0/null — из промпта или от модели.</summary>
+    public const string TitleManualColumn = "title_manual";
 
     public const string McpServersTable = "mcp_servers";
 
@@ -120,6 +124,11 @@ public static class StorageSchema
                 created_at TEXT NOT NULL
             )
             """,
+        ]),
+        // R0.5c: имя от человека — фоновый микрозапрос имени (ai-title) его не перезаписывает
+        new(15,
+        [
+            $"ALTER TABLE {SessionsTable} ADD COLUMN {TitleManualColumn} INTEGER",
         ]),
     ];
 

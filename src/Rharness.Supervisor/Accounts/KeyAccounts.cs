@@ -21,6 +21,7 @@ public sealed class KeyAccounts
         Defaults = new HarnessDefaults(fileSystem, Paths);
         Providers = new ProviderClient(httpClientFactory);
         Usage = new UsageClient(httpClientFactory);
+        Titles = new TitleClient(httpClientFactory);
         Materializer = new AccountMaterializer(Store, secrets, Paths, fileSystem);
     }
 
@@ -38,6 +39,9 @@ public sealed class KeyAccounts
 
     /// <summary>Лимиты плана по ключу Z.ai (R0.8c); тот же http, свой кэш на 5 минут.</summary>
     public UsageClient Usage { get; }
+
+    /// <summary>Фоновые микрозапросы модели: имя сессии и саммари переноса (R0.5c); тот же http.</summary>
+    public TitleClient Titles { get; }
 
     public AccountMaterializer Materializer { get; }
 }

@@ -7,7 +7,7 @@ namespace Rharness.Supervisor.Storage;
 public sealed partial class SqliteSessionStore
 {
     private const string Select =
-        "SELECT id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, source, archived_at, project_id FROM sessions";
+        "SELECT id, harness, account_id, project_path, title, model, permission_mode, state, created_at, last_event_at, harness_session_id, parent_session_id, exit_code, end_reason, source, archived_at, project_id, title_manual FROM sessions";
 
     /// <inheritdoc />
     public SessionRecord? Find(string sessionId) => Read(command =>
@@ -68,7 +68,8 @@ public sealed partial class SqliteSessionStore
         reader.GetStringOrNull(13) is { } reason ? DbFormat.Parse<SessionEndReason>(reason) : null,
         reader.GetStringOrNull(15) is { } archived ? DbFormat.Time(archived) : null,
         reader.GetStringOrNull(16),
-        reader.GetStringOrNull(14) is { } source ? DbFormat.Parse<SessionSource>(source) : null);
+        reader.GetStringOrNull(14) is { } source ? DbFormat.Parse<SessionSource>(source) : null,
+        !reader.IsDBNull(17) && reader.GetInt32(17) != 0);
 }
 
 internal static class ReaderExtensions

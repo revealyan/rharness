@@ -22,9 +22,21 @@ public sealed partial class ManagedSession
     /// <summary>Первое <c>processState</c>-событие применено насосом (pid известен или процесс уже умер).</summary>
     public Task ProcessStateSeen => _processStateSeen.Task;
 
+    /// <summary>Модель из init — запасная для фоновых микрозапросов (R0.5c), если маленькую выбрать не из чего.</summary>
+    public string? Model
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _lifecycle.Model;
+            }
+        }
+    }
+
     private readonly TaskCompletionSource _processStateSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события.</summary>
+    /// <summary>Насос применяет событие: переход фазы, здоровье процесса, момент последнего события, сигнал конца хода.</summary>
     public void Apply(SessionEvent evt)
     {
         lock (_gate)
@@ -37,6 +49,10 @@ public sealed partial class ManagedSession
             }
 
             _health.Touched(evt.At);
+            if (evt is TurnEndEvent or SessionEndEvent or ProcessStateEvent { State: ProcessState.Exited })
+            {
+                SignalTurnEnded();
+            }
         }
     }
 
@@ -56,7 +72,7 @@ public sealed partial class ManagedSession
         {
             return new SessionRecord(
                 SessionId, Harness, AccountId, ProjectPath, State, CreatedAt, _title, _lifecycle.Model, _lifecycle.PermissionMode,
-                _health.LastEventAt, HarnessSessionId, ParentId, _health.ExitCode, _lifecycle.EndReason, null, ProjectId);
+                _health.LastEventAt, HarnessSessionId, ParentId, _health.ExitCode, _lifecycle.EndReason, null, ProjectId, null, _titleManual);
         }
     }
 

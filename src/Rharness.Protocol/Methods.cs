@@ -45,6 +45,10 @@ public static class Methods
     public const string SessionHistory = "session/history";
     public const string SessionRename = "session/rename";
     public const string SessionArchive = "session/archive";
+    /// <summary>R0.5c: «перенос» сессии — новая с саммари предыдущей (features 7.3).</summary>
+    public const string SessionHandoff = "session/handoff";
+    /// <summary>R0.5c: имя сессии поменял супервизор — фоновый микрозапрос (ai) или session/rename (manual).</summary>
+    public const string SessionRenamed = "session/renamed";
     public const string SessionEvent = "session/event";
     /// <summary>R0.4: реплика из очереди возвращена в инпут (Esc до того, как харнес её получил).</summary>
     public const string SessionUserMessageReturned = "session/userMessageReturned";
