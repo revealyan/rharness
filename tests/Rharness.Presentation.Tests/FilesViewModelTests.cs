@@ -179,6 +179,23 @@ public class FilesViewModelTests
         Assert.Equal(2, supervisor.Count(Methods.FilesTree)); // два дерева: рабочий проект и «C:\nope»
     }
 
+    /// <summary>R0.12c (находка R0.7b): папка появилась в черновике после того, как панель уже показана — вид должен убрать строку
+    /// «Выберите папку проекта…»: <c>HasProject</c> вычисляемое, уведомление поднимает <c>Reset</c> (его зовёт <c>Rebind</c>).</summary>
+    [Fact]
+    public void HasProject_Уведомляется_ПриСменеПапки()
+    {
+        string? path = null;
+        var files = new FilesViewModel(null, SynchronousDispatcher.Instance, () => path);
+        Assert.False(files.HasProject);
+        var changed = new List<string?>();
+        files.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        path = @"C:\work\app";
+        files.Rebind();
+        Assert.True(files.HasProject);
+        Assert.Contains(nameof(FilesViewModel.HasProject), changed);
+    }
+
     [Fact]
     public void ВидФайла_ПоРасширению()
     {
