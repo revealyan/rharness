@@ -23,16 +23,43 @@ public partial class DockView : UserControl
     private DockViewModel? _dock;
     private DragState? _drag;
 
+    private AppViewModel? _app;
+
     public DockView()
     {
         InitializeComponent();
         AddHandler(PointerPressedEvent, OnPressed);
         AddHandler(PointerMovedEvent, OnMoved);
         AddHandler(PointerReleasedEvent, OnReleased);
-        DataContextChanged += (_, _) => AttachDock();
+        DataContextChanged += (_, _) => Attach();
     }
 
     private DockViewModel? Dock => (DataContext as AppViewModel)?.Shell?.Dock;
+
+    /// <summary>Shell появляется после подключения (и пересоздаётся при переподключении) — слушаем и <see cref="AppViewModel.Shell"/>.</summary>
+    private void Attach()
+    {
+        if (_app is { } previousApp)
+        {
+            previousApp.PropertyChanged -= OnAppChanged;
+        }
+
+        _app = DataContext as AppViewModel;
+        if (_app is { } app)
+        {
+            app.PropertyChanged += OnAppChanged;
+        }
+
+        AttachDock();
+    }
+
+    private void OnAppChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppViewModel.Shell))
+        {
+            AttachDock();
+        }
+    }
 
     /// <summary>Панель, которую тянут (для тестов); null — перетаскивания нет.</summary>
     public DockPanelViewModel? DraggingPanel => _drag?.Active == true ? _drag.Panel : null;
@@ -55,13 +82,20 @@ public partial class DockView : UserControl
                 panel.PropertyChanged += OnPanelChanged;
             }
         }
+
+        UpdateTabs();
     }
 
-    /// <summary>Вкладка откреплённой панели скрылась («✕» в её поповере) — поповер этой вкладки закрываем.</summary>
+    /// <summary>Вкладка откреплённой панели скрылась («✕» в её поповере) — поповер этой вкладки закрываем; строка вкладок показана, пока есть хоть одна.</summary>
     private void OnPanelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(DockPanelViewModel.IsTab) || sender is not DockPanelViewModel { IsTab: false } panel
-            || Tabs.ContainerFromItem(panel) is not { } container)
+        if (e.PropertyName != nameof(DockPanelViewModel.IsTab))
+        {
+            return;
+        }
+
+        UpdateTabs();
+        if (sender is not DockPanelViewModel { IsTab: false } panel || Tabs.ContainerFromItem(panel) is not { } container)
         {
             return;
         }
@@ -74,6 +108,8 @@ public partial class DockView : UserControl
             }
         }
     }
+
+    private void UpdateTabs() => Tabs.IsVisible = _dock?.Panels.Any(panel => panel.IsTab) == true;
 
     private void OnPressed(object? sender, PointerEventArgs e)
     {

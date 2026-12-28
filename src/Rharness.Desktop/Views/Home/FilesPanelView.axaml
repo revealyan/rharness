@@ -14,11 +14,12 @@
     <conv:ErrorBrush x:Key="ErrorBrush" />
   </UserControl.Resources>
   <UserControl.Styles>
-    <!-- Строка дерева: кнопка без фона, 26 px, отступ за уровень; hover — белое 6 % (как карточка «Изменения») -->
+    <!-- Строка дерева: кнопка без фона, 30 px (R0.12b: было Height 26 при MinHeight 30 — как строки «Изменений», Git, задач), отступ за уровень;
+         hover — белое 6 % (как карточка «Изменения»); радиус 8 -->
     <Style Selector="Button.row">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="8" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
@@ -27,18 +28,18 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="6,0" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
     </Style>
-    <!-- Кнопки «↗» и «✕» в строках и шапках — 20 px, тусклые, hover — белое 10 % (как close в DockPanelView) -->
+    <!-- Кнопки «↗» и «✕» в строках и шапках — 24 px (R0.12b: было 20 — как «±»/«✕» шапки панели), тусклые, hover — белое 10 % -->
     <Style Selector="Button.mini">
-      <Setter Property="Width" Value="20" />
-      <Setter Property="Height" Value="20" />
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
     </Style>
@@ -61,6 +62,7 @@
        при первом раскрытии; отступ 16 за уровень; иконка папка/файл/картинка; под .gitignore — тускло), снизу — просмотр выбранного файла:
        текст моно (SelectableTextBlock), Markdown рендер (Markdown.Avalonia), картинка (files/image → Bitmap), PDF и видео — «Открыть внешним».
        «↗» у строки — внешним приложением (каталог — explorer). Пока панель открыта — files/watch, изменения перечитывают дерево.
+       R0.12b: строки 30, иконки папки/файла 14 (было 12), размер файла meta 13 (было caption 11), «внешним» 26 px / 13.
        DataContext — FilesViewModel. -->
   <StackPanel Spacing="6">
     <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding !HasProject}"
@@ -71,14 +73,14 @@
       <Button Grid.Column="1" Classes="mini" Width="24" Height="24"
               Command="{Binding OpenExternalCommand}" CommandParameter="{Binding Roots[0]}"
               ToolTip.Tip="Открыть папку проекта в explorer">
-        <ctl:StekloIcon Data="{StaticResource IconUp}" Size="12" />
+        <ctl:StekloIcon Data="{StaticResource IconUp}" Size="14" />
       </Button>
     </Grid>
     <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsLoaded}">
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Button Classes="row" Height="26" Margin="{Binding Depth, Converter={StaticResource DepthToIndent}}"
+            <Button Classes="row" Height="30" Margin="{Binding Depth, Converter={StaticResource DepthToIndent}}"
                     Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
               <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="6">
@@ -88,15 +90,15 @@
                   <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" VerticalAlignment="Center"
                                   Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !IsExpanded}" />
                 </Panel>
-                <ctl:StekloIcon Grid.Column="1" Data="{Binding Converter={StaticResource NodeIcon}}" Size="12" VerticalAlignment="Center"
+                <ctl:StekloIcon Grid.Column="1" Data="{Binding Converter={StaticResource NodeIcon}}" Size="14" VerticalAlignment="Center"
                                 Foreground="{Binding Ignored, Converter={StaticResource IgnoredBrush}}" />
                 <TextBlock Grid.Column="2" Classes="body2" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                            Foreground="{Binding Ignored, Converter={StaticResource IgnoredBrush}}" />
-                <TextBlock Grid.Column="3" Classes="caption faint mono" VerticalAlignment="Center" Text="{Binding SizeText}" />
+                <TextBlock Grid.Column="3" Classes="meta faint mono" VerticalAlignment="Center" Text="{Binding SizeText}" />
                 <Button Grid.Column="4" Classes="mini"
                         Command="{Binding DataContext.OpenExternalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}" ToolTip.Tip="Открыть внешним приложением">
-                  <ctl:StekloIcon Data="{StaticResource IconUp}" Size="10" />
+                  <ctl:StekloIcon Data="{StaticResource IconUp}" Size="14" />
                 </Button>
               </Grid>
             </Button>
@@ -110,12 +112,12 @@
       <StackPanel Spacing="6" Margin="10,8">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
           <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Preview.Name}" TextTrimming="CharacterEllipsis" />
-          <TextBlock Grid.Column="1" Classes="caption faint mono" VerticalAlignment="Center" Text="{Binding Preview.Size, Converter={StaticResource SizeText}}" />
-          <Button Grid.Column="2" Classes="ghost" Padding="6,0" MinHeight="22" VerticalAlignment="Center"
+          <TextBlock Grid.Column="1" Classes="meta faint mono" VerticalAlignment="Center" Text="{Binding Preview.Size, Converter={StaticResource SizeText}}" />
+          <Button Grid.Column="2" Classes="ghost" Padding="10,0" MinHeight="26" VerticalAlignment="Center"
                   Command="{Binding OpenPreviewExternalCommand}" CommandParameter="{Binding Preview}" ToolTip.Tip="Открыть внешним приложением">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <ctl:StekloIcon Data="{StaticResource IconUp}" Size="11" />
-              <TextBlock Classes="caption" Text="внешним" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctl:StekloIcon Data="{StaticResource IconUp}" Size="14" />
+              <TextBlock Classes="meta" Text="внешним" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </Grid>
@@ -151,9 +153,9 @@
                IsVisible="{Binding Preview.Kind, Converter={StaticResource KindIs}, ConverterParameter=Image, FallbackValue=False}" />
         <StackPanel Spacing="4" IsVisible="{Binding Preview.Binary}">
           <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="Бинарный файл — содержимое не показываем." />
-          <TextBlock Classes="caption faint mono" Text="{Binding Preview.Mime}" />
+          <TextBlock Classes="meta faint mono" Text="{Binding Preview.Mime}" />
         </StackPanel>
-        <TextBlock Classes="caption faint" TextWrapping="Wrap" IsVisible="{Binding Preview.Truncated}"
+        <TextBlock Classes="meta faint" TextWrapping="Wrap" IsVisible="{Binding Preview.Truncated}"
                    Text="Файл обрезан по 1 МБ — откройте внешним, чтобы увидеть целиком." />
       </StackPanel>
     </Border>

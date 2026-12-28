@@ -7,15 +7,17 @@
     <conv:DiffLineBackground x:Key="DiffLineBackground" />
   </UserControl.Resources>
 
-  <!-- Блок диффа (кадр H: правка в группе шагов и выбранная строка карточки «Изменения»): тёмный код-блок, JetBrains Mono 12/19,
-       только код: номер строки тусклым (faint), добавленные — зелёным #7be394 на зелёном фоне 14 %, удалённые — красным #ffa8a2 на
-       красном 15 %, без шапок и хунков. Фон строки — на всю ширину блока (паддинг блока вертикальный). Свойство Diff — unified diff строкой. -->
+  <!-- Блок диффа (кадр H: правка в группе шагов и выбранная строка карточки «Изменения»; v2 DiffLine): тёмный код-блок, JetBrains Mono
+       12/19, только код: номер строки тусклым (faint) по правому краю колонки Auto (кадр H: номер на 24 от края блока, код на 52;
+       v2: колонка 20 + зазор 10) — номера 1–4 знаков выровнены по правому краю, колонка растёт с самым длинным номером (была
+       фикс 40 + 12); добавленные — зелёным #7be394 на зелёном фоне 14 %, удалённые — красным #ffa8a2 на красном 15 %, без шапок
+       и хунков. Фон строки — на всю ширину блока (паддинг блока вертикальный 6). Свойство Diff — unified diff строкой. -->
   <Border Classes="code" Padding="0,6">
     <ItemsControl x:Name="List">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Grid ColumnDefinitions="40,*" Background="{Binding Kind, Converter={StaticResource DiffLineBackground}}">
-            <TextBlock Classes="mono faint" FontSize="12" LineHeight="19" Text="{Binding Number}" TextAlignment="Right" Margin="0,0,12,0" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Background="{Binding Kind, Converter={StaticResource DiffLineBackground}}">
+            <TextBlock Classes="mono faint" FontSize="12" LineHeight="19" Margin="12,0,0,0" MinWidth="12" Text="{Binding Number}" TextAlignment="Right" />
             <TextBlock Grid.Column="1" Classes="mono" FontSize="12" LineHeight="19" Margin="0,0,10,0" Text="{Binding Text}"
                        Foreground="{Binding Kind, Converter={StaticResource DiffLineBrush}}" />
           </Grid>

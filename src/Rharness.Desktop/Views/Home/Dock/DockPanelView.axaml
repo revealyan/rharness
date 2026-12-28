@@ -32,10 +32,11 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- Панель dock (R0.6b, кадр H): шапка 32 px — иконка · название · подзаголовок тусклым · «±» (свернуть содержимое) · «✕» (скрыть,
-       вернуть — меню «+»); за шапку перетаскивают (хост DockView захватывает указатель). Содержимое — Content по DataTemplate
-       (ChangesCardView, ProcessCardView…). Классы drag / drop-before / drop-after и активацию содержимого (IPanelActivation)
-       ставит код-бихайнд. DataContext — DockPanelViewModel. -->
+  <!-- Панель dock (R0.6b, кадр H): шапка 32 px — иконка 16 · название 15 Medium · подзаголовок 13 dim (зазор 8) · «±» (свернуть
+       содержимое) · «✕» (скрыть, вернуть — меню «+») 24×24 на одной линии; за шапку перетаскивают (хост DockView захватывает
+       указатель). Содержимое — Content по DataTemplate (ChangesCardView, ProcessCardView…). Классы drag / drop-before /
+       drop-after и активацию содержимого (IPanelActivation) ставит код-бихайнд. DataContext — DockPanelViewModel.
+       R0.12b: иконка 14 → 16, подзаголовок без лишнего Margin 2 (название → подзаголовок 8), название обрезается. -->
   <Border x:Name="Root" Classes="card enter" Padding="14,10" Margin="12,0,12,8">
     <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
     <Panel>
@@ -45,10 +46,10 @@
               VerticalAlignment="Bottom" Margin="0,0,0,-6" IsVisible="False" />
       <StackPanel Spacing="6">
         <Grid x:Name="DragHandle" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8" MinHeight="32" Cursor="SizeAll" Background="Transparent">
-          <ctl:StekloIcon Data="{Binding Icon, Converter={StaticResource PanelIcon}}" Size="14" VerticalAlignment="Center"
+          <ctl:StekloIcon Data="{Binding Icon, Converter={StaticResource PanelIcon}}" Size="16" VerticalAlignment="Center"
                           Foreground="{DynamicResource StekloDimBrush}" />
-          <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Title}" />
-          <TextBlock Grid.Column="2" Classes="meta dim" VerticalAlignment="Center" Margin="2,0,0,0" Text="{Binding Subtitle}"
+          <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="2" Classes="meta dim" VerticalAlignment="Center" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis"
                      IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <Button Grid.Column="4" Classes="close" Command="{Binding ToggleCommand}" ToolTip.Tip="Свернуть / развернуть">
             <Panel>

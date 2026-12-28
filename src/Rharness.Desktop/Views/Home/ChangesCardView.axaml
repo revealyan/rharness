@@ -32,10 +32,13 @@
   </UserControl.Styles>
 
   <!-- Содержимое панели «Изменения» (R0.6b; шапка — у DockPanelView: иконка, название, подзаголовок «за ход · N файлов», «±», «✕»):
-       итог хода ± (зелёным/красным), файлы — строки 28 (иконка диффа, имя моно, +N −M); клик по строке — дифф этого файла
-       под списком (OpenCommand с параметром-файлом). DataContext — ChangesCardViewModel. -->
+       итог хода ± (зелёным/красным), файлы — строки 30 (иконка диффа 16 на линии названия шапки, имя моно, +N −M; v2 34, кадр H 27–31; базовый Button MinHeight 30 — раньше Height 28 давал те же 30); клик по строке —
+       дифф этого файла под списком (OpenCommand с параметром-файлом). Пусто — строка meta dim на той же линии.
+       R0.12b: строка без внутреннего паддинга 8 (кадр H: иконка файла на линии «Изменения»), иконка 12 → 16 (v2 icon/diff 16),
+       имя файла — моно 14 (как строки Git), зазор ± 8.
+       DataContext — ChangesCardViewModel. -->
   <StackPanel Spacing="6">
-    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" MinHeight="18" IsVisible="{Binding HasChanges}">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MinHeight="18" IsVisible="{Binding HasChanges}">
       <TextBlock Classes="meta" VerticalAlignment="Center" Text="{Binding Summary}" />
       <TextBlock Grid.Column="1" Classes="meta success" VerticalAlignment="Center"
                  Text="{Binding TotalAdded, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
@@ -47,10 +50,10 @@
     <ItemsControl ItemsSource="{Binding Files}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Button Classes="row" Height="28"
+          <Button Classes="row" Height="30"
                   Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
-            <Border CornerRadius="8" Padding="8,0,10,0">
+            <Border CornerRadius="8" Padding="0">
               <Border.Background>
                 <MultiBinding Converter="{StaticResource FileRowBackground}">
                   <Binding Path="." />
@@ -58,8 +61,8 @@
                 </MultiBinding>
               </Border.Background>
               <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-                <TextBlock Grid.Column="1" Classes="body2" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="16" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+                <TextBlock Grid.Column="1" Classes="body2 mono" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="2" Classes="meta success" VerticalAlignment="Center"
                            IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
                            Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
@@ -75,7 +78,8 @@
     <ContentControl Content="{Binding SelectedFile}" IsVisible="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
       <ContentControl.ContentTemplate>
         <DataTemplate>
-          <home:DiffView Diff="{Binding Diff}" />
+          <!-- блок диффа с отступами от контента карточки (кадр H: 28 слева / 14 справа; v2 diffwrap 16 / 8 / 16) — R0.12b: был вплотную -->
+          <home:DiffView Diff="{Binding Diff}" Margin="16,0,8,6" />
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
