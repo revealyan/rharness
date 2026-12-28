@@ -13,10 +13,12 @@
   <!-- Каркас задачи 11: MainView переключает экраны по AppViewModel (DataContext окна). Рамка своя (дизайн-волна, п.5): системной
        полосы нет (ExtendClientArea + NoChrome), поверх колонок — полоса 32 (Views/TitleBarView: имя приложения, перетаскивание,
        свернуть · развернуть · закрыть); чат и колонки идут до верха окна. Тост обновления (features 5.5) — поверх, справа под полосой;
-       R0.4: диалог «Импорт» (Views/ImportDialogView, поверх главной) и общий тост (Views/ToastView, снизу по центру). -->
+       R0.4: диалог «Импорт» (Views/ImportDialogView, поверх главной) и общий тост (Views/ToastView, снизу по центру);
+       R0.10b: диалог «Remote control» (Views/RemoteControlView — QR, статус, клиенты). -->
   <Panel>
     <views:MainView />
     <shell:ImportDialogView />
+    <shell:RemoteControlView />
     <shell:TitleBarView />
     <shell:UpdateToastView />
     <shell:ToastView />

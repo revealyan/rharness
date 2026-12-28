@@ -99,8 +99,16 @@ public sealed partial class RemoteControlViewModel
         IsEnabled = true;
     }
 
+    /// <summary>Строки клиентов — только когда список изменился (тот же не пересобирает ItemsControl, см. <see cref="Addresses"/>).</summary>
     private void ReplaceClients(IReadOnlyList<RemoteClientInfo> clients)
     {
+        var current = Clients.Select(client => (client.ClientId, client.ConnectedText)).ToArray();
+        var incoming = clients.Select(client => (client.ClientId, Formatting.Time(client.ConnectedAt))).ToArray();
+        if (current.SequenceEqual(incoming))
+        {
+            return;
+        }
+
         Clients.Clear();
         foreach (var client in clients)
         {

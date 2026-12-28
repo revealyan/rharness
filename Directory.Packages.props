@@ -17,6 +17,10 @@
          двух лёгких пакетов того же автора; метапакет Markdown.Avalonia тянет SyntaxHigh (AvaloniaEdit) и Svg (Avalonia.Svg) — лишние.
          Версия 11.x — для Avalonia 11 (12.x — для Avalonia 12). KaTeX/Mermaid — позже. -->
     <PackageVersion Include="Markdown.Avalonia.Tight" Version="11.0.3" />
+    <!-- Remote control (R0.10b): QR-код адреса для телефона. Net.Codecrete.QrCodeGenerator — MIT, без зависимостей, netstandard2.0/net6.0,
+         отдаёт матрицу модулей (рисуем сами, без System.Drawing/SkiaSharp); QRCoder отвергнут — его основной QRCode тянет System.Drawing.Common,
+         а без него умеет только растровые PNG. -->
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
   </ItemGroup>
 
   <ItemGroup>

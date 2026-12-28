@@ -43,6 +43,7 @@ public sealed partial class RemoteControlViewModel : ViewModelBase
         DisableCommand = new RharnessCommand(DisableAsync, () => IsEnabled && !IsBusy, dispatcher);
         RevokeAllCommand = new RharnessCommand(() => RevokeAsync(null), () => IsEnabled && !IsBusy, dispatcher);
         RefreshCommand = new RharnessCommand(RefreshAsync, () => IsSupported && !IsBusy, dispatcher);
+        SelectAddressCommand = new ParameterCommand<Protocol.RemoteAddress>(address => SelectedAddress = address);
     }
 
     /// <summary>Capability <c>remote.control</c> в handshake — ставит Shell; false — кнопки нет, методы NOT_SUPPORTED.</summary>

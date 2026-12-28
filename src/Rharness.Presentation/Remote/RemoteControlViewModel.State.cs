@@ -21,15 +21,23 @@ public sealed partial class RemoteControlViewModel
         private set => Set(ref _url, value);
     }
 
+    /// <summary>Адреса машины. Записи сравниваются по значению: опрос статуса каждые 5 с присылает тот же список — без реального
+    /// изменения массив не подменяется, иначе ItemsControl пересоздаёт контейнеры и клик по кнопке адреса попадает в отсоединённый
+    /// контейнер (находка headless-теста R0.10b).</summary>
     public RemoteAddress[] Addresses
     {
         get => _addresses;
         private set
         {
-            if (Set(ref _addresses, value))
+            if (_addresses.SequenceEqual(value))
             {
-                OnPropertyChanged(nameof(HasAddresses));
+                return;
             }
+
+            _addresses = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasAddresses));
+            OnPropertyChanged(nameof(ScopeText));
         }
     }
 
@@ -49,6 +57,9 @@ public sealed partial class RemoteControlViewModel
         }
     }
 
+    /// <summary>Клик по адресу машины (параметр — адрес): в QR — этот адрес.</summary>
+    public ParameterCommand<RemoteAddress> SelectAddressCommand { get; }
+
     public DateTime? ExpiresAt
     {
         get => _expiresAt;
@@ -65,8 +76,17 @@ public sealed partial class RemoteControlViewModel
     public bool AllowStartActive
     {
         get => _allowStartActive;
-        private set => Set(ref _allowStartActive, value);
+        private set
+        {
+            if (Set(ref _allowStartActive, value))
+            {
+                OnPropertyChanged(nameof(AllowStartText));
+            }
+        }
     }
+
+    /// <summary>Хвост строки статуса: « · запуск сессий разрешён»; пусто — запрещён.</summary>
+    public string AllowStartText => AllowStartActive ? " · запуск сессий разрешён" : string.Empty;
 
     /// <summary>«127.0.0.1:7171» — где слушает.</summary>
     public string EndpointText => $"{_bindAddress}:{_port}";
