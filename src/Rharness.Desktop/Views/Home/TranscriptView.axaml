@@ -6,21 +6,22 @@
              x:Class="Rharness.Desktop.Views.Home.TranscriptView">
   <!-- Шаблоны по типу элемента (кадр H, feature 10.6): сообщение человека и текст ассистента — в TranscriptTemplates.Attachments;
        размышление (свёрнуто, «✦ Размышление · N с»; скрыто в Normal), группа шагов, карточка апрува,
-       ошибка, итог хода (тусклым), «процесс умер». Отступы — margin корня (панель виртуализирующая, без Spacing);
-       класс enter — появление fade + сдвиг (Themes/Steklo.Motion.axaml). -->
+       ошибка, итог хода (тусклым), «процесс умер». Отступы — margin корня (панель виртуализирующая, без Spacing): каждый блок
+       8 сверху и снизу → между элементами 16 (R0.12b: было 4/6/10 вперемешку); вторичные строки (размышление, разделители,
+       подсказки) — meta 13, а не caption 11. Класс enter — появление fade + сдвиг (Themes/Steklo.Motion.axaml). -->
   <UserControl.DataTemplates>
     <DataTemplate DataType="{x:Type session:ThinkingItem}">
-      <Expander Classes="chevronless enter" IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,4"
+      <Expander Classes="chevronless enter" IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,8"
                 IsVisible="{Binding DataContext.ShowsThinking, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
         <Expander.RenderTransform><TranslateTransform /></Expander.RenderTransform>
         <Expander.Header>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <ctl:StekloIcon Data="{StaticResource IconSpark}" Size="14" Foreground="{DynamicResource StekloDimBrush}" VerticalAlignment="Center" />
-            <TextBlock Classes="body dim" Text="{Binding Title}" />
+            <TextBlock Classes="meta dim" Text="{Binding Title}" VerticalAlignment="Center" />
           </StackPanel>
         </Expander.Header>
         <TextBlock Classes="body dim" FontStyle="Italic" Text="{Binding Text}" TextWrapping="Wrap" MaxHeight="220"
-                   TextTrimming="CharacterEllipsis" Margin="24,0,8,8" />
+                   TextTrimming="CharacterEllipsis" Margin="22,0,8,8" />
       </Expander>
     </DataTemplate>
 
@@ -33,42 +34,42 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type session:ErrorItem}">
-      <StackPanel Classes="enter" Spacing="4" Margin="0,6">
+      <StackPanel Classes="enter" Spacing="4" Margin="0,8">
         <StackPanel.RenderTransform><TranslateTransform /></StackPanel.RenderTransform>
         <StackPanel Orientation="Horizontal" Spacing="8">
           <ctl:StekloIcon Data="{StaticResource IconWarn}" VerticalAlignment="Center" Foreground="{DynamicResource StekloRedSoftBrush}" />
           <TextBlock Classes="body danger" Text="{Binding Title}" TextWrapping="Wrap" />
         </StackPanel>
-        <TextBlock Classes="caption mono dim" Text="{Binding Detail}" TextWrapping="Wrap" MaxHeight="160"
+        <TextBlock Classes="meta mono dim" Text="{Binding Detail}" TextWrapping="Wrap" MaxHeight="160"
                    IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Classes="caption dim" Text="{Binding Hint}" />
+        <TextBlock Classes="meta dim" Text="{Binding Hint}" />
       </StackPanel>
     </DataTemplate>
 
     <!-- Разделитель «Контекст сжат: 25k → 2k» (R0.6b, /compact или автокомпакт): линия · подпись · линия, кольцо иконкой -->
     <DataTemplate DataType="{x:Type session:CompactBoundaryItem}">
-      <Grid Classes="enter" ColumnDefinitions="*,Auto,*" Margin="0,10,0,6">
+      <Grid Classes="enter" ColumnDefinitions="*,Auto,*" Margin="0,8">
         <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
         <Border Height="1" Background="{DynamicResource StekloLineBrush}" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0">
           <ctl:StekloIcon Data="{StaticResource IconRing}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" />
-          <TextBlock Classes="caption" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" Text="{Binding Summary}" />
+          <TextBlock Classes="meta" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" Text="{Binding Summary}" />
         </StackPanel>
         <Border Grid.Column="2" Height="1" Background="{DynamicResource StekloLineBrush}" VerticalAlignment="Center" />
       </Grid>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type session:TurnSummaryItem}">
-      <Grid Classes="enter" ColumnDefinitions="*,Auto,*" Margin="0,10,0,6">
+      <Grid Classes="enter" ColumnDefinitions="*,Auto,*" Margin="0,8">
         <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
         <Border Height="1" Background="{DynamicResource StekloLineBrush}" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" Classes="caption dim" Margin="12,0" Text="{Binding Summary}" />
+        <TextBlock Grid.Column="1" Classes="meta dim" Margin="12,0" Text="{Binding Summary}" />
         <Border Grid.Column="2" Height="1" Background="{DynamicResource StekloLineBrush}" VerticalAlignment="Center" />
       </Grid>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type session:ProcessExitedItem}">
-      <Border Classes="card enter" Margin="0,4">
+      <Border Classes="card enter" Margin="0,8">
         <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
         <StackPanel Spacing="8">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Foreground="{DynamicResource StekloRedSoftBrush}"

@@ -34,7 +34,8 @@
   <!-- Содержимое панели «Изменения» (R0.6b; шапка — у DockPanelView: иконка, название, подзаголовок «за ход · N файлов», «±», «✕»):
        итог хода ± (зелёным/красным), файлы — строки 28 (иконка диффа 14 на линии названия шапки, имя, +N −M); клик по строке —
        дифф этого файла под списком (OpenCommand с параметром-файлом). Пусто — строка meta dim на той же линии.
-       R0.12b: строка без внутреннего паддинга 8 (кадр H: иконка файла на линии «Изменения»), иконка 12 → 14, зазор ± 8.
+       R0.12b: строка без внутреннего паддинга 8 (кадр H: иконка файла на линии «Изменения»), иконка 12 → 16 (v2 icon/diff 16),
+       имя файла — моно 14 (как строки Git), зазор ± 8.
        DataContext — ChangesCardViewModel. -->
   <StackPanel Spacing="6">
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MinHeight="18" IsVisible="{Binding HasChanges}">
@@ -60,8 +61,8 @@
                 </MultiBinding>
               </Border.Background>
               <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-                <TextBlock Grid.Column="1" Classes="body2" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <ctl:StekloIcon Data="{StaticResource IconDiff}" Size="16" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+                <TextBlock Grid.Column="1" Classes="body2 mono" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="2" Classes="meta success" VerticalAlignment="Center"
                            IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
                            Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />

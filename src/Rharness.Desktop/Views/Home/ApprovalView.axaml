@@ -10,15 +10,16 @@
 
   <!-- Карточка запроса прав в транскрипте (кадр H, feature 5.3): оранжевая полоска слева, «⚠ Разрешить команду?», инструмент чипом,
        «ждёт …» у правого края; аргументы код-блоком (13), описание от адаптера; пока ждёт — «Разрешить» (accent) · «Отклонить» (ghost) ·
-       ссылки «На сессию» / «Всегда»; после ответа — текст решения вместо кнопок. DataContext — ApprovalItem. -->
+       ссылки «На сессию» / «Всегда»; после ответа — текст решения вместо кнопок. R0.12b (v2 PermissionCard): padding 18/14/18/14,
+       зазоры 10, заголовок 15 SemiBold. DataContext — ApprovalItem. -->
   <Border Classes="card enter" Padding="0" Margin="0,6">
     <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
     <Grid ColumnDefinitions="3,*">
       <Border Background="{DynamicResource StekloOrangeBrush}" CornerRadius="16,0,0,16" />
-      <StackPanel Grid.Column="1" Margin="18,14,16,14" Spacing="10">
+      <StackPanel Grid.Column="1" Margin="18,14,18,14" Spacing="10">
         <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
           <ctl:StekloIcon Data="{StaticResource IconWarn}" VerticalAlignment="Center" Foreground="{DynamicResource StekloOrangeBrush}" />
-          <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Tool, Converter={StaticResource ApprovalTitle}}" />
+          <TextBlock Grid.Column="1" Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Tool, Converter={StaticResource ApprovalTitle}}" />
           <ctl:Chip Grid.Column="2" DisplayText="{Binding Tool}" VerticalAlignment="Center" />
           <TextBlock Grid.Column="4" Classes="meta dim" VerticalAlignment="Center" Text="{Binding TimeText}" />
         </Grid>

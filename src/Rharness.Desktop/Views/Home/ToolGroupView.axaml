@@ -10,15 +10,17 @@
     <conv:IsNotZero x:Key="IsNotZero" />
   </UserControl.Resources>
 
-  <!-- Группа шагов (кадр H, feature 10.6): карточка со сводкой одной строкой — «⌄ 12 шагов · 3 мин · 2 файла … +12 −4» (± — справа,
-       зелёным/красным; шеврон — от Expander), свёрнута по умолчанию; внутри — строки шагов. DataContext — ToolGroupItem. -->
-  <Border Classes="card enter" Padding="6,4" Margin="0,6">
+  <!-- Группа шагов (кадр H, feature 10.6; v2 steps): карточка со сводкой одной строкой — «⌄ 12 шагов · 3 мин · 2 файла … +12 −4»
+       (шапка 44: шеврон Expander на 8 от края, «12 шагов» 15 SemiBold, «· 3 мин · 2 файла» 14 dim, ± справа 14 Medium
+       зелёным/красным; R0.12b: было 13 Medium / 13 dim / 13, шапка 56), свёрнута по умолчанию; внутри — строки шагов 30
+       (ToolStepView) с отступом 6 и низом 6. DataContext — ToolGroupItem. -->
+  <Border Classes="card enter" Padding="8,0" Margin="0,8">
     <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
     <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
       <Expander.Header>
-        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,8">
-          <TextBlock Classes="meta" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding Steps.Count, Converter={StaticResource StepCountText}}" />
-          <TextBlock Grid.Column="1" Classes="meta dim" VerticalAlignment="Center" IsVisible="{Binding TotalDurationMs, Converter={StaticResource IsNotZero}}">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="0,6">
+          <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Steps.Count, Converter={StaticResource StepCountText}}" />
+          <TextBlock Grid.Column="1" Classes="body2 dim" VerticalAlignment="Center" IsVisible="{Binding TotalDurationMs, Converter={StaticResource IsNotZero}}">
             <TextBlock.Text>
               <MultiBinding Converter="{StaticResource GroupMetaText}">
                 <Binding Path="TotalDurationMs" />
@@ -29,14 +31,14 @@
           <!-- ± строк правки в группе — справа -->
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0,6,0"
                       IsVisible="{Binding FileCount, Converter={StaticResource IsNotZero}}">
-            <TextBlock Classes="meta success" IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
+            <TextBlock Classes="body2 success" FontWeight="Medium" IsVisible="{Binding AddLines, Converter={StaticResource IsNotZero}}"
                        Text="{Binding AddLines, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
-            <TextBlock Classes="meta danger" IsVisible="{Binding DelLines, Converter={StaticResource IsNotZero}}"
+            <TextBlock Classes="body2 danger" FontWeight="Medium" IsVisible="{Binding DelLines, Converter={StaticResource IsNotZero}}"
                        Text="{Binding DelLines, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
           </StackPanel>
         </Grid>
       </Expander.Header>
-      <ItemsControl ItemsSource="{Binding Steps}" Margin="4,0,4,4">
+      <ItemsControl ItemsSource="{Binding Steps}" Margin="6,0,0,6">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <home:ToolStepView />
