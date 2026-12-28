@@ -72,7 +72,13 @@ public sealed partial class SessionViewModel
     public string ProjectPath
     {
         get => _projectPath;
-        private set => Set(ref _projectPath, value);
+        private set
+        {
+            if (Set(ref _projectPath, value))
+            {
+                Panels.OnProjectPathChanged(); // панели «Файлы»/«Git» — по новой папке
+            }
+        }
     }
 
     public string? Model

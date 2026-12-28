@@ -13,6 +13,10 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.24" />
     <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.24" />
     <PackageVersion Include="Avalonia.Headless" Version="11.3.24" />
+    <!-- Панель «Файлы» (R0.7b): рендер Markdown (CommonMark). Tight — ядро Markdown.Avalonia (парсер + MarkdownScrollViewer), зависит только от Avalonia ≥ 11 и
+         двух лёгких пакетов того же автора; метапакет Markdown.Avalonia тянет SyntaxHigh (AvaloniaEdit) и Svg (Avalonia.Svg) — лишние.
+         Версия 11.x — для Avalonia 11 (12.x — для Avalonia 12). KaTeX/Mermaid — позже. -->
+    <PackageVersion Include="Markdown.Avalonia.Tight" Version="11.0.3" />
   </ItemGroup>
 
   <ItemGroup>

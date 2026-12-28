@@ -9,10 +9,11 @@ namespace Rharness.Presentation.Shell;
 /// Новая панель = запись в <see cref="PanelCatalog"/> + view-model содержимого + DataTemplate в Desktop; хост не правится.
 /// </summary>
 /// <param name="Content">Резолвер содержимого из панелей активной сессии; null — панели ещё нет («позже», только в меню).</param>
-public sealed record PanelDescriptor(string Key, string Title, string Icon, Func<SessionPanelsViewModel, object?>? Content = null);
+/// <param name="DefaultVisible">Видна в колонке, пока человек не менял раскладку (R0.7b: «Файлы» и «Git» выключены — включаются через «+»).</param>
+public sealed record PanelDescriptor(string Key, string Title, string Icon, Func<SessionPanelsViewModel, object?>? Content = null, bool DefaultVisible = true);
 
 /// <summary>
-/// Реестр панелей. «Позже» (файлы, git, браузер, терминал) — без резолвера: в колонке их нет, в меню «+» — тусклые.
+/// Реестр панелей. «Позже» (браузер, терминал) — без резолвера: в колонке их нет, в меню «+» — тусклые.
 /// </summary>
 public static class PanelCatalog
 {
@@ -22,12 +23,12 @@ public static class PanelCatalog
         new("process", "Процесс", "Server", panels => panels.Process),
         new("processes", "Процессы и порты", "Gauge", panels => panels.Processes),
         new("context", "Контекст", "Ring", panels => panels.Context),
+        new("files", "Файлы", "File", panels => panels.Files, DefaultVisible: false),
+        new("git", "Git", "Git", panels => panels.Git, DefaultVisible: false),
     ];
 
     public static readonly IReadOnlyList<PanelDescriptor> Later =
     [
-        new("files", "Файлы", "File"),
-        new("git", "Git", "Git"),
         new("browser", "Браузер", "App"),
         new("terminal", "Терминал", "Term"),
     ];
@@ -54,6 +55,7 @@ public sealed class DockPanelViewModel : ViewModelBase
     public DockPanelViewModel(PanelDescriptor descriptor, PanelLayout? saved)
     {
         Descriptor = descriptor;
+        _isVisible = descriptor.DefaultVisible; // без сохранённой раскладки — дефолт дескриптора (R0.7b: новые панели выключены)
         if (saved is { } s)
         {
             _isVisible = s.Visible;
