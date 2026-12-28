@@ -37,6 +37,7 @@ public partial class SettingsViewModelTests
         Assert.Equal(("claude", "acc_2", (string?)null), (set.Harness, set.AccountId, set.Model));
         Assert.True(tab.HasDefaults);
         Assert.Same(acc, tab.SelectedDefaultAccount!.Value);
+        await PresentationTest.UntilAsync(() => tab.DefaultModelOptions.Count == 4); // варианты модели пересобираются после загрузки моделей — асинхронно
         Assert.Equal(["по умолчанию", "Claude Opus 4.6", "claude-sonnet-4-6", "ft-custom-1"], tab.DefaultModelOptions.Select(option => option.Title).ToArray()); // весь список, без «известных/других»
         Assert.Equal("по умолчанию", tab.SelectedDefaultModel!.Title);
 
