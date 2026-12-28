@@ -41,6 +41,8 @@
   <SolidColorBrush x:Key="StekloAccentFadeBrush" Color="#2E7C8CFF" />
   <SolidColorBrush x:Key="StekloDiffAddBgBrush" Color="#2430D158" />
   <SolidColorBrush x:Key="StekloDiffDelBgBrush" Color="#26FF453A" />
+  <!-- Поле формы / селект (v2 surface-2 #28282b 90 %): TextBox.field и ComboBox — Steklo.Styles (R0.12c) -->
+  <SolidColorBrush x:Key="StekloFieldBrush" Color="#E528282B" />
   <!-- Подсветка кода (v2 syntax/*): kw · str · num · fn · cm -->
   <SolidColorBrush x:Key="StekloSyntaxKwBrush" Color="#ff7ab2" />
   <SolidColorBrush x:Key="StekloSyntaxStrBrush" Color="#a3e07a" />
@@ -115,6 +117,50 @@
   <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="StekloDimBrush" />
   <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="StekloAccentFadeBrush" />
   <x:Double x:Key="TextControlThemeMinHeight">34</x:Double>
+
+  <!-- Чекбокс «Стекла» (R0.12c): Fluent рисовал системный синий квадрат с белой рамкой. Не выбран — рамка lineS, фон прозрачный
+       (hover белое 6 %); выбран — акцент (hover светлее), галка белая; выключен — тусклый. Имена — ресурсы темы Fluent
+       (Avalonia.Themes.Fluent/Controls/CheckBox.xaml). -->
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#0AFFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" Color="#1FFFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedDisabled" Color="#0AFFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#aab4ff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" Color="#4A7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#aab4ff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminateDisabled" Color="#4A7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#2BFFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#8A88888D" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed" Color="#2BFFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#aab4ff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled" Color="#4A7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePointerOver" Color="#aab4ff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePressed" Color="#7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeIndeterminateDisabled" Color="#4A7c8cff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#ffffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#ffffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#ffffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled" Color="#4Affffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminate" Color="#ffffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver" Color="#ffffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed" Color="#ffffff" />
+  <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundIndeterminateDisabled" Color="#4Affffff" />
+  <StaticResource x:Key="CheckBoxForegroundUnchecked" ResourceKey="StekloTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundUncheckedPointerOver" ResourceKey="StekloTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundUncheckedPressed" ResourceKey="StekloTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundUncheckedDisabled" ResourceKey="StekloFaintBrush" />
+  <StaticResource x:Key="CheckBoxForegroundChecked" ResourceKey="StekloTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundCheckedPointerOver" ResourceKey="StekloTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundCheckedPressed" ResourceKey="StekloTextBrush" />
+  <StaticResource x:Key="CheckBoxForegroundCheckedDisabled" ResourceKey="StekloFaintBrush" />
 
   <!-- Скроллбар тонкий: 8 px, ползунок — линия палитры. -->
   <x:Double x:Key="ScrollBarSize">8</x:Double>

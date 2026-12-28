@@ -16,26 +16,30 @@
 
   <!-- Диалог «Импорт чужих сессий» (features 2.5, R0.4): поверх главной, ничего не блокирует кроме кликов мимо; карточка 760×540 —
        заголовок, поиск по имени и папке, список (имя · папка · когда · сколько реплик; импортированные — тусклые с галочкой),
-       внизу счётчик, «Отмена» и «Импортировать». Esc — закрыть (код-бихайнд). DataContext — AppViewModel; диалог — Shell.Import. -->
+       внизу счётчик, «Отмена» и «Импортировать». Esc — закрыть (код-бихайнд). DataContext — AppViewModel; диалог — Shell.Import.
+       R0.12c (v2 модал 09): padding 20/20/16/20, заголовок 20 SemiBold, подзаголовок label 14 dim, поиск — поле 34 с рамкой,
+       строки 15 / meta 13, кнопки 30, «✕» без фона. -->
   <Panel Background="#99000000" IsVisible="{Binding Shell.Import.IsOpen}" KeyDown="OnKeyDown">
-    <Border Classes="card" Width="760" MinHeight="320" MaxHeight="540" Padding="18,16" HorizontalAlignment="Center" VerticalAlignment="Center"
+    <Border Classes="card" Width="760" MinHeight="320" MaxHeight="540" Padding="20,20,20,16" HorizontalAlignment="Center" VerticalAlignment="Center"
             CornerRadius="{DynamicResource StekloRadiusLarge}">
       <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <StackPanel Spacing="2">
-            <TextBlock Classes="title" Text="Импорт чужих сессий" />
-            <TextBlock Classes="caption dim" Text="Сессии Claude Code из терминала (~/.claude/projects) — импорт переносит историю к нам; открыть и продолжить можно как свою." TextWrapping="Wrap" />
+            <TextBlock Classes="headline" Text="Импорт чужих сессий" />
+            <TextBlock Classes="body2 dim" TextWrapping="Wrap"
+                       Text="Сессии Claude Code из терминала (~/.claude/projects) — импорт переносит историю к нам; открыть и продолжить можно как свою." />
           </StackPanel>
-          <Button Grid.Column="1" Classes="ghost icon" Width="28" Height="28" MinHeight="0" Padding="6" VerticalAlignment="Top" ToolTip.Tip="Закрыть (Esc)"
-                  Command="{Binding Shell.Import.CloseCommand}">
-            <ctl:StekloIcon Data="{StaticResource IconX}" />
+          <Button Grid.Column="1" Classes="icon" Width="28" Height="28" MinHeight="0" Padding="6" VerticalAlignment="Top" Background="Transparent"
+                  ToolTip.Tip="Закрыть (Esc)" Command="{Binding Shell.Import.CloseCommand}">
+            <ctl:StekloIcon Data="{StaticResource IconX}" Size="14" Foreground="{DynamicResource StekloMutedBrush}" />
           </Button>
         </Grid>
 
-        <Border Classes="tile" CornerRadius="8" Padding="8,0" Height="30" Grid.Row="1">
+        <Border Grid.Row="1" CornerRadius="8" Height="34" Padding="10,0"
+                Background="{DynamicResource StekloFieldBrush}" BorderBrush="{DynamicResource StekloLineStrongBrush}" BorderThickness="1">
           <Grid ColumnDefinitions="Auto,*">
             <ctl:StekloIcon Data="{StaticResource IconSearch}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-            <TextBox Grid.Column="1" MinHeight="0" Height="30" Padding="6,0" FontSize="13" BorderThickness="0" Background="Transparent"
+            <TextBox Grid.Column="1" MinHeight="0" Height="32" Padding="8,0" FontSize="14" BorderThickness="0" Background="Transparent"
                      VerticalContentAlignment="Center" Watermark="Поиск по имени или папке" Name="SearchBox"
                      Text="{Binding Shell.Import.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
           </Grid>
@@ -55,17 +59,17 @@
               </ListBox.ItemContainerTheme>
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Border CornerRadius="8" Padding="10,8" Background="Transparent"
+                  <Border CornerRadius="8" Padding="10,6" MinHeight="44" Background="Transparent"
                           Opacity="{Binding Imported, Converter={StaticResource ImportedOpacity}}" Name="Row">
                     <StackPanel Spacing="2">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <ctl:StekloIcon Data="{StaticResource IconCheck}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloGreenSoftBrush}" IsVisible="{Binding Imported}" />
-                        <TextBlock Classes="body2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="640" />
+                        <TextBlock Classes="body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="640" />
                       </StackPanel>
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="caption dim" Text="{Binding ProjectName}" ToolTip.Tip="{Binding ProjectPath}" />
-                        <TextBlock Classes="caption faint" Text="{Binding LastAtText}" />
-                        <TextBlock Classes="caption faint" Text="{Binding SummaryText}" />
+                        <TextBlock Classes="meta dim" Text="{Binding ProjectName}" ToolTip.Tip="{Binding ProjectPath}" />
+                        <TextBlock Classes="meta faint" Text="{Binding LastAtText}" />
+                        <TextBlock Classes="meta faint" Text="{Binding SummaryText}" />
                       </StackPanel>
                     </StackPanel>
                   </Border>
@@ -77,15 +81,15 @@
                      IsVisible="{Binding !Shell.Import.HasItems}" Name="NoResults" />
         </Grid>
 
-        <TextBlock Grid.Row="3" Classes="caption danger" Text="{Binding Shell.Import.Error}" TextWrapping="Wrap"
+        <TextBlock Grid.Row="3" Classes="meta danger" Text="{Binding Shell.Import.Error}" TextWrapping="Wrap"
                    IsVisible="{Binding Shell.Import.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <TextBlock Classes="caption dim" Text="{Binding Shell.Import.ImportedCount, StringFormat='Уже импортировано: {0}'}" />
-            <TextBlock Classes="caption faint" Text="Загрузка…" IsVisible="{Binding Shell.Import.IsLoading}" />
+            <TextBlock Classes="meta dim" Text="{Binding Shell.Import.ImportedCount, StringFormat='Уже импортировано: {0}'}" />
+            <TextBlock Classes="meta faint" Text="Загрузка…" IsVisible="{Binding Shell.Import.IsLoading}" />
           </StackPanel>
-          <Button Grid.Column="1" Classes="ghost" Content="Обновить" MinHeight="28" Padding="12,0" Command="{Binding Shell.Import.RefreshCommand}" />
-          <Button Grid.Column="2" Classes="accent" Content="Импортировать" MinHeight="28" Padding="12,0" Command="{Binding Shell.Import.ImportCommand}" />
+          <Button Grid.Column="1" Classes="ghost" Content="Обновить" Command="{Binding Shell.Import.RefreshCommand}" />
+          <Button Grid.Column="2" Classes="accent" Content="Импортировать" Command="{Binding Shell.Import.ImportCommand}" />
         </Grid>
       </Grid>
     </Border>

@@ -100,7 +100,9 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
         }
     }
 
-    /// <summary>Новый проект (чистый контекст) — пустое дерево.</summary>
+    /// <summary>Новый проект (чистый контекст) — пустое дерево. Папка могла появиться или уйти — вид пересчитывает
+    /// «Выберите папку проекта…» / дерево: <see cref="HasProject"/> вычисляемое, без уведомления не пересчитывалось
+    /// (находка R0.7b: живьём показывались и строка, и дерево).</summary>
     public void Reset()
     {
         Roots.Clear();
@@ -111,5 +113,6 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
         IsLoaded = false;
         Truncated = false;
         SetStatus(string.Empty, false);
+        OnPropertyChanged(nameof(HasProject));
     }
 }

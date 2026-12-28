@@ -9,8 +9,14 @@
     <conv:RemoteAddressSelected x:Key="AddressSelected" />
   </UserControl.Resources>
   <UserControl.Styles>
+    <Style Selector="TextBlock.formlabel">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="LineHeight" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    </Style>
     <Style Selector="Button.address">
-      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="MinHeight" Value="28" />
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="Margin" Value="0,0,6,0" />
     </Style>
@@ -22,27 +28,29 @@
        с «Копировать», адреса машины (клик — другой адрес в QR), «Подключено: N» · срок · где слушает, телефоны списком с «Отозвать»,
        «Сменить токен» (revoke всех) и «Выключить». Статус обновляется по открытию и каждые 5 с. Esc — закрыть (код-бихайнд,
        ловим на уровне окна). По открытию фокус — в диалог (UserControl Focusable).
+       R0.12c (v2 модал 09): padding 20/20/16/20, заголовок 20 SemiBold, подзаголовок label 14 dim, подписи полей meta 13 SemiBold dim
+       над контролом, чекбоксы и селект — «Стекло» (были Fluent: синий квадрат, белая рамка), кнопки 30, «✕» без фона.
        DataContext — AppViewModel; диалог — Shell.Remote (RemoteControlViewModel). -->
   <Panel Background="#99000000" IsVisible="{Binding Shell.Remote.IsOpen}" Name="Overlay">
-    <Border Classes="card" Width="620" MinHeight="360" MaxHeight="640" Padding="18,16" HorizontalAlignment="Center" VerticalAlignment="Center"
+    <Border Classes="card" Width="620" MinHeight="360" MaxHeight="640" Padding="20,20,20,16" HorizontalAlignment="Center" VerticalAlignment="Center"
             CornerRadius="{DynamicResource StekloRadiusLarge}">
       <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <StackPanel Spacing="2">
-            <TextBlock Classes="title" Text="Remote control" />
-            <TextBlock Classes="caption dim" TextWrapping="Wrap" MaxWidth="520"
+            <TextBlock Classes="headline" Text="Remote control" />
+            <TextBlock Classes="body2 dim" TextWrapping="Wrap"
                        Text="Доступ к сессиям этой машины с телефона: отсканируйте код камерой — страница откроется по прямой ссылке в той же сети (Wi-Fi) или через Tailscale." />
           </StackPanel>
-          <Button Grid.Column="1" Classes="ghost icon" Width="28" Height="28" MinHeight="0" Padding="6" VerticalAlignment="Top" ToolTip.Tip="Закрыть (Esc)"
-                  Command="{Binding Shell.Remote.CloseCommand}">
-            <ctl:StekloIcon Data="{StaticResource IconX}" />
+          <Button Grid.Column="1" Classes="icon" Width="28" Height="28" MinHeight="0" Padding="6" VerticalAlignment="Top" Background="Transparent"
+                  ToolTip.Tip="Закрыть (Esc)" Command="{Binding Shell.Remote.CloseCommand}">
+            <ctl:StekloIcon Data="{StaticResource IconX}" Size="14" Foreground="{DynamicResource StekloMutedBrush}" />
           </Button>
         </Grid>
 
         <!-- форма включения -->
-        <StackPanel Grid.Row="1" Spacing="10" IsVisible="{Binding Shell.Remote.ShowForm}" Name="Form">
+        <StackPanel Grid.Row="1" Spacing="12" IsVisible="{Binding Shell.Remote.ShowForm}" Name="Form">
           <StackPanel Spacing="6">
-            <TextBlock Classes="body2" Text="Позволить телефонам" />
+            <TextBlock Classes="formlabel" Text="Позволить телефонам" />
             <CheckBox IsChecked="{Binding Shell.Remote.ScopeThisComputer}" Content="только этот компьютер"
                       ToolTip.Tip="Страница откроется только на этой машине (127.0.0.1) — проба перед выходом в сеть" />
             <CheckBox IsChecked="{Binding Shell.Remote.ScopeLan}" Content="локальная сеть (Wi-Fi)"
@@ -52,31 +60,31 @@
           </StackPanel>
           <CheckBox IsChecked="{Binding Shell.Remote.AllowStart}" Content="Разрешить запуск сессий с телефона"
                     ToolTip.Tip="По умолчанию выкл: телефон читает сессии, пишет и отвечает на запросы прав — новая сессия только с компьютера" />
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-            <TextBlock Classes="body2" Text="Выключить через" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" ItemsSource="{Binding Shell.Remote.TtlOptions, Mode=OneWay}" SelectedItem="{Binding Shell.Remote.SelectedTtl, Mode=TwoWay}"
-                      HorizontalAlignment="Left" MinWidth="180" MinHeight="30" Name="Ttl">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="formlabel" Text="Выключить через" />
+            <ComboBox ItemsSource="{Binding Shell.Remote.TtlOptions, Mode=OneWay}" SelectedItem="{Binding Shell.Remote.SelectedTtl, Mode=TwoWay}"
+                      HorizontalAlignment="Left" MinWidth="180" Name="Ttl">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding Title}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-          </Grid>
+          </StackPanel>
         </StackPanel>
 
         <!-- включено: QR и статус -->
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding Shell.Remote.ShowStatus}" Name="Status">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="20" IsVisible="{Binding Shell.Remote.ShowStatus}" Name="Status">
           <Border CornerRadius="12" Width="248" Height="248" VerticalAlignment="Top" Background="#FFFFFFFF">
             <ctl:QrCodeView Text="{Binding Shell.Remote.Url}" Margin="4" Name="Qr" />
           </Border>
           <StackPanel Grid.Column="1" Spacing="8">
-            <TextBlock Classes="body2" Text="Отсканируйте камерой телефона" />
-            <TextBlock Classes="caption dim" TextWrapping="Wrap" Text="или откройте ссылку вручную — токен в ней, в адрес не входит" />
+            <TextBlock Classes="body" FontWeight="Medium" Text="Отсканируйте камерой телефона" />
+            <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="или откройте ссылку вручную — токен в ней, в адрес не входит" />
             <SelectableTextBlock Classes="meta mono" Text="{Binding Shell.Remote.Url}" TextWrapping="Wrap" MaxWidth="300" Name="UrlText" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <Button Classes="ghost" MinHeight="26" Padding="10,0" Name="Copy" Click="OnCopy" Content="Копировать" IsVisible="{Binding !Shell.Remote.IsCopied}" />
-              <TextBlock Classes="caption success" Text="Скопировано" VerticalAlignment="Center" IsVisible="{Binding Shell.Remote.IsCopied}" />
+              <Button Classes="ghost" MinHeight="28" Padding="10,0" Name="Copy" Click="OnCopy" Content="Копировать" IsVisible="{Binding !Shell.Remote.IsCopied}" />
+              <TextBlock Classes="meta success" Text="Скопировано" VerticalAlignment="Center" IsVisible="{Binding Shell.Remote.IsCopied}" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Shell.Remote.Addresses}" IsVisible="{Binding Shell.Remote.HasAddresses}" Name="Addresses">
               <ItemsControl.ItemsPanel>
@@ -108,7 +116,7 @@
         <StackPanel Grid.Row="2" Spacing="8" IsVisible="{Binding Shell.Remote.ShowStatus}">
           <!-- «Подключено: 1 · до выключения 2 ч 13 мин · слушает 0.0.0.0:7171 (локальная сеть) · запуск сессий разрешён» -->
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBlock Classes="body2" Text="{Binding Shell.Remote.ConnectedText}" />
+            <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Shell.Remote.ConnectedText}" />
             <TextBlock Classes="meta dim" VerticalAlignment="Center">
               <TextBlock.Text>
                 <MultiBinding StringFormat="до выключения {0} · {1} ({2}){3}">
@@ -128,10 +136,10 @@
                   <Border Classes="tile" CornerRadius="8" Padding="10,6">
                     <Grid ColumnDefinitions="*,Auto">
                       <StackPanel Spacing="1">
-                        <TextBlock Classes="body2" Text="{Binding Title}" />
+                        <TextBlock Classes="body" Text="{Binding Title}" />
                         <TextBlock Classes="meta dim" Text="{Binding Subtitle}" />
                       </StackPanel>
-                      <Button Grid.Column="1" Classes="ghost" MinHeight="26" Padding="10,0" VerticalAlignment="Center" Content="Отозвать" Command="{Binding RevokeCommand}" />
+                      <Button Grid.Column="1" Classes="ghost" MinHeight="28" Padding="10,0" VerticalAlignment="Center" Content="Отозвать" Command="{Binding RevokeCommand}" />
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -141,13 +149,13 @@
         </StackPanel>
 
         <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,4,0,0">
-          <TextBlock Classes="caption danger" Text="{Binding Shell.Remote.Error}" TextWrapping="Wrap" MaxWidth="340" VerticalAlignment="Center"
+          <TextBlock Classes="meta danger" Text="{Binding Shell.Remote.Error}" TextWrapping="Wrap" MaxWidth="340" VerticalAlignment="Center"
                      IsVisible="{Binding Shell.Remote.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <Button Grid.Column="1" Classes="ghost" Content="Сменить токен" MinHeight="28" Padding="12,0" Command="{Binding Shell.Remote.RevokeAllCommand}"
+          <Button Grid.Column="1" Classes="ghost" Content="Сменить токен" Command="{Binding Shell.Remote.RevokeAllCommand}"
                   IsVisible="{Binding Shell.Remote.ShowStatus}" ToolTip.Tip="Отключить все телефоны и выпустить новый токен — старый QR перестанет работать" />
-          <Button Grid.Column="2" Classes="ghost" Content="Выключить" MinHeight="28" Padding="12,0" Command="{Binding Shell.Remote.DisableCommand}"
+          <Button Grid.Column="2" Classes="ghost" Content="Выключить" Command="{Binding Shell.Remote.DisableCommand}"
                   IsVisible="{Binding Shell.Remote.ShowStatus}" />
-          <Button Grid.Column="2" Classes="accent" Content="Включить" MinHeight="28" Padding="12,0" Command="{Binding Shell.Remote.EnableCommand}"
+          <Button Grid.Column="2" Classes="accent" Content="Включить" Command="{Binding Shell.Remote.EnableCommand}"
                   IsVisible="{Binding Shell.Remote.ShowForm}" />
         </Grid>
       </Grid>

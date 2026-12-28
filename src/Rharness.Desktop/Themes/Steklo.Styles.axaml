@@ -44,6 +44,18 @@
     <Setter Property="LineHeight" Value="22" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+  <!-- display/28-semi (v2): заголовок страницы настроек, первый запуск, экран соединения (R0.12c) -->
+  <Style Selector="TextBlock.display">
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="LineHeight" Value="34" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <!-- title/20 (v2 модал 09): заголовок диалога (Импорт, Remote control) — R0.12c -->
+  <Style Selector="TextBlock.headline">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="LineHeight" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
   <Style Selector="TextBlock.mono">
     <Setter Property="FontFamily" Value="{DynamicResource StekloMonoFontFamily}" />
   </Style>
@@ -143,6 +155,107 @@
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
     <Setter Property="MinHeight" Value="34" />
     <Setter Property="FontSize" Value="15" />
+  </Style>
+  <!-- Поле формы (настройки, диалоги; R0.12c, v2 Field 34: bg surface-2 · рамка lineS · r8 · px 10 · 15). Базовый TextBox прозрачный —
+       он для композера; в форме поле без фона было невидимо (аудит п. 7). Hover/focus тема Fluent красит системным на Border шаблона —
+       перекрываем тем же селектором; толщину на фокусе держим 1 (тема ставит 2,1,2,1 — поле прыгало бы). -->
+  <Style Selector="TextBox.field">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloMutedBrush}" />
+  </Style>
+  <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="TextBox.field:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+  </Style>
+
+  <!-- Селект (R0.12c, v2 Field 32 · Select: bg surface-2 · рамка lineS · r8 · px 12 · 15 · шеврон 16): Fluent рисовал белую рамку и
+       на hover красил системным. Состояния — на Border#Background шаблона (тема Fluent перекрывает TemplateBinding). Пункты —
+       как MenuItem 36 / 15 / r8; попап — поповер «Стекла». Локальный стиль GitPanelView (плитка 28) остаётся. -->
+  <Style Selector="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#Background">
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#HighlightBackground">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ComboBox:pointerover /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloMutedBrush}" />
+  </Style>
+  <Style Selector="ComboBox:pressed /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloMutedBrush}" />
+  </Style>
+  <Style Selector="ComboBox:focus /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource StekloFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#PopupBorder">
+    <Setter Property="Background" Value="#F21a1b20" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
+    <Setter Property="Padding" Value="6" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+  </Style>
+  <Style Selector="ComboBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+  </Style>
+  <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StekloLineStrongBrush}" />
+  </Style>
+  <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+  </Style>
+
+  <!-- Чекбокс (R0.12c): цвета — ресурсами CheckBoxCheck* в Themes/Steklo.axaml (Fluent рисовал системный синий квадрат);
+       подпись 14, строка 28. -->
+  <Style Selector="CheckBox">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+  </Style>
+  <Style Selector="CheckBox /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Padding" Value="6,0,0,0" />
   </Style>
 
 </Styles>

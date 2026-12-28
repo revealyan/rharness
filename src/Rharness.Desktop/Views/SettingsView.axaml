@@ -9,18 +9,21 @@
     <conv:TabIcon x:Key="TabIcon" />
   </UserControl.Resources>
   <UserControl.DataTemplates>
-    <!-- Вкладка «Общие» (R0.5b): режим супервизора — чип; шаблон инлайном, дочерние виды Settings не трогаем (вид — за дочкой R0.8d) -->
+    <!-- Вкладка «Общие» (R0.5b): режим супервизора — чекбокс + пояснение; шаблон инлайном, дочерние виды Settings не трогаем
+         (вид — за дочкой R0.8d). Шапка — как у остальных вкладок (R0.12c: display 28 · подпись 14 dim). -->
     <DataTemplate DataType="{x:Type vm:GeneralTabViewModel}">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
-          <TextBlock Classes="title" Text="{Binding Title}" />
-          <TextBlock Classes="caption" TextWrapping="Wrap"
+          <TextBlock Classes="display" Text="{Binding Title}" />
+          <TextBlock Classes="body2 dim" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left"
                      Text="Настройки самой оболочки — хранятся вне супервизора (client-settings.json) и действуют со следующего подключения." />
         </StackPanel>
-        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
-          <StackPanel Spacing="6" Margin="4,2">
+        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <StackPanel Spacing="10" Margin="4,2">
             <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Супервизор" />
-            <CheckBox IsChecked="{Binding StandaloneSupervisor}" Content="Отдельный процесс — сессии переживают закрытие окна (снимите, чтобы супервизор был потомком оболочки и уходил вместе с окном)" />
+            <CheckBox IsChecked="{Binding StandaloneSupervisor}" Content="Отдельный процесс" />
+            <TextBlock Classes="meta dim" TextWrapping="Wrap"
+                       Text="Сессии переживают закрытие окна. Снимите, чтобы супервизор был потомком оболочки и уходил вместе с окном." />
             <TextBlock Classes="body" Text="{Binding ModeText}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
@@ -50,15 +53,16 @@
   </UserControl.DataTemplates>
 
   <UserControl.Styles>
-    <!-- Пункт навигации (кадры B–D, v2): иконка + название, пилюля r8; выбранный — заливка белое 10 % и рамка линией. -->
+    <!-- Пункт навигации (R0.12c, задание): 40 px · padding 12 · зазор 4 · иконка 16 в колонке 16 + 12 · 14 Medium; выбранное —
+         белое 10 % и линия (было 36 / 12,6 / иконка и текст через 10). -->
     <Style Selector="ListBox">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="ListBoxItem">
-      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Padding" Value="12,0" />
       <Setter Property="Margin" Value="8,2" />
-      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="MinHeight" Value="40" />
       <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="Medium" />
@@ -82,68 +86,45 @@
     <Style Selector="ListBoxItem:selected">
       <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
     </Style>
-    <!-- Селекты настроек (база по умолчанию, провайдер, транспорт, экспорт): как кнопки — 14 Medium, r8, прозрачный фон панели. -->
-    <Style Selector="ComboBox">
-      <Setter Property="MinHeight" Value="30" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
-      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
-      <Setter Property="Padding" Value="12,4,8,4" />
-    </Style>
-    <Style Selector="ComboBox /template/ ContentPresenter#PART_PopupBorder">
-      <Setter Property="Background" Value="#F21a1b20" />
-      <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
-      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusLarge}" />
-    </Style>
-    <Style Selector="ComboBoxItem">
-      <Setter Property="Padding" Value="10,5" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusSmall}" />
-    </Style>
-    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
-    </Style>
-    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
-    </Style>
-    <!-- Поле поиска в списке (реестр, модели): 13, компактное -->
+    <!-- Поле поиска в списке (реестр, модели): как Field, но 32 / 14 (R0.12c: было 28 / 13 прозрачное) -->
     <Style Selector="TextBox.search">
-      <Setter Property="MinHeight" Value="28" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Padding" Value="10,3" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Padding" Value="10,0" />
     </Style>
   </UserControl.Styles>
 
   <!-- Настройки (кадры B/C/D, v2 «12 · Настройки»): слева навигация по вкладкам Settings.Tabs (Аккаунты · Харнесы · Окружение · MCP ·
-       Навыки · Супервизор · О программе), справа —
-       контент выбранной; «← на главную». DataContext — AppViewModel. -->
+       Навыки · Супервизор · О программе), справа — контент выбранной; «← на главную». DataContext — AppViewModel.
+       R0.12c: заголовок «НАСТРОЙКИ» meta 13 на линии иконок пунктов (20); контент 32/40/32/16. Селекты — общий стиль Steklo.Styles. -->
   <Grid ColumnDefinitions="220,*">
     <Border Background="{DynamicResource StekloPanelBrush}">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Classes="caption" Margin="16,40,16,8" Text="НАСТРОЙКИ" />
-        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Left" Command="{Binding GoHomeCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <ctl:StekloIcon Data="{StaticResource IconBack}" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Top" Classes="meta" Margin="20,40,20,8" Text="НАСТРОЙКИ" />
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="8,12,8,16" HorizontalAlignment="Stretch" MinHeight="40"
+                HorizontalContentAlignment="Left" Padding="12,0" Command="{Binding GoHomeCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Panel Width="16">
+              <ctl:StekloIcon Data="{StaticResource IconBack}" Size="16" VerticalAlignment="Center" />
+            </Panel>
             <TextBlock Text="на главную" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <ListBox ItemsSource="{Binding Settings.Tabs}" SelectedItem="{Binding Settings.SelectedTab, Mode=TwoWay}">
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <Grid ColumnDefinitions="16,*" ColumnSpacing="12">
                 <ctl:StekloIcon Data="{Binding Title, Converter={StaticResource TabIcon}}" Size="16" VerticalAlignment="Center"
                                 Foreground="{DynamicResource StekloDimBrush}" />
-                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-              </StackPanel>
+                <!-- FontSize явно: базовый стиль TextBlock (15) сильнее унаследованного от ListBoxItem 14 -->
+                <TextBlock Grid.Column="1" FontSize="14" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
     </Border>
-    <Border Grid.Column="1" Background="{DynamicResource StekloWindowBrush}" Padding="24,40,24,16">
+    <Border Grid.Column="1" Background="{DynamicResource StekloWindowBrush}" Padding="32,40,32,16">
       <ContentControl Content="{Binding Settings.SelectedTab}" />
     </Border>
   </Grid>
