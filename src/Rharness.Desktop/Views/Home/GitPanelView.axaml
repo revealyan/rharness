@@ -73,14 +73,15 @@
 
     <!-- Шапка: ветка · upstream · расхождение · обновить -->
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding IsReady}">
-      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+      <!-- ветка · upstream (обрезается — в узкой колонке имя длинное, живая проверка) · ↑↓ -->
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
         <ctl:StekloIcon Data="{StaticResource IconBranch}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-        <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Branch}" />
-        <TextBlock Classes="meta dim mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding Upstream}" ToolTip.Tip="upstream — расхождение по последнему fetch"
+        <TextBlock Grid.Column="1" Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Branch}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="2" Classes="meta dim mono" VerticalAlignment="Center" Text="{Binding Upstream}" TextTrimming="CharacterEllipsis" ToolTip.Tip="upstream — расхождение по последнему fetch"
                    IsVisible="{Binding HasUpstream}" />
-        <TextBlock Classes="meta mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding DivergenceText}"
+        <TextBlock Grid.Column="3" Classes="meta mono" VerticalAlignment="Center" Text="{Binding DivergenceText}"
                    IsVisible="{Binding DivergenceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      </StackPanel>
+      </Grid>
       <Button Grid.Column="1" Classes="mini" Width="24" Height="24" Command="{Binding RefreshCommand}" ToolTip.Tip="Обновить статус и ветки">
         <ctl:StekloIcon Data="{StaticResource IconRestore}" Size="14" />
       </Button>
@@ -194,11 +195,11 @@
                   <TextBlock Classes="meta mono faint" VerticalAlignment="Center" Text="{Binding ShortHash}" />
                   <StackPanel Grid.Column="1" Spacing="1">
                     <TextBlock Classes="body2" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
                       <TextBlock Classes="meta dim" Text="{Binding AuthorName}" />
-                      <TextBlock Classes="meta faint" Text="{Binding DateText}" />
-                      <TextBlock Classes="meta faint mono" Text="{Binding Stats}" />
-                    </StackPanel>
+                      <TextBlock Grid.Column="1" Classes="meta faint" Text="{Binding DateText}" />
+                      <TextBlock Grid.Column="2" Classes="meta faint mono" Text="{Binding Stats}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
                   </StackPanel>
                   <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconChevronDown}" Size="12" VerticalAlignment="Center"
                                   Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding IsExpanded}" />
