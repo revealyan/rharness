@@ -25,7 +25,7 @@ public partial class RemoteServerTests
         var status = await setup.StatusAsync();
         Assert.Equal(2, status.ConnectedClients);
         // R0.10b: подключённые списком — id для revoke, имя из handshake
-        Assert.Equal([hello1.ClientId, hello2.ClientId], status.Clients!.Select(client => client.ClientId).OrderBy(id => id, StringComparer.Ordinal).ToArray());
+        Assert.Equal(new[] { hello1.ClientId, hello2.ClientId }.OrderBy(id => id, StringComparer.Ordinal).ToArray(), status.Clients!.Select(client => client.ClientId).OrderBy(id => id, StringComparer.Ordinal).ToArray()); // id случайные — сравниваем оба списка отсортированными
         Assert.All(status.Clients!, client => Assert.Equal("phone", client.Name));
         Assert.All(status.Clients!, client => Assert.True(client.ConnectedAt <= DateTime.UtcNow));
 
