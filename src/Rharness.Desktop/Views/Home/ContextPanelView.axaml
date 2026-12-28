@@ -9,12 +9,13 @@
   </UserControl.Resources>
 
   <!-- Содержимое панели «Контекст» (features 3.2/3.3, R0.6b): сколько из скольки (полоса + %), токены вход/выход, кэш, «сожмётся на 80 %»
-       и «Сжать» — /compact из меню команд (кнопки нет, если харнес не даёт slashCommands). DataContext — ContextPanelViewModel. -->
+       и «Сжать» — /compact из меню команд (кнопки нет, если харнес не даёт slashCommands). R0.12b: подпись автокомпакта — meta 13 dim
+       (кадр H «Сожмётся само на 80 % …»), кольцо 16. DataContext — ContextPanelViewModel. -->
   <StackPanel Spacing="8">
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
       <ctl:ProgressLine Percent="{Binding Usage.ContextFraction, Converter={StaticResource ContextPercent}}" VerticalAlignment="Center" />
       <TextBlock Grid.Column="1" Classes="subtitle" VerticalAlignment="Center" Text="{Binding Usage.ContextText, Converter={StaticResource OrDash}}" />
-      <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconRing}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+      <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconRing}" Size="16" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
     </Grid>
     <TextBlock Classes="meta mono dim" Text="{Binding Usage.ContextTokensText}" />
     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="2"
@@ -26,7 +27,7 @@
       <TextBlock Grid.Row="2" Classes="meta dim" Text="Кэш" />
       <TextBlock Grid.Row="2" Grid.Column="1" Classes="meta mono" Text="{Binding Usage.CacheText}" />
     </Grid>
-    <TextBlock Classes="caption dim" TextWrapping="Wrap" Text="{Binding AutoCompactText}" />
+    <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="{Binding AutoCompactText}" />
     <Button Classes="ghost" Content="Сжать контекст" HorizontalAlignment="Left" Command="{Binding CompactCommand}"
             ToolTip.Tip="/compact — харнес заменит историю саммари (кнопка /compact в меню «⋯» — то же)"
             IsVisible="{Binding CompactCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />

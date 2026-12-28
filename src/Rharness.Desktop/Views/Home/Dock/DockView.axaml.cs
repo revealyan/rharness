@@ -55,13 +55,20 @@ public partial class DockView : UserControl
                 panel.PropertyChanged += OnPanelChanged;
             }
         }
+
+        UpdateTabs();
     }
 
-    /// <summary>Вкладка откреплённой панели скрылась («✕» в её поповере) — поповер этой вкладки закрываем.</summary>
+    /// <summary>Вкладка откреплённой панели скрылась («✕» в её поповере) — поповер этой вкладки закрываем; строка вкладок показана, пока есть хоть одна.</summary>
     private void OnPanelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(DockPanelViewModel.IsTab) || sender is not DockPanelViewModel { IsTab: false } panel
-            || Tabs.ContainerFromItem(panel) is not { } container)
+        if (e.PropertyName != nameof(DockPanelViewModel.IsTab))
+        {
+            return;
+        }
+
+        UpdateTabs();
+        if (sender is not DockPanelViewModel { IsTab: false } panel || Tabs.ContainerFromItem(panel) is not { } container)
         {
             return;
         }
@@ -74,6 +81,8 @@ public partial class DockView : UserControl
             }
         }
     }
+
+    private void UpdateTabs() => Tabs.IsVisible = _dock?.Panels.Any(panel => panel.IsTab) == true;
 
     private void OnPressed(object? sender, PointerEventArgs e)
     {

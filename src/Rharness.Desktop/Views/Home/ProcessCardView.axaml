@@ -10,19 +10,22 @@
   <!-- Содержимое панели «Процесс» (R0.6b; шапка — у DockPanelView): строка состояния (точка · PID или «умер · код») показывается
        только после первого processState — до события вместо пустой точки «—» строка «события ещё не было»; хвост stderr (или
        «stderr пусто · супервизор child · stdio»); «Перезапустить» (в сборке 1 — новая сессия с чистым контекстом в том же
-       проекте). Состояние — StatusText view-model. DataContext — ProcessCardViewModel. -->
+       проекте). Состояние — StatusText view-model. R0.12b (кадр H): состояние и stderr — один плотный блок (зазор 2), состояние
+       body 15, stderr meta 13 dim; кнопка через 8. DataContext — ProcessCardViewModel. -->
   <StackPanel Spacing="8">
-    <StackPanel Orientation="Horizontal" Spacing="8"
-                IsVisible="{Binding IsRunning, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <ctl:StatusDot VerticalAlignment="Center" State="{Binding IsRunning, Converter={StaticResource ProcessRunningToDot}}" />
-      <TextBlock Classes="body2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusText}" />
+    <StackPanel Spacing="2">
+      <StackPanel Orientation="Horizontal" Spacing="8"
+                  IsVisible="{Binding IsRunning, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ctl:StatusDot VerticalAlignment="Center" State="{Binding IsRunning, Converter={StaticResource ProcessRunningToDot}}" />
+        <TextBlock Classes="body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusText}" />
+      </StackPanel>
+      <TextBlock Classes="body dim" Text="события процесса ещё не было"
+                 IsVisible="{Binding IsRunning, Converter={x:Static ObjectConverters.IsNull}}" />
+      <TextBlock Classes="meta mono dim" Text="{Binding StderrTail}" TextWrapping="Wrap" MaxHeight="120"
+                 IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Classes="meta dim" Text="stderr пусто · супервизор child · stdio"
+                 IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
     </StackPanel>
-    <TextBlock Classes="body2 dim" Text="события процесса ещё не было"
-               IsVisible="{Binding IsRunning, Converter={x:Static ObjectConverters.IsNull}}" />
-    <TextBlock Classes="meta mono dim" Text="{Binding StderrTail}" TextWrapping="Wrap" MaxHeight="120"
-               IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-    <TextBlock Classes="meta dim" Text="stderr пусто · супервизор child · stdio"
-               IsVisible="{Binding StderrTail, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
     <Button Classes="ghost" Content="Перезапустить" Command="{Binding RestartCommand}" HorizontalAlignment="Left" />
   </StackPanel>
 </UserControl>

@@ -80,7 +80,7 @@ public sealed class DockMenuFlyout : MenuFlyout
         Command = entry.Command,
     };
 
-    /// <summary>Заголовок пункта: название и подпись тусклым («позже», аргумент команды).</summary>
+    /// <summary>Заголовок пункта: название и подпись тусклым («позже», аргумент команды) через 16 — R0.12b: было Spacing 16 + Margin 16 = 32.</summary>
     private static StackPanel HeaderOf(MenuItemViewModel entry) => new()
     {
         Orientation = Orientation.Horizontal,
@@ -90,7 +90,7 @@ public sealed class DockMenuFlyout : MenuFlyout
             new TextBlock { Text = entry.Title, VerticalAlignment = VerticalAlignment.Center },
             new TextBlock
             {
-                Text = entry.Hint, Classes = { "caption", "dim" }, Margin = new Thickness(16, 0, 0, 0),
+                Text = entry.Hint, Classes = { "meta", "dim" },
                 IsVisible = !string.IsNullOrEmpty(entry.Hint), VerticalAlignment = VerticalAlignment.Center,
             },
         },

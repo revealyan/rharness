@@ -9,6 +9,23 @@
   <UserControl.Resources>
     <dock:PanelIconConverter x:Key="PanelIcon" />
   </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Вкладка откреплённой панели: плитка 28, padding 10, иконка 12 · текст 13 (v2 Chip 28 / Pick 26) -->
+    <Style Selector="Button.tab">
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="Button.tab /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+    </Style>
+  </UserControl.Styles>
   <UserControl.DataTemplates>
     <!-- Содержимое панелей по типу view-model: новая панель — дескриптор в PanelCatalog + свой view-model + шаблон здесь -->
     <DataTemplate DataType="{x:Type cards:ChangesCardViewModel}">
@@ -37,14 +54,15 @@
   </UserControl.DataTemplates>
 
   <!-- Правая колонка — dock (R0.6b, кадр H): панели по Shell.Dock.Panels (видимые и закреплённые; шапку тянут — перестановка,
-       код-бихайнд), не хватает места — скролл, панели не сжимаются (StackPanel по содержимому). Внизу: вкладки откреплённых
-       панелей (содержимое открывается поверх) и «+ Панель» — меню: видимость · «Закреплено» · «позже». Без сессии — пустое
-       состояние. DataContext — AppViewModel. -->
+       код-бихайнд), не хватает места — скролл, панели не сжимаются (StackPanel по содержимому). Первая панель — на 40 от края
+       окна, как шапка чата и сайдбар (R0.12b: было 36). Внизу: вкладки откреплённых панелей (содержимое открывается поверх;
+       строка скрыта, когда вкладок нет — код-бихайнд) и «+ Панель» во всю ширину, значок 16 и текст слева (кадр H «+ Карточка»),
+       padding 14, 32 px — меню: видимость · «Закреплено» · «позже». Без сессии — пустое состояние. DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloPanelBrush}">
     <DockPanel>
       <Border DockPanel.Dock="Bottom" Margin="12,0,12,12">
-        <Grid ColumnDefinitions="*,Auto">
-          <ItemsControl x:Name="Tabs" Grid.Column="0" ItemsSource="{Binding Shell.Dock.Panels}" VerticalAlignment="Center">
+        <DockPanel>
+          <ItemsControl x:Name="Tabs" DockPanel.Dock="Top" ItemsSource="{Binding Shell.Dock.Panels}" Margin="0,0,0,6" IsVisible="False">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <WrapPanel Orientation="Horizontal" />
@@ -55,7 +73,7 @@
                 <Button Classes="tab" IsVisible="{Binding IsTab}" ToolTip.Tip="Откреплённая панель — открыть поверх">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <ctl:StekloIcon Data="{Binding Icon, Converter={StaticResource PanelIcon}}" Size="12" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                    <TextBlock Classes="meta" Text="{Binding Title}" VerticalAlignment="Center" />
                   </StackPanel>
                   <Button.Flyout>
                     <home:ContextFlyout Placement="Top">
@@ -66,21 +84,22 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Grid.Column="1" Classes="ghost" ToolTip.Tip="Панели: показать, закрепить">
+          <Button Classes="ghost" ToolTip.Tip="Панели: показать, закрепить" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                  Padding="14,0" MinHeight="32">
             <Button.Flyout>
               <dock:DockMenuFlyout Placement="Top" MenuSource="{Binding Shell.Dock.Menu}" />
             </Button.Flyout>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <ctl:StekloIcon Data="{StaticResource IconPlus}" />
+              <ctl:StekloIcon Data="{StaticResource IconPlus}" Size="16" />
               <TextBlock Text="Панель" />
             </StackPanel>
           </Button>
-        </Grid>
+        </DockPanel>
       </Border>
       <ctl:EmptyState IsVisible="{Binding !Shell.HasActiveSession}" Margin="24" Title="Нет активной сессии"
                       Message="Панели — про сессию: «Изменения» покажет файлы за ход, «Процесс» — PID и состояние, «Процессы и порты» — дерево процессов, «Контекст» — токены и сжатие. Выберите сессию слева или начните новую." />
       <ScrollViewer IsVisible="{Binding Shell.HasActiveSession}" HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl x:Name="Panels" ItemsSource="{Binding Shell.Dock.Panels}" Margin="0,36,0,0">
+        <ItemsControl x:Name="Panels" ItemsSource="{Binding Shell.Dock.Panels}" Margin="0,40,0,0">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <ContentControl IsVisible="{Binding IsShown}">
