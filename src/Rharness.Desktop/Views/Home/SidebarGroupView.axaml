@@ -8,9 +8,10 @@
        «⋯» — меню группы: Новая сессия здесь · Переименовать · Убрать из списка (проекты) / Сделать проектом (папка);
        правка имени — поле вместо заголовка (Enter — сохранить, Esc — отмена). Строки — SidebarRowView (дерево: дочки под родителем).
        Команды — через ссылку Shell на группе. DataContext — ProjectGroupViewModel. -->
+  <!-- Шапка группы — 34 px (= строка сайдбара): Expander Padding 4,6 + ряд 22; «⋯» 24 (R0.12a). -->
   <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,4">
     <Expander.Header>
-      <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding !IsRenaming}">
           <ctl:StekloIcon Data="{StaticResource IconFolder}" Size="14" VerticalAlignment="Center"
                           Foreground="{DynamicResource StekloDimBrush}" />
@@ -18,9 +19,9 @@
           <TextBlock Grid.Column="2" Classes="meta dim" Text="{Binding Sessions.Count}" VerticalAlignment="Center" Margin="8,0,6,0" />
         </Grid>
         <TextBox x:Name="RenameBox" Grid.Column="0" IsVisible="{Binding IsRenaming}" Text="{Binding RenameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 MinHeight="26" Padding="6,2" FontSize="13" ToolTip.Tip="Enter — сохранить, Esc — отмена"
+                 MinHeight="28" Padding="6,2" FontSize="13" ToolTip.Tip="Enter — сохранить, Esc — отмена"
                  KeyDown="OnRenameKeyDown" />
-        <Button Grid.Column="1" Classes="ghost icon" Width="22" Height="22" MinHeight="0" Padding="0" VerticalAlignment="Center"
+        <Button Grid.Column="1" Classes="ghost icon" Width="24" Height="24" MinHeight="0" Padding="0" VerticalAlignment="Center"
                 ToolTip.Tip="Действия группы" Name="More">
           <ctl:StekloIcon Data="{StaticResource IconMore}" Size="14" Foreground="{DynamicResource StekloDimBrush}" />
           <Button.Flyout>

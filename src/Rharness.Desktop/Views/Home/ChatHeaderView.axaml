@@ -9,45 +9,61 @@
     <conv:SessionStateToDot x:Key="SessionStateToDot" />
     <conv:SessionTitle x:Key="SessionTitle" />
     <conv:ProjectName x:Key="ProjectName" />
+    <conv:TitleMaxWidth x:Key="TitleMaxWidth" />
   </UserControl.Resources>
 
   <!-- Шапка чата (кадр H, feature 10.3, 1.11): поверх транскрипта — имя сессии (правка имени — поле вместо заголовка: Enter —
-       сохранить, Esc — отмена, R0.3), чип проекта, точка и текст статуса; отступ сверху 36 — под полосой рамки окна 32 (TitleBarView);
-       справа «Normal ▾» (режим транскрипта — SessionViewModel.Mode: Normal / Thinking / Verbose), две иконки-кнопки (заглушки —
-       панели позже) и «⋯» — меню команд сессии (R0.6b, features 3.10: Прервать · Переименовать · Продолжить · /compact /context /cost /model
-       по capabilities); заметка AgentCommands.Note — тусклой строкой у края (SESSION_BUSY: ход ещё идёт). Титлбар чат не отрезает.
+       сохранить, Esc — отмена, R0.3), чип проекта, точка и текст статуса; отступ сверху 40 — под полосой рамки окна 32 (TitleBarView;
+       R0.12a: было 36, заголовок сидел на 39 от края); зазоры: имя → чип 8, чип → статус 12, точка → текст 6; справа «Normal ▾»
+       (режим транскрипта — SessionViewModel.Mode: Normal / Thinking / Verbose), две иконки-кнопки-плитки (заглушки — панели позже)
+       и «⋯» — меню команд сессии (R0.6b, features 3.10: Прервать · Переименовать · Продолжить · /compact /context /cost /model по
+       capabilities), зазор 8; заметка AgentCommands.Note — тусклой строкой у края (SESSION_BUSY: ход ещё идёт).
+       Длинное имя обрезается первым (колонка *), чип режима и «⋯» всегда на месте (R0.12a: было MaxWidth 520 — заезжало в узком окне).
        DataContext — SessionViewModel. -->
-  <Grid ColumnDefinitions="*,Auto" Margin="24,36,16,8">
-    <StackPanel Orientation="Horizontal" Spacing="10">
-      <!-- длинное имя (первый промпт до 60 симв.) обрезается: без предела оно заезжало на «Normal ▾» (находка живой проверки R0.4b) -->
-      <TextBlock Classes="title" VerticalAlignment="Center" MaxWidth="520" TextTrimming="CharacterEllipsis"
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="24,40,16,12">
+    <!-- слева: имя | чип проекта | статус. Предел ширины имени — вся левая часть минус чип, статус и зазоры (TitleMaxWidth): имя
+         идёт первым и обрезается первым, чип и статус остаются на месте; было MaxWidth 520 в StackPanel — в узком окне (чат 316 px)
+         чип и статус выталкивались на «Normal ▾». Чип → точка статуса 12 (Margin 4 + Spacing 8), точка → текст 6. -->
+    <StackPanel x:Name="Left" Orientation="Horizontal" Spacing="8">
+      <!-- длинное имя (первый промпт до 60 симв.) обрезается многоточием; правка имени — поле вместо заголовка (Enter — сохранить, Esc — отмена) -->
+      <TextBlock Classes="title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Name="TitleText"
                  Text="{Binding Title, Converter={StaticResource SessionTitle}}" ToolTip.Tip="{Binding Title}"
-                 IsVisible="{Binding !IsRenaming}" />
-      <TextBox x:Name="TitleBox" Classes="title" MinHeight="28" Padding="6,2" Width="360" VerticalContentAlignment="Center"
+                 IsVisible="{Binding !IsRenaming}">
+        <TextBlock.MaxWidth>
+          <MultiBinding Converter="{StaticResource TitleMaxWidth}">
+            <Binding Path="#Left.Bounds.Width" />
+            <Binding Path="#ProjectChip.Bounds.Width" />
+            <Binding Path="#StatusPanel.Bounds.Width" />
+          </MultiBinding>
+        </TextBlock.MaxWidth>
+      </TextBlock>
+      <TextBox x:Name="TitleBox" Classes="title" MinHeight="28" Padding="6,2" Width="360" VerticalAlignment="Center" VerticalContentAlignment="Center"
                Text="{Binding TitleEditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsVisible="{Binding IsRenaming}"
                ToolTip.Tip="Enter — сохранить, Esc — отмена" KeyDown="OnTitleKeyDown" />
-      <ctl:Chip Label="Проект" VerticalAlignment="Center" ToolTip.Tip="{Binding Composer.Project.ValueText}"
+      <ctl:Chip x:Name="ProjectChip" Label="Проект" VerticalAlignment="Center" ToolTip.Tip="{Binding Composer.Project.ValueText}"
                 DisplayText="{Binding Composer.Project.ValueText, Converter={StaticResource ProjectName}}" />
-      <ctl:StatusDot VerticalAlignment="Center" Margin="6,0,0,0"
-                     State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
-      <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding StateText}" />
+      <StackPanel x:Name="StatusPanel" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0">
+        <ctl:StatusDot VerticalAlignment="Center"
+                       State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
+        <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+      </StackPanel>
     </StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
       <home:ChoiceChipView DataContext="{Binding Mode}" />
-      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Режимы транскрипта">
+      <Button Classes="ghost icon" ToolTip.Tip="Режимы транскрипта">
         <ctl:StekloIcon Data="{StaticResource IconTable}" />
       </Button>
-      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Панели">
+      <Button Classes="ghost icon" ToolTip.Tip="Панели">
         <ctl:StekloIcon Data="{StaticResource IconApp}" />
       </Button>
       <!-- «⋯» — команды сессии (R0.6b) -->
-      <Button Classes="ghost icon" Padding="6" MinHeight="28" ToolTip.Tip="Команды сессии">
+      <Button Classes="ghost icon" ToolTip.Tip="Команды сессии">
         <ctl:StekloIcon Data="{StaticResource IconMore}" />
         <Button.Flyout>
           <dock:DockMenuFlyout Placement="Bottom" MenuSource="{Binding AgentCommands.Menu}" />
         </Button.Flyout>
       </Button>
-      <TextBlock Classes="caption dim" VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis" Margin="4,0,0,0"
+      <TextBlock Classes="caption dim" VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis" Margin="8,0,0,0"
                  Text="{Binding AgentCommands.Note}" IsVisible="{Binding AgentCommands.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
   </Grid>

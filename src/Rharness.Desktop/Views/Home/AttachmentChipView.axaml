@@ -2,10 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="using:Rharness.Desktop.Controls"
              x:Class="Rharness.Desktop.Views.Home.AttachmentChipView">
-  <!-- Чип вложения (features 1.17, R0.4): пилюля 26 px — иконка (картинка / файл) · имя · размер тусклым · «✕» (только в композере:
-       IsRemovable). DataContext — AttachmentItemViewModel (композер) или AttachmentInfo (чипы файлов под репликой в транскрипте);
-       тексты выставляет код-бихайнд по типу DataContext. -->
-  <Border Classes="tile" CornerRadius="{DynamicResource StekloRadiusPill}" Padding="8,0" Height="26" MinHeight="26">
+  <!-- Чип вложения (features 1.17, R0.4): пилюля 28 (= чипы спеки, R0.12a) — иконка (картинка / файл) · имя · размер тусклым · «✕»
+       (только в композере: IsRemovable). DataContext — AttachmentItemViewModel (композер) или AttachmentInfo (чипы файлов под репликой
+       в транскрипте); тексты выставляет код-бихайнд по типу DataContext. -->
+  <Border Classes="tile" CornerRadius="{DynamicResource StekloRadiusPill}" Padding="10,0,6,0" Height="28" MinHeight="28">
     <StackPanel Orientation="Horizontal" Spacing="6">
       <Panel VerticalAlignment="Center">
         <ctl:StekloIcon Data="{StaticResource IconImage}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" IsVisible="{Binding IsImage}" />

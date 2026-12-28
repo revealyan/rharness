@@ -2,8 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ctl="using:Rharness.Desktop.Controls">
 
-  <!-- Шаблоны контролов «Стекла»: StekloIcon · Chip (+ ChoiceChip: 28 px, 13, MaxWidth 160 с многоточием, шеврон 12; выключенный — 0.75) ·
-       StatusDot · ProgressLine · EmptyState · Expander. Свойства — в Controls/*.cs, иконки — Themes/Steklo.Icons.axaml. -->
+  <!-- Шаблоны контролов «Стекла»: StekloIcon · Chip (+ ChoiceChip: 28 px, 14, MaxWidth 160 с многоточием, подпись 12, шеврон 12;
+       выключенный — 0.75; R0.12a: текст 13 → 14 по кадру H и v2 Pick) · StatusDot · ProgressLine · EmptyState · Expander.
+       Свойства — в Controls/*.cs, иконки — Themes/Steklo.Icons.axaml. -->
   <ControlTheme x:Key="{x:Type ctl:StekloIcon}" TargetType="ctl:StekloIcon">
     <Setter Property="Template">
       <ControlTemplate>
@@ -23,7 +24,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource StekloRadiusPill}" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="MinHeight" Value="28" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="MaxWidth" Value="160" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -33,7 +34,7 @@
                 CornerRadius="{TemplateBinding CornerRadius}"
                 Padding="{TemplateBinding Padding}">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <TextBlock Text="{TemplateBinding Label}" Classes="caption" VerticalAlignment="Center"
+            <TextBlock Text="{TemplateBinding Label}" Classes="caption" FontSize="12" VerticalAlignment="Center"
                        IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{TemplateBinding DisplayText}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" />
