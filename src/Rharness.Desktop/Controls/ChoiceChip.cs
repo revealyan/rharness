@@ -6,8 +6,10 @@ using Avalonia.Media;
 
 namespace Rharness.Desktop.Controls;
 
-/// <summary>Вариант <see cref="ChoiceChip"/>: значение (уходит в спеку запуска) и подпись в списке.</summary>
-public sealed record ChipOption(string Value, string Label);
+/// <summary>Вариант <see cref="ChoiceChip"/>: значение (уходит в спеку запуска), подпись в списке; серый (<see cref="IsEnabled"/> false)
+/// показан притушенным с подписью <see cref="Note"/> («не установлен → Установить», R0.11b) и по клику не выбирается, а просит
+/// действия — <see cref="ChoiceChip.OptionActivated"/>.</summary>
+public sealed record ChipOption(string Value, string Label, bool IsEnabled = true, string? Note = null);
 
 /// <summary>
 /// Чип со списком вариантов (кадр H: «Модель ›», «Права ›», «Проект ›»): клик открывает <see cref="MenuFlyout"/>
@@ -50,8 +52,14 @@ public class ChoiceChip : Chip
     /// <summary>Человек выбрал вариант в списке.</summary>
     public event EventHandler<ChipOption>? Selected;
 
+    /// <summary>Нажали серый вариант (не установлен): выбрать нельзя — просим действия (установку).</summary>
+    public event EventHandler<ChipOption>? OptionActivated;
+
     /// <summary>Список открыт (диагностика, тесты).</summary>
     public bool IsDropDownOpen => _flyout?.IsOpen == true;
+
+    /// <summary>Пункты последнего открытого списка в порядке <see cref="Options"/> (диагностика, тесты).</summary>
+    public IReadOnlyList<MenuItem> MenuItems { get; private set; } = Array.Empty<MenuItem>();
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -91,6 +99,13 @@ public class ChoiceChip : Chip
         foreach (var option in Options)
         {
             var current = option.Value == SelectedValue;
+            if (!option.IsEnabled)
+            {
+                // серый: заголовок притушен, под ним подпись акцентом («не установлен → Установить»); клик — не выбор, а просьба действия
+                flyout.Items.Add(GreyItem(option, flyout));
+                continue;
+            }
+
             // выбранный пункт — галочка-иконка набора v2 (IconCheck из Themes/Steklo.Icons.axaml)
             var item = new MenuItem
             {
@@ -109,6 +124,27 @@ public class ChoiceChip : Chip
         }
 
         _flyout = flyout;
+        MenuItems = flyout.Items.OfType<MenuItem>().ToArray();
         flyout.ShowAt(this);
+    }
+
+    private MenuItem GreyItem(ChipOption option, MenuFlyout flyout)
+    {
+        var note = new TextBlock
+        {
+            Text = option.Note ?? string.Empty,
+            Classes = { "caption", "accent" },
+            IsVisible = option.Note is not null,
+        };
+        var item = new MenuItem
+        {
+            Header = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = option.Label, Classes = { "dim" } }, note } },
+        };
+        item.Click += (_, _) =>
+        {
+            OptionActivated?.Invoke(this, option);
+            flyout.Hide();
+        };
+        return item;
     }
 }
