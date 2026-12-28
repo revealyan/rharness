@@ -8,14 +8,16 @@
   </UserControl.Resources>
 
   <!-- Вкладка «Навыки» (features 4.35): слева индекс (поиск skills.sh · «Установить»), справа «Мои» (вкл/выкл · «Удалить»).
-       Внизу — как материализуется. DataContext — SkillsTabViewModel; строка индекса — SkillRegistryItemViewModel, навык — SkillItemViewModel. -->
+       Внизу — как материализуется. R0.12c: как MCP — поле поиска 32 / 14, имя 15 Medium, id/версия meta mono, описание meta 13,
+       кнопки справа на линии имени. DataContext — SkillsTabViewModel; строка индекса — SkillRegistryItemViewModel, навык — SkillItemViewModel. -->
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
-      <TextBlock Classes="title" Text="{Binding Title}" />
-      <TextBlock Classes="caption" TextWrapping="Wrap" Text="Навыки (SKILL.md) из публичного индекса — навыки репозиториев GitHub; включённые видны модели сессии наравне с личными." />
+      <TextBlock Classes="display" Text="{Binding Title}" />
+      <TextBlock Classes="body2 dim" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left"
+                 Text="Навыки (SKILL.md) из публичного индекса — навыки репозиториев GitHub; включённые видны модели сессии наравне с личными." />
     </StackPanel>
     <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
-    <TextBlock DockPanel.Dock="Bottom" Classes="caption dim" Text="{Binding NoteText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+    <TextBlock DockPanel.Dock="Bottom" Classes="meta dim" Text="{Binding NoteText}" TextWrapping="Wrap" Margin="0,12,0,0" />
 
     <ScrollViewer>
       <Grid ColumnDefinitions="*,24,*">
@@ -25,13 +27,13 @@
             <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Реестр" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="ghost" Content="Найти" Command="{Binding SearchCommand}" />
           </Grid>
-          <TextBox Watermark="поиск: pdf, excel, docker…" Text="{Binding Search, Mode=TwoWay}">
+          <TextBox Classes="field search" Watermark="поиск: pdf, excel, docker…" Text="{Binding Search, Mode=TwoWay}">
             <TextBox.KeyBindings>
               <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
             </TextBox.KeyBindings>
           </TextBox>
-          <TextBlock Classes="caption dim" Text="{Binding RegistryStatusText}" TextWrapping="Wrap" />
-          <TextBlock Classes="caption dim" Text="Введите запрос — индекс skills.sh ищет только по слову (без запроса отвечает 400)."
+          <TextBlock Classes="meta dim" Text="{Binding RegistryStatusText}" TextWrapping="Wrap" />
+          <TextBlock Classes="meta dim" Text="Введите запрос — индекс skills.sh ищет только по слову (без запроса отвечает 400)."
                      TextWrapping="Wrap" IsVisible="{Binding RegistryHintVisible}" />
           <ItemsControl ItemsSource="{Binding Registry}">
             <ItemsControl.ItemsPanel>
@@ -43,17 +45,17 @@
               <DataTemplate>
                 <Border Classes="tile">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <StackPanel Spacing="3">
+                    <StackPanel Spacing="2">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
-                        <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding SourceText}" />
+                        <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Name}" />
+                        <TextBlock Classes="meta dim mono" VerticalAlignment="Center" Text="{Binding SourceText}" />
                       </StackPanel>
-                      <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
-                      <TextBlock Classes="body2 danger" Text="{Binding Error}" TextWrapping="Wrap"
+                      <TextBlock Classes="meta" Text="{Binding Description}" TextWrapping="Wrap" />
+                      <TextBlock Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap"
                                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <Button Grid.Column="1" Classes="outline" Content="{Binding InstallText}" Command="{Binding InstallCommand}"
-                            CommandParameter="{Binding}" VerticalAlignment="Top" IsEnabled="{Binding !IsInstalled}" />
+                            CommandParameter="{Binding}" VerticalAlignment="Center" IsEnabled="{Binding !IsInstalled}" />
                   </Grid>
                 </Border>
               </DataTemplate>
@@ -64,7 +66,7 @@
         <!-- Мои -->
         <StackPanel Grid.Column="2" Spacing="8">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Мои" />
-          <TextBlock Classes="caption dim" Text="Навыков нет — установите из реестра слева."
+          <TextBlock Classes="meta dim" Text="Навыков нет — установите из реестра слева."
                      TextWrapping="Wrap" IsVisible="{Binding Skills.Count, Converter={StaticResource IsEmpty}}" />
           <ItemsControl ItemsSource="{Binding Skills}">
             <ItemsControl.ItemsPanel>
@@ -75,19 +77,19 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Classes="tile">
-                  <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
-                      <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
-                      <TextBlock Classes="body2" FontWeight="Medium" Text="{Binding Name}" />
-                      <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Text="{Binding VersionText}" />
-                      <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="2">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
+                        <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
+                        <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="meta dim mono" VerticalAlignment="Center" Text="{Binding VersionText}" />
+                        <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+                      </StackPanel>
+                      <TextBlock Classes="meta dim mono" Text="{Binding Id}" />
+                      <TextBlock Classes="meta" Text="{Binding Description}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Spacing="2">
-                      <TextBlock Classes="caption dim mono" Text="{Binding Id}" />
-                      <TextBlock Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                       <Button Classes="ghost" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
                       <Button Classes="ghost" Content="Удалить" Command="{Binding RemoveCommand}" />
                     </StackPanel>

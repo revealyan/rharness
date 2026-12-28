@@ -6,20 +6,21 @@
   <!-- Вкладка «О программе» (features 5.5): версия и способ установки; блок обновлений — тот же UpdateViewModel, что в карточке
        сайдбара: чекбокс «Проверять обновления автоматически», «Проверить обновления» (нашёл — скачает сам), статус, прогресс,
        «Обновить» (перезапускает; при живых сессиях — вопрос с «Обновить»/«Отмена»), «Напомнить позже» / «Пропустить эту версию»,
-       ошибка текстом. DataContext — AboutTabViewModel. -->
+       ошибка текстом. R0.12c: шапка display 28 · подпись 14 dim; ключ-значение meta 13 dim; чекбокс «Стекло».
+       DataContext — AboutTabViewModel. -->
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
-      <TextBlock Classes="title" Text="{Binding Title}" />
-      <TextBlock Classes="caption" TextWrapping="Wrap"
+      <TextBlock Classes="display" Text="{Binding Title}" />
+      <TextBlock Classes="body2 dim" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left"
                  Text="rharness — оболочка над CLI-агентскими харнесами. Обновления приходят из GitHub Releases дельтами (скачивается только изменённое): проверка в фоне при старте и каждые 4 часа, новая версия скачивается сама и предлагается кнопкой «Обновить» — приложение перезапускается. Перед перезапуском живые сессии предупреждают — они закроются вместе с супервизором." />
     </StackPanel>
 
-    <StackPanel Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
+    <StackPanel Spacing="8" Width="760" HorizontalAlignment="Left">
       <Border Classes="card">
-        <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" Margin="4,2">
-          <TextBlock Classes="caption" Text="ВЕРСИЯ" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Classes="body mono" Text="{Binding VersionText}" Margin="0,0,0,6" />
-          <TextBlock Grid.Row="1" Classes="caption" Text="УСТАНОВКА" VerticalAlignment="Center" />
+        <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8" Margin="4,2">
+          <TextBlock Classes="meta dim" Text="ВЕРСИЯ" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="body mono" Text="{Binding VersionText}" />
+          <TextBlock Grid.Row="1" Classes="meta dim" Text="УСТАНОВКА" VerticalAlignment="Center" />
           <TextBlock Grid.Row="1" Grid.Column="1" Classes="body" Text="{Binding InstallText}" TextWrapping="Wrap" />
         </Grid>
       </Border>
@@ -27,7 +28,8 @@
       <Border Classes="card" IsVisible="{Binding HasUpdater}">
         <StackPanel Spacing="10">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Обновления" />
-          <CheckBox IsChecked="{Binding Update.AutoCheckEnabled}" Content="Проверять обновления автоматически (при старте и каждые 4 часа)" />
+          <CheckBox IsChecked="{Binding Update.AutoCheckEnabled}" Content="Проверять обновления автоматически" />
+          <TextBlock Classes="meta dim" Text="при старте и каждые 4 часа" />
           <TextBlock Classes="body" Text="{Binding Update.StatusText}" TextWrapping="Wrap" />
           <ctl:ProgressLine Percent="{Binding Update.Progress}"
                             IsIndeterminate="{Binding Update.IsChecking}"
@@ -50,9 +52,9 @@
           <Border Classes="tile" Padding="12" IsVisible="{Binding Update.ConfirmBeforeRestart}">
             <StackPanel Spacing="8">
               <TextBlock Classes="body" TextWrapping="Wrap" Text="{Binding Update.ConfirmText}" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="accent" Content="Обновить" Command="{Binding Update.ConfirmCommand}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                 <Button Classes="ghost" Content="Отмена" Command="{Binding Update.CancelRestartCommand}" />
+                <Button Classes="accent" Content="Обновить" Command="{Binding Update.ConfirmCommand}" />
               </StackPanel>
             </StackPanel>
           </Border>

@@ -10,22 +10,23 @@
   </UserControl.Resources>
 
   <!-- Карточка аккаунта (кадр v2 «12 · Настройки — Аккаунты и модели»): имя · «база» · сводка (харнес · вид · провайдер) · detail;
-       справа действия. Под карточкой — строка состояния (точка · статус · маска · когда проверен) и разворот «модели ▾».
-       DataContext — AccountItemViewModel. -->
+       справа действия (по центру строки — v2 «контрол справа»). Под карточкой — строка состояния (точка · статус · маска · когда
+       проверен) и разворот «модели ▾». R0.12c: вторичные подписи meta 13 (было caption 11). DataContext — AccountItemViewModel. -->
   <StackPanel Spacing="8">
     <Border Classes="card">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-        <StackPanel Spacing="4">
+        <StackPanel Spacing="2">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Name}" />
-            <TextBlock Classes="caption accent" Text="база" VerticalAlignment="Center" IsVisible="{Binding IsDefault}" />
+            <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Name}" />
+            <TextBlock Classes="meta accent" Text="база" VerticalAlignment="Center" IsVisible="{Binding IsDefault}" />
           </StackPanel>
-          <TextBlock Classes="caption" Text="{Binding SummaryText}" />
-          <TextBlock Classes="caption dim" Text="{Binding BaseUrlText}" IsVisible="{Binding BaseUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <TextBlock Classes="caption dim mono" Text="{Binding Detail}" TextWrapping="Wrap"
+          <TextBlock Classes="meta" Text="{Binding SummaryText}" TextWrapping="Wrap" />
+          <TextBlock Classes="meta dim" Text="{Binding BaseUrlText}" TextWrapping="Wrap"
+                     IsVisible="{Binding BaseUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Classes="meta dim mono" Text="{Binding Detail}" TextWrapping="Wrap"
                      IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Button Classes="ghost" Content="Проверить" Command="{Binding ValidateCommand}" />
           <Button Classes="ghost" Content="Изменить" Command="{Binding EditCommand}" IsVisible="{Binding IsStored}" />
           <Button Classes="ghost" Content="Удалить" Command="{Binding DeleteCommand}" IsVisible="{Binding IsStored}" />
@@ -37,11 +38,11 @@
     <Grid ColumnDefinitions="*,Auto" Margin="4,0,4,0">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <ctl:StatusDot State="{Binding Status, Converter={StaticResource AccountStatusToDot}}" VerticalAlignment="Center" />
-        <TextBlock Classes="caption" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding StatusText}"
+        <TextBlock Classes="meta" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding StatusText}"
                    Foreground="{Binding Status, Converter={StaticResource AccountStatusBrush}}" />
-        <TextBlock Classes="caption mono" VerticalAlignment="Center" Text="{Binding Mask}" />
-        <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding CheckedText}" />
-        <TextBlock Classes="caption danger" VerticalAlignment="Center" Text="харнес не установлен → Установить"
+        <TextBlock Classes="meta mono" VerticalAlignment="Center" Text="{Binding Mask}" />
+        <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding CheckedText}" />
+        <TextBlock Classes="meta danger" VerticalAlignment="Center" Text="харнес не установлен → Установить"
                    IsVisible="{Binding !HarnessInstalled}" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">

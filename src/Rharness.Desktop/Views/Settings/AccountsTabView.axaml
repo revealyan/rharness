@@ -11,25 +11,25 @@
 
   <!-- Вкладка «Аккаунты и модели» (кадр v2 «12 · Настройки», features 4.1–4.13): шапка с действиями (обнаружить · проверить все ·
        войти · добавить по ключу), форма нового аккаунта/правки, карточки аккаунтов (AccountCardView), «База по умолчанию».
-       DataContext — AccountsTabViewModel. -->
+       R0.12c: шапка — display 28 · подпись 14 dim (v2 шапка 58), статус вкладки meta 13. DataContext — AccountsTabViewModel. -->
   <DockPanel>
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
-      <StackPanel Spacing="4">
-        <TextBlock Classes="title" Text="{Binding Title}" />
-        <TextBlock Classes="caption" TextWrapping="Wrap"
-                   Text="Ключ или вход, который харнес поднимет при запуске. Несколько на провайдера, один — по умолчанию для новых сессий." />
-      </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+    <!-- Шапка (v2 page-h): заголовок и действия в один ряд, подзаголовок — ниже на всю ширину (при кнопках справа в 4 пилюли подпись
+         сжималась до 3 строк) -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <TextBlock Classes="display" Text="{Binding Title}" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="24,0,0,0">
         <Button Classes="ghost" Content="Обнаружить на этом компьютере" Command="{Binding DetectCommand}" />
         <Button Classes="ghost" Content="Проверить все" Command="{Binding ValidateAllCommand}" />
         <Button Classes="ghost" Content="Войти через провайдера" Command="{Binding LoginCommand}" />
         <Button Classes="accent" Content="Добавить аккаунт" Command="{Binding NewAccountCommand}" IsVisible="{Binding SupportsKeyAccounts}" />
       </StackPanel>
+      <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="body2 dim" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left" Margin="0,4,0,0"
+                 Text="Ключ или вход, который харнес поднимет при запуске. Несколько на провайдера, один — по умолчанию для новых сессий." />
     </Grid>
 
-    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
-      <TextBlock Classes="caption" Text="{Binding StatusText}" />
-      <TextBlock Classes="caption accent" Text="{Binding LoginStatusText}" />
+    <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,12">
+      <TextBlock Classes="meta" Text="{Binding StatusText}" />
+      <TextBlock Classes="meta accent" Text="{Binding LoginStatusText}" />
       <TextBlock Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" />
     </StackPanel>
 

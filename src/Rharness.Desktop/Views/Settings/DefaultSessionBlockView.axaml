@@ -2,45 +2,45 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Rharness.Desktop.Views.Settings.DefaultSessionBlockView">
 
-  <!-- «База по умолчанию» (кадр v2 «12», секция «По умолчанию»; features 4.6): строки «имя + подпись» слева, дропдаун справа —
-       аккаунт и модель, которые новая сессия берёт без явных полей (defaults/set). «Сбросить» — убрать базу.
-       DataContext — AccountsTabViewModel. -->
+  <!-- «База по умолчанию» (кадр v2 «12», секция «По умолчанию»; features 4.6): строки-карточки v2 SettingsRow — подпись 15 Medium + meta 13 dim
+       слева, Field 220 справа (R0.12c: было body2/caption и селект слева в колонке 220); аккаунт и модель, которые новая сессия берёт
+       без явных полей (defaults/set). «Сбросить» — убрать базу. DataContext — AccountsTabViewModel. -->
   <Border Classes="card">
-    <StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+    <StackPanel Spacing="12">
       <StackPanel Spacing="2">
         <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="База по умолчанию" />
-        <TextBlock Classes="caption dim" Text="используется в новой сессии, пока не выбрали другое в чипах композера" />
+        <TextBlock Classes="meta dim" Text="используется в новой сессии, пока не выбрали другое в чипах композера" />
       </StackPanel>
-      <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="10">
+      <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="12" Margin="0,4,0,0">
         <StackPanel Spacing="2" VerticalAlignment="Center">
-          <TextBlock Classes="body2" Text="Аккаунт" />
-          <TextBlock Classes="caption dim" Text="ключ или вход, который поднимет харнес" />
+          <TextBlock Classes="body" FontWeight="Medium" Text="Аккаунт" />
+          <TextBlock Classes="meta dim" Text="ключ или вход, который поднимет харнес" />
         </StackPanel>
         <ComboBox Grid.Column="1" ItemsSource="{Binding DefaultAccountOptions}" SelectedItem="{Binding SelectedDefaultAccount, Mode=TwoWay}"
-                  HorizontalAlignment="Stretch" MinHeight="32">
+                  HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding Title}" />
+              <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
 
         <StackPanel Grid.Row="1" Spacing="2" VerticalAlignment="Center">
-          <TextBlock Classes="body2" Text="Модель" />
-          <TextBlock Classes="caption dim" Text="по умолчанию — решает харнес" />
+          <TextBlock Classes="body" FontWeight="Medium" Text="Модель" />
+          <TextBlock Classes="meta dim" Text="по умолчанию — решает харнес" />
         </StackPanel>
         <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding DefaultModelOptions}" SelectedItem="{Binding SelectedDefaultModel, Mode=TwoWay}"
-                  HorizontalAlignment="Stretch" MinHeight="32" IsEnabled="{Binding HasDefaults}">
+                  HorizontalAlignment="Stretch" IsEnabled="{Binding HasDefaults}">
           <ComboBox.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding Title}" />
+              <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
       </Grid>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Classes="ghost" Content="Сбросить" Command="{Binding ResetDefaultsCommand}" IsVisible="{Binding HasDefaults}" />
-        <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding DefaultsText}" />
+        <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding DefaultsText}" />
       </StackPanel>
     </StackPanel>
   </Border>

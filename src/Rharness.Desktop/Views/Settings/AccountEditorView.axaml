@@ -4,52 +4,60 @@
 
   <!-- Форма аккаунта (features 4.1, 4.2, 4.9, 4.10): новый по ключу или правка — имя, провайдер, харнес (для нового, когда харнесов в каталоге
        больше одного — R0.11b), ключ (PasswordChar — не отображается; при правке пусто = не менять), свой base URL за «изменить адрес».
-       Ошибка канала — текстом, форма открыта. DataContext — AccountEditorViewModel. -->
+       Ошибка канала — текстом, форма открыта. R0.12c (v2 модал): подпись meta 13 dim над полем, поле 34 (`.field`), между парами 12,
+       кнопки справа. DataContext — AccountEditorViewModel. -->
   <Border Classes="card">
-    <StackPanel Spacing="10" MaxWidth="640" HorizontalAlignment="Left">
-      <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
-      <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
-        <TextBlock Classes="caption" Text="ИМЯ" VerticalAlignment="Center" />
-        <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" Watermark="как назвать аккаунт" />
+    <StackPanel Spacing="12" Width="640" HorizontalAlignment="Left">
+      <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" Margin="0,0,0,4" />
 
-        <TextBlock Grid.Row="1" Classes="caption" Text="ПРОВАЙДЕР" VerticalAlignment="Center" />
-        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Providers}" SelectedItem="{Binding SelectedProviderOption, Mode=TwoWay}" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="meta dim" Text="Имя" />
+        <TextBox Classes="field" Text="{Binding Name, Mode=TwoWay}" Watermark="как назвать аккаунт" />
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="meta dim" Text="Провайдер" />
+        <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding SelectedProviderOption, Mode=TwoWay}" HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
             <DataTemplate>
               <TextBlock Text="{Binding Title}" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+      </StackPanel>
 
-        <TextBlock Grid.Row="2" Classes="caption" Text="ХАРНЕС" VerticalAlignment="Center" IsVisible="{Binding HasHarnessChoice}" />
-        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding HarnessOptions}" SelectedItem="{Binding SelectedHarnessOption, Mode=TwoWay}"
-                  HorizontalAlignment="Stretch" IsVisible="{Binding HasHarnessChoice}" ToolTip.Tip="Для какого харнеса ключ: аккаунт принадлежит одному харнесу">
+      <StackPanel Spacing="6" IsVisible="{Binding HasHarnessChoice}">
+        <TextBlock Classes="meta dim" Text="Харнес" />
+        <ComboBox ItemsSource="{Binding HarnessOptions}" SelectedItem="{Binding SelectedHarnessOption, Mode=TwoWay}"
+                  HorizontalAlignment="Stretch" ToolTip.Tip="Для какого харнеса ключ: аккаунт принадлежит одному харнесу">
           <ComboBox.ItemTemplate>
             <DataTemplate>
               <TextBlock Text="{Binding Title}" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+      </StackPanel>
 
-        <TextBlock Grid.Row="3" Classes="caption" Text="КЛЮЧ" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
-          <TextBox PasswordChar="•" Text="{Binding ApiKey, Mode=TwoWay}" Watermark="sk-…" />
-          <TextBlock Classes="caption dim" Text="{Binding ApiKeyHint}" TextWrapping="Wrap" />
-        </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock Classes="meta dim" Text="Ключ" />
+        <TextBox Classes="field" PasswordChar="•" Text="{Binding ApiKey, Mode=TwoWay}" Watermark="sk-…" />
+        <TextBlock Classes="meta dim" Text="{Binding ApiKeyHint}" TextWrapping="Wrap" />
+      </StackPanel>
 
-        <TextBlock Grid.Row="4" Classes="caption" Text="АДРЕС" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="4" Grid.Column="1" Spacing="4">
-          <TextBox Text="{Binding BaseUrl, Mode=TwoWay}" Watermark="https://api.z.ai/api/anthropic" IsVisible="{Binding IsBaseUrlVisible}" />
+      <StackPanel Spacing="6">
+        <TextBlock Classes="meta dim" Text="Адрес" />
+        <StackPanel Spacing="6">
+          <TextBox Classes="field" Text="{Binding BaseUrl, Mode=TwoWay}" Watermark="https://api.z.ai/api/anthropic" IsVisible="{Binding IsBaseUrlVisible}" />
           <Button Classes="ghost" Content="{Binding ToggleBaseUrlText}" Command="{Binding ToggleBaseUrlCommand}"
                   HorizontalAlignment="Left" ToolTip.Tip="Стандартный адрес провайдера подходит большинству" />
         </StackPanel>
-      </Grid>
+      </StackPanel>
 
       <TextBlock Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Classes="accent" Content="Сохранить" Command="{Binding SaveCommand}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,4,0,0">
         <Button Classes="ghost" Content="Отмена" Command="{Binding CancelCommand}" />
+        <Button Classes="accent" Content="Сохранить" Command="{Binding SaveCommand}" />
       </StackPanel>
     </StackPanel>
   </Border>

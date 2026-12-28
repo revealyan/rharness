@@ -6,49 +6,51 @@
 
   <!-- Вкладка «Супервизор» (features 4.37, кадр v2 «15 — Статус»): режим · pid · версия · аптайм · пути · живые сессии; «Завершить супервизор»
        с inline-подтверждением, «Перезапустить» выключено (child-режим — делает оболочка); хвост лога; ниже — «Архив и хранение»
-       (StorageBlockView). «Открыть каталог» — code-behind (Process.Start). DataContext — SupervisorTabViewModel. -->
+       (StorageBlockView). «Открыть каталог» — code-behind (Process.Start). R0.12c (v2 модал/SettingsRow): подписи meta 13 dim
+       (было caption 11), колонка 160, строки через 8, пути — переносом (обрезались многоточием), подсказки meta 13.
+       DataContext — SupervisorTabViewModel. -->
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
-      <TextBlock Classes="title" Text="{Binding Title}" />
-      <TextBlock Classes="caption" TextWrapping="Wrap"
+      <TextBlock Classes="display" Text="{Binding Title}" />
+      <TextBlock Classes="body2 dim" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left"
                  Text="Процесс, который держит харнесы, аккаунты, сессии и базу. Здесь — его состояние, журнал и уход за данными." />
     </StackPanel>
     <TextBlock DockPanel.Dock="Top" Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
     <ScrollViewer>
-      <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left">
+      <StackPanel Spacing="8" Width="860" HorizontalAlignment="Left">
       <Border Classes="card">
         <StackPanel Spacing="10">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Статус" />
-          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="6"
+          <Grid ColumnDefinitions="160,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="8"
                 IsVisible="{Binding HasStatus}">
-            <TextBlock Classes="caption" Text="РЕЖИМ" VerticalAlignment="Center" />
+            <TextBlock Classes="meta dim" Text="РЕЖИМ" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
               <ctl:StatusDot State="Ok" VerticalAlignment="Center" />
-              <TextBlock Classes="body2 mono" Text="{Binding ModeText}" VerticalAlignment="Center" />
+              <TextBlock Classes="body mono" Text="{Binding ModeText}" VerticalAlignment="Center" />
             </StackPanel>
-            <TextBlock Grid.Row="1" Classes="caption" Text="ВЕРСИЯ" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="1" Grid.Column="1" Classes="body2" Text="{Binding VersionText}" />
-            <TextBlock Grid.Row="2" Classes="caption" Text="ПРОЦЕСС" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Classes="meta dim" Text="ВЕРСИЯ" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="body" Text="{Binding VersionText}" />
+            <TextBlock Grid.Row="2" Classes="meta dim" Text="ПРОЦЕСС" VerticalAlignment="Center" />
             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-              <TextBlock Classes="body2 mono" Text="{Binding PidText}" />
-              <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding StartedText, StringFormat='запущен {0}'}" />
-              <TextBlock Classes="caption dim" VerticalAlignment="Center" Text="{Binding UptimeText, StringFormat='работает {0}'}" />
+              <TextBlock Classes="body mono" Text="{Binding PidText}" />
+              <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding StartedText, StringFormat='запущен {0}'}" />
+              <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding UptimeText, StringFormat='работает {0}'}" />
             </StackPanel>
-            <TextBlock Grid.Row="3" Classes="caption" Text="СЕССИИ" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="3" Grid.Column="1" Classes="body2" Text="{Binding SessionsLiveText}" />
-            <TextBlock Grid.Row="4" Classes="caption" Text="ДАННЫЕ" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-              <TextBlock Classes="caption mono" VerticalAlignment="Center" Text="{Binding DataDir}" TextTrimming="CharacterEllipsis" MaxWidth="460" />
-              <Button Classes="ghost" Content="Открыть каталог" Command="{Binding OpenDataDirCommand}" />
-            </StackPanel>
-            <TextBlock Grid.Row="5" Classes="caption" Text="БАЗА" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="12">
-              <TextBlock Classes="caption mono dim" VerticalAlignment="Center" Text="{Binding DbPath}" TextTrimming="CharacterEllipsis" MaxWidth="460" />
-              <Button Classes="ghost" Content="Открыть лог" Command="{Binding OpenLogCommand}" IsVisible="{Binding HasLogFile}" />
-            </StackPanel>
+            <TextBlock Grid.Row="3" Classes="meta dim" Text="СЕССИИ" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Classes="body" Text="{Binding SessionsLiveText}" />
+            <TextBlock Grid.Row="4" Classes="meta dim" Text="ДАННЫЕ" VerticalAlignment="Top" Margin="0,4,0,0" />
+            <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Classes="meta mono" VerticalAlignment="Center" Text="{Binding DataDir}" TextWrapping="Wrap" ToolTip.Tip="{Binding DataDir}" />
+              <Button Grid.Column="1" Classes="ghost" Content="Открыть каталог" Command="{Binding OpenDataDirCommand}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="5" Classes="meta dim" Text="БАЗА" VerticalAlignment="Top" Margin="0,4,0,0" />
+            <Grid Grid.Row="5" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding DbPath}" TextWrapping="Wrap" ToolTip.Tip="{Binding DbPath}" />
+              <Button Grid.Column="1" Classes="ghost" Content="Открыть лог" Command="{Binding OpenLogCommand}" IsVisible="{Binding HasLogFile}" VerticalAlignment="Center" />
+            </Grid>
           </Grid>
-          <TextBlock Classes="caption dim" Text="Статус ещё не получен" IsVisible="{Binding !HasStatus}" />
+          <TextBlock Classes="meta dim" Text="Статус ещё не получен" IsVisible="{Binding !HasStatus}" />
         </StackPanel>
       </Border>
 
@@ -71,20 +73,20 @@
           </Border>
           <TextBlock Classes="body2 success" Text="{Binding ShutdownText}" TextWrapping="Wrap"
                      IsVisible="{Binding ShutdownText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <TextBlock Classes="caption dim" Text="{Binding RestartHint}" TextWrapping="Wrap" />
+          <TextBlock Classes="meta dim" Text="{Binding RestartHint}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 
       <Border Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Журнал" />
-          <TextBlock Classes="caption dim" Text="Последние 200 строк stderr супервизора — диагностика запуска харнесов и ошибок; протокол в лог не пишет." />
+          <TextBlock Classes="meta dim" Text="Последние 200 строк stderr супервизора — диагностика запуска харнесов и ошибок; протокол в лог не пишет." TextWrapping="Wrap" />
           <Border Classes="code" MaxHeight="220">
             <ScrollViewer>
               <SelectableTextBlock Text="{Binding LogText}" TextWrapping="NoWrap" FontSize="12" />
             </ScrollViewer>
           </Border>
-          <TextBlock Classes="caption dim" Text="Журнал пуст" IsVisible="{Binding IsLogEmpty}" />
+          <TextBlock Classes="meta dim" Text="Журнал пуст" IsVisible="{Binding IsLogEmpty}" />
         </StackPanel>
       </Border>
 
