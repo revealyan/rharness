@@ -13,7 +13,8 @@
        скрепка, drag&drop, Ctrl+V картинки) над полем «Написать агенту…» (Enter — отправить, Shift+Enter — строка), ряд чипов одной
        строкой = спека запуска (ComposerRow: только значения, пустые скрыты, ≤3 видимых, остальные под «⋯»; подпись — в подсказке),
        справа «этот ПК», контекст-метр (кольцо + %, клик — поповер с токенами) и круглая кнопка отправки; пока идёт ход — на её месте
-       круглая «Прервать» (иконка стоп). Ошибка — красной строкой. Зазор между элементами бара 8 (R0.12a). DataContext — SessionViewModel;
+       круглая «Прервать» (иконка стоп). Ошибка — красной строкой. Зазоры (R0.12a): внутри ряда значений 6 (значения длинные — при 8 «⋯»
+       обрезался краем ряда), между группами (скрепка → ряд → «этот ПК» · кольцо · отправка) 8. DataContext — SessionViewModel;
        DataContext ряда чипов — ComposerRow (код-бихайнд). Файлы на карточку — drag&drop (код-бихайнд). -->
   <Border Classes="card" CornerRadius="{DynamicResource StekloRadiusXLarge}" Padding="14,10,14,12"
           DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDrop" Name="Card">
@@ -66,11 +67,11 @@
         </Button>
 
         <!-- ряд чипов: одна строка, без переноса; DataContext — ComposerRow (код-бихайнд) -->
-        <StackPanel x:Name="ChipsRow" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" ClipToBounds="True">
+        <StackPanel x:Name="ChipsRow" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" ClipToBounds="True">
           <ItemsControl ItemsSource="{Binding Visible}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="8" />
+                <StackPanel Orientation="Horizontal" Spacing="6" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -88,7 +89,7 @@
                 <ItemsControl ItemsSource="{Binding Overflow}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal" Spacing="8" />
+                      <StackPanel Orientation="Horizontal" Spacing="6" />
                     </ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
