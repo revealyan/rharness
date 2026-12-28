@@ -8,7 +8,7 @@ namespace Rharness.Presentation.Settings;
 /// Новый требует ключ; при правке пустое поле ключа — не менять. <see cref="SaveCommand"/> вызывает сохранение вкладки
 /// (accounts/create или update), ошибка канала — текстом в <see cref="Error"/>, форма остаётся открытой.
 /// </summary>
-public sealed class AccountEditorViewModel : ViewModelBase
+public sealed partial class AccountEditorViewModel : ViewModelBase
 {
     private readonly Func<AccountEditorViewModel, Task> _save;
     private readonly Action _cancel;
@@ -110,81 +110,8 @@ public sealed class AccountEditorViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Харнес, для которого аккаунт (features 4.1 «рядом выбор харнеса»; R0.11b — в каталоге Codex): список — каталог, ставит
-    /// вкладка (<see cref="SetHarnesses"/>). Только для нового: аккаунт по ключу принадлежит одному харнесу
-    /// (<c>AccountInfo.harness</c>), при правке — как у аккаунта.
-    /// </summary>
-    public IReadOnlyList<ChipOption<string>> HarnessOptions
-    {
-        get => _harnessOptions;
-        private set
-        {
-            _harnessOptions = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(HasHarnessChoice));
-            OnPropertyChanged(nameof(SelectedHarnessOption));
-        }
-    }
-
-    /// <summary>Выбор харнеса показан, только когда их в каталоге больше одного и аккаунт новый.</summary>
-    public bool HasHarnessChoice => IsNew && HarnessOptions.Count > 1;
-
-    public string SelectedHarness
-    {
-        get => _selectedHarness;
-        set
-        {
-            if (Set(ref _selectedHarness, value))
-            {
-                OnPropertyChanged(nameof(SelectedHarnessOption));
-            }
-        }
-    }
-
-    /// <summary>Та же выборка для ComboBox: пункт списка по значению (нет в списке — первый).</summary>
-    public ChipOption<string> SelectedHarnessOption
-    {
-        get => HarnessOptions.FirstOrDefault(option => option.Value == SelectedHarness) ?? HarnessOptions[0];
-        set
-        {
-            if (value is not null)
-            {
-                SelectedHarness = value.Value;
-            }
-        }
-    }
-
-    internal void SetHarnesses(IReadOnlyList<string> names, string? preferred)
-    {
-        HarnessOptions = names.Count > 0 ? names.Select(name => new ChipOption<string>(name, HarnessNames.Title(name))).ToArray() : HarnessOptions;
-        if (preferred is not null && names.Contains(preferred, StringComparer.OrdinalIgnoreCase))
-        {
-            SelectedHarness = preferred;
-        }
-    }
-
     /// <summary>Ключ — PasswordBox (секрет), в view-model попадает строкой; подсказка при правке: пусто — не менять.</summary>
     public string ApiKeyHint => IsNew ? "ключ провайдера — хранится у супервизора, в канале только при сохранении" : "оставьте пустым, чтобы не менять ключ";
-
-    /// <summary>Свой base URL спрятан за «изменить адрес»: большинству нужен стандартный (features 4.2).</summary>
-    public bool IsBaseUrlVisible
-    {
-        get => _isBaseUrlVisible;
-        private set => Set(ref _isBaseUrlVisible, value);
-    }
-
-    public string ToggleBaseUrlText => IsBaseUrlVisible ? "стандартный адрес" : "изменить адрес";
-
-    /// <summary>Скрывает поле и сбрасывает адрес на стандартный (пустая строка) — «accounts/update» поймёт как сброс.</summary>
-    public RharnessCommand ToggleBaseUrlCommand { get; }
-
-    /// <summary>Свой base URL; пусто — стандартный для провайдера (features 4.2).</summary>
-    public string BaseUrl
-    {
-        get => _baseUrl;
-        set => Set(ref _baseUrl, value);
-    }
 
     /// <summary>Ключ; в канале уходит только в create / update, обратно не приходит (features 4.10).</summary>
     public string ApiKey
