@@ -41,7 +41,7 @@ public abstract partial class HeadlessTest
     private static async Task<(AppViewModel App, MainWindow Window)> ConnectAsync(FakeSupervisor supervisor, IUpdater? updater, IClientSettingsStore? settings,
         IShellLayoutStore? layoutStore, IFolderPicker? folderPicker)
     {
-        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher(), updater, settings: settings, folderPicker: folderPicker, layoutStore: layoutStore);
+        var app = new AppViewModel(new FakeSupervisorFactory(supervisor), new UiDispatcher(), updater, settings: settings, folderPicker: folderPicker, layoutStore: layoutStore ?? new MemoryShellLayoutStore());
         var window = new MainWindow(app);
         window.Show();
         await app.ConnectAsync();

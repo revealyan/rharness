@@ -10,4 +10,9 @@
     <ProjectReference Include="..\..\src\Rharness.Desktop\Rharness.Desktop.csproj" />
   </ItemGroup>
 
+
+  <!-- Настройки xunit: классы по очереди (один headless-Avalonia на процесс) -->
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

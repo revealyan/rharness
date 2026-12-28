@@ -1,0 +1,4 @@
+{
+  // headless-тесты делят один Avalonia и переменные окружения процесса — классы по очереди (FilesPanelViewTests, 2026-12-28)
+  "parallelizeTestCollections": false
+}
