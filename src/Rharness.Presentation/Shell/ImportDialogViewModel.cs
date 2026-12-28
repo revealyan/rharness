@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using Rharness.Client;
 using Rharness.Protocol;
 
@@ -160,7 +161,7 @@ public sealed class ImportDialogViewModel : ViewModelBase
         }
         catch (Exception e)
         {
-            _dispatcher.Post(() => Error = ErrorText.Describe(e));
+            _dispatcher.Post(() => Error = DescribeImportError(e));
         }
         finally
         {
@@ -171,6 +172,14 @@ public sealed class ImportDialogViewModel : ViewModelBase
             });
         }
     }
+
+    /// <summary>Ошибка импорта: файл чужой сессии исчез между списком и импортом (-32602 <c>nativeId notFound</c>) — по-русски; прочее — <see cref="ErrorText.Describe"/>.</summary>
+    private static string DescribeImportError(Exception error) =>
+        error is RpcException { Code: (int)RpcErrorCode.InvalidParams } rpc
+        && rpc.Details is { ValueKind: JsonValueKind.Object } details
+        && details.TryGetProperty("field", out var field) && field.ValueKind == JsonValueKind.String && field.GetString() == "nativeId"
+            ? "Чужая сессия не найдена в родном хранилище — возможно, файл удалён. Обновите список."
+            : ErrorText.Describe(error);
 
     private void ApplyFilter()
     {
