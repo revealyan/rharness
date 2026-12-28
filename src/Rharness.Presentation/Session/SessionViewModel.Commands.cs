@@ -32,6 +32,7 @@ public sealed partial class SessionViewModel
             TitleChanged?.Invoke(this);
         }
 
+        RememberAttachments(attachments); // до реплики: эскизы резолвят байты по имени при создании UserMessageItem (находка теста R0.4b)
         var message = NewUserMessage(text, DateTime.UtcNow, AttachmentInfo.FromAll(attachments), IsRunning);
         _pendingUser.Enqueue(message);
         if (!IsRunning)
@@ -39,7 +40,6 @@ public sealed partial class SessionViewModel
             Panels.Changes.BeginTurn();
         }
 
-        RememberAttachments(attachments);
         Add(message);
         _turnEnded = NewTurnSignal();
         IsRunning = true;
