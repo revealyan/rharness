@@ -650,7 +650,7 @@ Slash-команда — обычный ход: пока ход идёт → `SE
 
 | метод | params | result | ошибки |
 |---|---|---|---|
-| `remote/status` | `{}` | `RemoteStatusResult`: `{enabled, transport?, url?, token?, connectedClients, port?, bindAddress?, expiresAt?, allowStart, addresses?}`; выключен — `{enabled: false, connectedClients: 0}`. Токен возвращается — он нужен оболочке для QR | — |
+| `remote/status` | `{}` | `RemoteStatusResult`: `{enabled, transport?, url?, token?, connectedClients, port?, bindAddress?, expiresAt?, allowStart, addresses?, clients?}`; выключен — `{enabled: false, connectedClients: 0}`. Токен возвращается — он нужен оболочке для QR; `clients` (R0.10b, аддитивно) — `[{clientId, name, connectedAt}]` подключённых телефонов для списка с «Отозвать» (`name` — из `clientInfo.name` handshake); у старого супервизора поля нет — оболочка показывает только счётчик | — |
 | `remote/enable` | `{port?, bindToLan?, ttlMinutes?, allowStart?}` | `{url, token, expiresAt, port, bindAddress, allowStart, addresses: RemoteAddress[]}` — **новый токен**; повторный вызов перенастраивает: прежний глушится, подключения рвутся, `port` без указания сохраняется от текущего включения (закладка телефона остаётся верной) | -32602 (`port: outOfRange` — не 1–65535; `port: inUse`; `ttlMinutes: outOfRange` — не 0–10080), -32603 (`listen failed`, `detail`) |
 | `remote/disable` | `{}` | `{}` — слушатель снят, все подключения закрыты корректным Close-кадром (`1000 «closed»`, handshake до 3 с); повторно — тоже `{}` | — |
 | `remote/revoke` | `{clientId?}` | `{}` — с `clientId`: закрыть одно подключение (токен жив); без: все и **новый токен** (настройки и порт прежние — старый QR гаснет); выключен — `{}` | -32602 (`clientId: notFound`) |
