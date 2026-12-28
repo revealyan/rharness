@@ -9,12 +9,14 @@
     <conv:OrDash x:Key="OrDash" />
   </UserControl.Resources>
 
-  <!-- Композер (кадр H, features 10.1, 10.2; v2: радиус 20, отступы 14/12/10, низ 18): карточка снизу чата — поле «Написать
-       агенту…» (Enter — отправить, Shift+Enter — строка), ряд чипов одной строкой = спека запуска (ComposerRow: только значения,
-       пустые скрыты, ≤3 видимых, остальные под «⋯»; подпись — в подсказке), справа «этот ПК», контекст-метр (кольцо + %, клик —
-       поповер с токенами) и круглая кнопка отправки; пока идёт ход — на её месте круглая «Прервать» (иконка стоп). Ошибка — красной строкой.
-       DataContext — SessionViewModel; DataContext ряда чипов — ComposerRow (код-бихайнд). -->
-  <Border Classes="card" CornerRadius="{DynamicResource StekloRadiusXLarge}" Padding="14,10,14,12">
+  <!-- Композер (кадр H, features 10.1, 10.2; v2: радиус 20, отступы 14/12/10, низ 18): карточка снизу чата — чипы вложений (R0.4:
+       скрепка, drag&drop, Ctrl+V картинки) над полем «Написать агенту…» (Enter — отправить, Shift+Enter — строка), ряд чипов одной
+       строкой = спека запуска (ComposerRow: только значения, пустые скрыты, ≤3 видимых, остальные под «⋯»; подпись — в подсказке),
+       справа «этот ПК», контекст-метр (кольцо + %, клик — поповер с токенами) и круглая кнопка отправки; пока идёт ход — на её месте
+       круглая «Прервать» (иконка стоп). Ошибка — красной строкой. DataContext — SessionViewModel; DataContext ряда чипов — ComposerRow
+       (код-бихайнд). Файлы на карточку — drag&drop (код-бихайнд). -->
+  <Border Classes="card" CornerRadius="{DynamicResource StekloRadiusXLarge}" Padding="14,10,14,12"
+          DragDrop.AllowDrop="True" DragDrop.DragOver="OnDragOver" DragDrop.Drop="OnDrop" Name="Card">
     <StackPanel Spacing="8">
       <!-- Закрытая сессия (R0.3): «Продолжить сессию» — режим возобновления; в режиме — подсказка и «Отмена» (назад к новой сессии) -->
       <Border Classes="tile" CornerRadius="8" Padding="10,6" IsVisible="{Binding CanResume}">
@@ -38,15 +40,29 @@
           </Button>
         </Grid>
       </Border>
+      <!-- вложения (R0.4): чипы над полем, переносятся строкой -->
+      <ItemsControl ItemsSource="{Binding Composer.Attachments}" IsVisible="{Binding Composer.HasAttachments}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <home:AttachmentChipView Margin="0,0,6,4" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
       <TextBox x:Name="Input" Text="{Binding Composer.Text, Mode=TwoWay}"
                Watermark="Написать агенту…" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="28" MaxHeight="160"
                VerticalContentAlignment="Top" BorderThickness="0" Background="Transparent" Padding="10,4" />
       <TextBlock Classes="meta danger" Text="{Binding Composer.Error}" TextWrapping="Wrap" Margin="10,0"
                  IsVisible="{Binding Composer.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-        <!-- «+» — файлы и навыки (заглушка) -->
-        <Button Classes="ghost" Padding="0" Width="28" Height="28" MinHeight="0" VerticalAlignment="Center" ToolTip.Tip="Файлы и навыки — позже">
-          <ctl:StekloIcon Data="{StaticResource IconPlus}" />
+        <!-- скрепка: файлы и картинки (R0.4, features 1.17) -->
+        <Button Classes="ghost" Padding="0" Width="28" Height="28" MinHeight="0" VerticalAlignment="Center" Name="AttachButton"
+                ToolTip.Tip="Прикрепить файл или картинку — или перетащите на поле, Ctrl+V — картинка из буфера">
+          <ctl:StekloIcon Data="{StaticResource IconClip}" />
         </Button>
 
         <!-- ряд чипов: одна строка, без переноса; DataContext — ComposerRow (код-бихайнд) -->
@@ -123,7 +139,7 @@
             <ctl:StekloIcon Data="{StaticResource IconUp}" Foreground="{DynamicResource StekloOnAccentBrush}" />
           </Button>
           <Button Classes="accent" Width="34" Height="34" MinHeight="0" Padding="0" VerticalAlignment="Center"
-                  ToolTip.Tip="Прервать" Command="{Binding InterruptCommand}"
+                  ToolTip.Tip="Прервать (Esc)" Command="{Binding InterruptCommand}"
                   IsVisible="{Binding IsRunning}">
             <ctl:StekloIcon Data="{StaticResource IconStop}" Foreground="{DynamicResource StekloOnAccentBrush}" />
           </Button>

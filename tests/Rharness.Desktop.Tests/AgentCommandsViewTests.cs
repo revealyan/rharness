@@ -33,7 +33,7 @@ public sealed class AgentCommandsViewTests : HeadlessTest
         await WindowAsync(supervisor, async (app, window) =>
         {
             var session = await SessionScenario.StartedAsync(app, window);
-            await Ui.UntilAsync(() => session.AgentCommands.Menu.Count == 8);
+            await Ui.UntilAsync(() => session.AgentCommands.Menu.Count == 9); // R0.4b: + «Перенести в новую сессию»
             supervisor.Event("s_1", 2, "turnEnd", TurnEnd); // ход старта кончился
             await Ui.SettleAsync(app);
             window.UpdateLayout();
@@ -47,27 +47,27 @@ public sealed class AgentCommandsViewTests : HeadlessTest
             Assert.Single(menu.All<Separator>());
             Assert.NotNull(menu.All<TextBlock>(text => text.Text == "инструкции" && text.IsEffectivelyVisible).FirstOrDefault());
             Assert.Same(session.InterruptCommand, items[0].Command);
-            Assert.True(items[5].IsEffectivelyEnabled); // ход не идёт — /cost доступна
+            Assert.True(items[7].IsEffectivelyEnabled); // ход не идёт — /cost доступна
             window.Snapshot("r06-commands", popup);
 
             // ход идёт — slash-пункты тусклые; кончился — снова доступны (меню открыто)
             supervisor.Event("s_1", 3, "textDelta", """{"text":"Думаю"}""");
             await Ui.SettleAsync(app);
             popup.UpdateLayout();
-            Assert.False(items[5].IsEffectivelyEnabled);
+            Assert.False(items[7].IsEffectivelyEnabled);
             supervisor.Event("s_1", 4, "turnEnd", TurnEnd);
             await Ui.SettleAsync(app);
             popup.UpdateLayout();
-            Assert.True(items[5].IsEffectivelyEnabled);
+            Assert.True(items[7].IsEffectivelyEnabled);
 
-            popup.Click(items[5]); // /cost
+            popup.Click(items[7]); // /cost
             await Ui.UntilAsync(() => supervisor.Count(Methods.SessionCommand) == 1);
             var call = supervisor.Request(Methods.SessionCommand).Params(ProtocolJson.Wire.SessionCommandParams);
             Assert.Equal(("s_1", "cost"), (call.SessionId, call.Command));
 
             // SESSION_BUSY (супервизор так ответил на команду при простое) — заметка в шапке, не ошибка композера
             busy = true;
-            ((ICommand)session.AgentCommands.Menu[6].Command!).Execute(null);
+            ((ICommand)session.AgentCommands.Menu[7].Command!).Execute(null); // /cost
             await Ui.UntilAsync(() => session.AgentCommands.Note is not null);
             window.UpdateLayout();
             Assert.NotNull(window.VisibleText("Предыдущий ход ещё идёт — команда не отправлена."));

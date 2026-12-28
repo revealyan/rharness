@@ -50,7 +50,7 @@
   <!-- Строка сайдбара (кадр H; R0.3 — дерево): 34 px, одна строка — точка статуса · имя · время справа тусклым; hover — белое 6 %;
        активная — заливка (белое 10 %) и полоска акцента слева. Дочерняя строка (IsChild): отступ 16 и вертикальная линия слева;
        родитель с дочерними — шеврон сворачивания перед точкой. Закрытая/умершая — притушена (класс dimmed). Клик — Shell.OpenCommand,
-       двойной клик — переименовать, правая кнопка — меню (Продолжить · Переименовать · Архивировать/Восстановить · Закрыть).
+       двойной клик — переименовать, правая кнопка — меню (Продолжить · Переименовать · Перенести в новую сессию · Архивировать/Восстановить · Закрыть).
        Команды — через ссылку Shell на строке (попап меню не видит предков основного дерева). DataContext — SessionListItemViewModel. -->
   <Button Classes="row" Classes.dimmed="{Binding IsDimmed}" Height="34" ToolTip.Tip="{Binding Subtitle}"
           Command="{Binding Shell.OpenCommand}" CommandParameter="{Binding}"
@@ -59,6 +59,8 @@
       <home:CardsMenuFlyout>
         <MenuItem Header="Продолжить" Command="{Binding Shell.ResumeSessionCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsLive}" />
         <MenuItem Header="Переименовать" Command="{Binding Shell.RenameSessionCommand}" CommandParameter="{Binding}" />
+        <MenuItem Header="Перенести в новую сессию" Command="{Binding Shell.HandoffCommand}" CommandParameter="{Binding}"
+                  ToolTip.Tip="Саммари этой сессии станет первым сообщением новой — с чистым контекстом" />
         <MenuItem Header="Архивировать" Command="{Binding Shell.ArchiveCommand}" CommandParameter="{Binding}" IsVisible="{Binding !IsArchived}" />
         <MenuItem Header="Восстановить" Command="{Binding Shell.UnarchiveCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsArchived}" />
         <MenuItem Header="Закрыть" Command="{Binding Shell.CloseSessionCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsLive}" />

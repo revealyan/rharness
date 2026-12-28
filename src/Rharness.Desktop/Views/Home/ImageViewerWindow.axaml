@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Rharness.Desktop.Views.Home.ImageViewerWindow"
+        Title="Картинка"
+        SystemDecorations="None" ExtendClientAreaToDecorationsHint="True"
+        Background="#FF0b0c0f" WindowStartupLocation="CenterOwner" SizeToContent="WidthAndHeight"
+        MaxWidth="1400" MaxHeight="900" MinWidth="320" MinHeight="240" ShowInTaskbar="False"
+        KeyDown="OnKeyDown" Tapped="OnTapped" Cursor="Hand" CanResize="False">
+  <!-- Картинка в полный размер (features 1.5, R0.4): эскиз в транскрипте → отдельное окно без рамки, картинка вписывается
+       в экран, Esc или клик — закрыть; внизу имя. DataContext — TranscriptImageItem. -->
+  <Panel>
+    <Image Name="Full" Stretch="Uniform" MaxWidth="1360" MaxHeight="820" Margin="20,20,20,36" />
+    <TextBlock Classes="caption dim" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
+               Text="{Binding Name}" />
+  </Panel>
+</Window>

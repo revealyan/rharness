@@ -34,7 +34,7 @@ public sealed partial class ComposerViewModel
         }
 
         Error = null;
-        Attachments.Add(new AttachmentItemViewModel(attachment));
+        Add(new AttachmentItemViewModel(attachment));
         return true;
     }
 
@@ -50,10 +50,16 @@ public sealed partial class ComposerViewModel
         return added;
     }
 
-    public void Remove(AttachmentItemViewModel item)
+    internal void Remove(AttachmentItemViewModel item)
     {
         Attachments.Remove(item);
         Error = null;
+    }
+
+    private void Add(AttachmentItemViewModel item)
+    {
+        item.Bind(this);
+        Attachments.Add(item);
     }
 
     /// <summary>Убрать все чипы (после отправки, при сбросе).</summary>
@@ -66,7 +72,7 @@ public sealed partial class ComposerViewModel
         {
             if (!Attachments.Any(existing => existing.Name == item.Name))
             {
-                Attachments.Add(item);
+                Add(item);
             }
         }
     }

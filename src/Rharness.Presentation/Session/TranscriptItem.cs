@@ -42,6 +42,8 @@ public sealed class UserMessageItem(string text, DateTime at, IReadOnlyList<Atta
         .Select(info => new TranscriptImageItem(info.Name, info.Mime, resolve?.Invoke(info.Name)))
         .ToArray() ?? [];
 
+    public bool HasImages => Images.Count > 0;
+
     /// <summary>Файлы (не картинки) — чипами под текстом.</summary>
     public IReadOnlyList<AttachmentInfo> Files { get; } = attachments?
         .Where(info => !AttachmentFiles.IsImage(info.Mime))
@@ -78,6 +80,8 @@ public sealed class AssistantTextItem : TranscriptItem
 
     /// <summary>Картинки в ответе — эскизами; пусто, пока харнес не присылает image-блоки.</summary>
     public IReadOnlyList<TranscriptImageItem> Images { get; } = [];
+
+    public bool HasImages => Images.Count > 0;
 
     /// <summary>Текст ещё растёт — курсор/анимация печатающегося текста.</summary>
     public bool IsStreaming

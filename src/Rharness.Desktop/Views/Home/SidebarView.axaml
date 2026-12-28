@@ -39,6 +39,15 @@
             <TextBlock Grid.Column="1" Classes="meta dim" Text="{Binding Shell.ArchiveText}" VerticalAlignment="Center" />
           </Grid>
         </Button>
+        <!-- «Импорт» (features 2.5, R0.4): чужие сессии Claude Code из терминала → диалог foreign/list -->
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                Command="{Binding Shell.OpenImportCommand}" ToolTip.Tip="Сессии Claude Code, начатые в терминале — импортировать в rharness" Name="ImportButton">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <ctl:StekloIcon VerticalAlignment="Center" Size="14" Data="{StaticResource IconImport}" Foreground="{DynamicResource StekloDimBrush}" />
+            <TextBlock Grid.Column="1" Text="Импорт" VerticalAlignment="Center" />
+            <ctl:StekloIcon Grid.Column="2" Size="12" VerticalAlignment="Center" Data="{StaticResource IconChevronRight}" Foreground="{DynamicResource StekloDimBrush}" />
+          </Grid>
+        </Button>
 
         <StackPanel DockPanel.Dock="Top">
           <!-- табы машин: пока одна — локальный супервизор -->
