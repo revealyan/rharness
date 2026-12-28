@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="Rharness.Desktop.Views.Home.BrowserPanelView">
+  <UserControl.Styles>
+    <!-- Кнопки тулбара и вкладок: 22 px, без фона, тусклые; hover — белое 10 % (как close в DockPanelView) -->
+    <Style Selector="Button.tool">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tool /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+    <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource StekloFaintBrush}" />
+    </Style>
+    <!-- Вкладка: заголовок (title страницы) кнопкой, рядом «✕»; активная — фон белое 10 % -->
+    <Style Selector="Border.tab">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="2,0,0,0" />
+      <Setter Property="Margin" Value="0,0,2,0" />
+    </Style>
+    <Style Selector="Border.tab.active">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+    </Style>
+    <Style Selector="Button.tab">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Border.tab.active Button.tab">
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.tab /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.tab.active Button.tab /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+    <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <!-- Адресная строка: компактный TextBox на всю ширину -->
+    <Style Selector="TextBox.address">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Watermark" Value="адрес — Enter" />
+    </Style>
+    <!-- Плитка домашней страницы в заглушке движка (нет WebView2): как a.tile домашнего HTML -->
+    <Style Selector="Button.tile">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource StekloCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloLineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Содержимое панели «Браузер» (features 3.7, R0.9a; шапка — у DockPanelView): полоса вкладок (title страницы, «✕», «+»),
+       тулбар «назад / вперёд / перезагрузить / домой» + адресная строка (Enter — переход), страница — WebView2Host (ставит
+       code-behind при подключении к окну) или заглушка: причина + плитки портов, если движок недоступен. DataContext — BrowserViewModel. -->
+  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+      <ItemsControl ItemsSource="{Binding Tabs}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="tab" Classes.active="{Binding IsActive}">
+              <Grid ColumnDefinitions="*,Auto">
+                <Button Grid.Column="0" Classes="tab" Command="{Binding ActivateCommand}" ToolTip.Tip="{Binding Url}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding Title}" Classes="caption" MaxWidth="120" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Text="…" Classes="caption dim" IsVisible="{Binding IsLoading}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="1" Classes="tool" Command="{Binding CloseCommand}" Content="✕" Width="18" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Grid.Column="1" Classes="caption dim" Text="{Binding ActiveTab.Title}" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsEngineAvailable}" />
+      <Button Grid.Column="2" Classes="tool" Command="{Binding NewTabCommand}" Content="+" Width="26" ToolTip.Tip="Новая вкладка" />
+    </Grid>
+
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="2">
+      <Button Grid.Column="0" Classes="tool" Command="{Binding GoBackCommand}" Content="←" ToolTip.Tip="Назад" />
+      <Button Grid.Column="1" Classes="tool" Command="{Binding GoForwardCommand}" Content="→" ToolTip.Tip="Вперёд" />
+      <Button Grid.Column="2" Classes="tool" Command="{Binding ReloadCommand}" Content="⟳" ToolTip.Tip="Перезагрузить" />
+      <Button Grid.Column="3" Classes="tool" Command="{Binding HomeCommand}" Content="⌂" ToolTip.Tip="Домашняя страница" />
+      <TextBox x:Name="AddressLine" Grid.Column="4" Classes="address" Text="{Binding Address, Mode=TwoWay}" Margin="6,0,0,0" />
+    </Grid>
+
+    <!-- Страница: фиксированная высота — колонка dock прокручивается, панель по содержимому; HWND движка без высоты сам не растёт.
+         Изменяемая высота — полировка (R0.12). -->
+    <Grid Grid.Row="2" Height="480">
+      <ContentControl x:Name="Page" IsVisible="{Binding IsEngineAvailable}" />
+      <StackPanel IsVisible="{Binding !IsEngineAvailable}" Spacing="8">
+        <Border Background="{DynamicResource StekloCardBrush}" BorderBrush="{DynamicResource StekloLineBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+          <StackPanel Spacing="6" MaxWidth="360">
+            <TextBlock Classes="meta" TextWrapping="Wrap" Text="{Binding UnavailableReason}" />
+            <Button Classes="accent" HorizontalAlignment="Left" Content="Установить →" Tag="{Binding UnavailableHelpUrl}"
+                    Click="OnHelpClick" IsVisible="{Binding UnavailableHelpUrl, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+        <TextBlock Classes="caption dim" Text="Домашняя страница · локальные порты сессии" IsVisible="{Binding IsHome}" />
+        <ItemsControl ItemsSource="{Binding Links}" IsVisible="{Binding IsHome}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Classes="tile" Tag="{Binding Url}" Click="OnTileClick" Margin="0,0,0,6">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="body" Text="{Binding Title}" />
+                  <TextBlock Classes="mono faint" Text="{Binding Detail}" />
+                  <TextBlock Classes="mono faint" Text="{Binding Url}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding IsHome}"
+                   Text="Плитки — быстрые ссылки на порты сессии; страницы открываются в окне Windows с WebView2 Runtime." />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -5,6 +5,8 @@
   <!-- Общие настройки тест-проектов. xunit v3 работает через Microsoft.Testing.Platform;
        режим dotnet test включается в global.json (раздел test.runner), см. CLAUDE.md. -->
   <PropertyGroup>
+    <!-- MSB3277: пакет WebView2 (через Desktop) несёт WPF/WinForms-обёртки, ссылающиеся на WindowsBase другой версии; конфликт не влияет на тесты. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

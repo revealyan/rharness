@@ -13,7 +13,8 @@ namespace Rharness.Presentation.Shell;
 public sealed record PanelDescriptor(string Key, string Title, string Icon, Func<SessionPanelsViewModel, object?>? Content = null, bool DefaultVisible = true);
 
 /// <summary>
-/// Реестр панелей. «Позже» (браузер, терминал) — без резолвера: в колонке их нет, в меню «+» — тусклые.
+/// Реестр панелей. «Позже» (терминал) — без резолвера: в колонке их нет, в меню «+» — тусклые. «Браузер» (R0.9a) — как
+/// «Файлы»/«Git»: выключен по умолчанию, включается через «+ Панель».
 /// </summary>
 public static class PanelCatalog
 {
@@ -25,11 +26,11 @@ public static class PanelCatalog
         new("context", "Контекст", "Ring", panels => panels.Context),
         new("files", "Файлы", "File", panels => panels.Files, DefaultVisible: false),
         new("git", "Git", "Git", panels => panels.Git, DefaultVisible: false),
+        new("browser", "Браузер", "App", panels => panels.Browser, DefaultVisible: false),
     ];
 
     public static readonly IReadOnlyList<PanelDescriptor> Later =
     [
-        new("browser", "Браузер", "App"),
         new("terminal", "Терминал", "Term"),
     ];
 }

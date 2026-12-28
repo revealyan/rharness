@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Rharness.Client;
+using Rharness.Presentation.Session.Browser;
 
 namespace Rharness.Presentation.Session;
 
@@ -24,7 +25,8 @@ public interface IPanelSubtitle
 /// <summary>
 /// Панели dock активной сессии (R0.6b; вместо «карточек»): содержимое по ключу дескриптора (<see cref="Resolve"/>):
 /// «Изменения», «Процесс», «Процессы и порты», «Контекст», «Файлы» и «Git» (R0.7b — по папке проекта сессии: у черновика
-/// это чип «Проект» композера, у запущенной — <c>cwd</c>). Новая панель — <see cref="PanelCatalog"/> + здесь + DataTemplate.
+/// это чип «Проект» композера, у запущенной — <c>cwd</c>), «Браузер» (R0.9a, features 3.7 — вкладки своей сессии). Новая панель —
+/// <see cref="PanelCatalog"/> + здесь + DataTemplate.
 /// </summary>
 public sealed class SessionPanelsViewModel : ViewModelBase
 {
@@ -41,6 +43,7 @@ public sealed class SessionPanelsViewModel : ViewModelBase
         external ??= ProcessExternalFiles.Instance;
         Files = new FilesViewModel(client, dispatcher, projectPath, external.Open);
         Git = new GitViewModel(client, dispatcher, projectPath);
+        Browser = new BrowserViewModel(client, dispatcher, sessionId);
     }
 
     public ChangesCardViewModel Changes { get; }
@@ -59,6 +62,9 @@ public sealed class SessionPanelsViewModel : ViewModelBase
     /// <summary>Статус, Changes/Staged с диффом, история, ветки (features 3.6) — только чтение.</summary>
     public GitViewModel Git { get; }
 
+    /// <summary>Встроенный браузер (features 3.7, R0.9a): вкладки и адреса своей сессии; движок подключает вид (WebView2 в окне).</summary>
+    public BrowserViewModel Browser { get; }
+
     /// <summary>Содержимое панели по ключу из <see cref="PanelCatalog"/>; незнакомый ключ — null (пустая панель).</summary>
     public object? Resolve(string key) => key switch
     {
@@ -68,6 +74,7 @@ public sealed class SessionPanelsViewModel : ViewModelBase
         "context" => Context,
         "files" => Files,
         "git" => Git,
+        "browser" => Browser,
         _ => null,
     };
 

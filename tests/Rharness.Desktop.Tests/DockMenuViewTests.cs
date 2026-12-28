@@ -29,15 +29,16 @@ public sealed class DockMenuViewTests : HeadlessTest
             var popup = TopLevel.GetTopLevel(menu)!;
             popup.UpdateLayout();
             var items = menu.All<MenuItem>().ToList();
-            Assert.Equal(["Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Закреплено", "Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Браузер", "Терминал"],
+            Assert.Equal(["Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Браузер", "Закреплено", "Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Браузер", "Терминал"],
                 items.Select(item => TitleOf(item.Header)).ToArray());
             Assert.Equal(2, menu.All<Separator>().Count); // перед «Закреплено» и перед «позже»
             Assert.True(items[0].IsChecked);
             Assert.Equal(MenuItemToggleType.CheckBox, items[0].ToggleType);
-            Assert.Equal(MenuItemToggleType.CheckBox, items[7].ToggleType); // «закреплено» — галочки
+            Assert.Equal(MenuItemToggleType.CheckBox, items[8].ToggleType); // «закреплено» — галочки (MenuItem без Separator: 0–6 панели, 7 заголовок)
             Assert.Equal((MenuItemToggleType.CheckBox, false, true), (items[4].ToggleType, items[4].IsChecked, items[4].IsEnabled)); // R0.7b: «Файлы» — рабочий переключатель, выключен по умолчанию
-            Assert.False(items[6].IsEnabled); // заголовок раздела
-            Assert.False(items[13].IsEnabled); // «позже»
+            Assert.Equal((MenuItemToggleType.CheckBox, false, true), (items[6].ToggleType, items[6].IsChecked, items[6].IsEnabled)); // R0.9a: «Браузер» — то же
+            Assert.False(items[7].IsEnabled); // заголовок раздела
+            Assert.False(items[15].IsEnabled); // «позже»
             Assert.NotNull(menu.All<TextBlock>(text => text.Text == "позже" && text.IsEffectivelyVisible).FirstOrDefault());
             window.Snapshot("r06-dock-menu", popup);
 
@@ -48,12 +49,12 @@ public sealed class DockMenuViewTests : HeadlessTest
             Assert.False(items[0].IsChecked);
             Assert.False(window.Find<ChangesCardView>()!.IsEffectivelyVisible);
             Assert.True(button.Flyout!.IsOpen);
-            Assert.False(items[7].IsEnabled); // «закреплено» скрытой панели — тусклое
+            Assert.False(items[8].IsEnabled); // «закреплено» скрытой панели — тусклое
             popup.Click(items[0]); // вернули
             await Ui.Flush();
             Assert.True(dock.Panel("changes")!.IsVisible);
 
-            popup.Click(items[8]); // открепили «Процесс» — вкладка внизу, панели в колонке нет
+            popup.Click(items[9]); // открепили «Процесс» — вкладка внизу, панели в колонке нет
             await Ui.Flush();
             window.UpdateLayout();
             Assert.True(dock.Panel("process")!.IsTab);
@@ -72,7 +73,7 @@ public sealed class DockMenuViewTests : HeadlessTest
             await Ui.Flush();
             popup.UpdateLayout();
             var again = menu.All<MenuItem>().ToList();
-            popup.Click(again[8]); // закрепили обратно
+            popup.Click(again[9]); // закрепили обратно
             await Ui.Flush();
             window.UpdateLayout();
             Assert.False(tab.IsEffectivelyVisible);
