@@ -63,6 +63,12 @@ public sealed class ComposerHarnessTests
         Assert.Equal("gpt-5-codex", composer.Model.Value);
         Assert.Equal("codex", composer.BuildSpec("вопрос").Harness);
 
+        // перечитали контекст (например, после установки харнеса в настройках) — выбор черновика и его аккаунт сохранены
+        composer.Model.Value = "свой-выбор";
+        await app.RefreshReadinessAsync();
+        await app.ReadinessRefresh;
+        Assert.Equal(("codex", "zai-codex", "свой-выбор"), (composer.Harness.SelectedValue, composer.Account.SelectedValue, composer.Model.Value));
+
         // база без аккаунта — рабочий аккаунт харнеса, а не первый попавшийся (invalid — последним)
         supervisor.On(Methods.DefaultsGet, request => RpcMessage.Success(request.Id!.Value, PresentationTest.Element("""{"harness":"codex"}""")));
         await app.RefreshReadinessAsync();

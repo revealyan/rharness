@@ -23,6 +23,11 @@ public sealed partial class ShellViewModel
         _defaults = defaults ?? new Dictionary<string, HarnessDefault>();
         _catalog = catalog ?? [];
         Import.Harness = _installedHarnesses.FirstOrDefault() ?? "claude"; // диалог импорта читает родное хранилище этого харнеса (R0.4)
+        foreach (var draft in Sessions.Where(session => session.IsDraft))
+        {
+            draft.Composer.SetLaunchContext(_catalog, _installedHarnesses, _accounts, _defaults); // открытый черновик: варианты и серые — по факту (R0.11b), выбор сохранён
+        }
+
         RebuildHarnessFilters();
         OnPropertyChanged(nameof(LaunchDefaultsText));
     }
