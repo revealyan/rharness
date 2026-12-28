@@ -23,12 +23,14 @@ public partial class SessionViewModelTests
         Assert.True(draft.SendCommand.CanExecute);
         Assert.Equal(1, changes);
 
-        draft.Composer.Harness.Selected = null; // сбросили харнес
+        draft.Composer.Harness.Selected = null; // сбросили харнес — аккаунт этого харнеса сбросился тоже (R0.11b): два пересчёта
         Assert.False(draft.SendCommand.CanExecute);
-        Assert.Equal(2, changes);
-        draft.Composer.Harness.SetOptions([new("claude", "Claude Code")], "claude");
-        Assert.True(draft.SendCommand.CanExecute);
+        Assert.Null(draft.Composer.Account.SelectedValue);
         Assert.Equal(3, changes);
+        draft.Composer.Harness.SetOptions([new("claude", "Claude Code")], "claude"); // харнес вернулся — аккаунт и модель подставились
+        Assert.True(draft.SendCommand.CanExecute);
+        Assert.Equal("claude:oauth", draft.Composer.Account.SelectedValue);
+        Assert.Equal(5, changes);
     }
 
     [Fact]

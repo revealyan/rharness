@@ -204,9 +204,13 @@ public sealed class SessionListItemViewModel(string sessionId, string harness, s
     }
 
     /// <summary>Имя или путь проекта содержит подстроку (без учёта регистра); пустая строка — подходит всё.</summary>
-    public bool Matches(string query) => query.Length == 0
-        || (Title?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-        || ProjectPath.Contains(query, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(string query, string? harness = null) => MatchesHarness(harness)
+        && (query.Length == 0
+            || (Title?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+            || ProjectPath.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Харнес строки — выбранный в фильтре сайдбара (R0.11b); null — любой.</summary>
+    private bool MatchesHarness(string? harness) => harness is null || string.Equals(Harness, harness, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Строка списка из <c>session/list</c>; обновляет то, что знает супервизор.</summary>
     public void Apply(SessionInfo info)

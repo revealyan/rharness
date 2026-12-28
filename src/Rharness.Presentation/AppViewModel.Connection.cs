@@ -71,6 +71,7 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
         client.SessionRenamed += notification => _dispatcher.Post(() => Shell?.OnSessionRenamed(notification)); // R0.5c: имя от модели / rename в другом клиенте
         client.UserMessageReturned += notification => _dispatcher.Post(() => Shell?.OnUserMessageReturned(notification)); // R0.4: Esc вернул реплику из очереди
         shell.Notification += text => Toast.Show(text); // R0.4: общий тост (события сессий уже в UI-потоке)
+        shell.HarnessInstallRequested += harness => _ = InstallHarnessAsync(harness); // R0.11b: серый «не установлен → Установить» в чипе
         client.HandlerFailed += error => Failed?.Invoke(error);
         ConnectionState = ConnectionState.Connected;
         _ = WatchClosedAsync(client);

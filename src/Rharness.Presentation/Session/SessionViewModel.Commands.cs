@@ -154,7 +154,7 @@ public sealed partial class SessionViewModel
         _titleIsFallback = title is null;
         ParentId = parentId;
         EndReason = endReason;
-        Composer.Harness.SetOptions([new ChipOption<string>(harness, harness)], harness);
+        Composer.Harness.SetOptions([new ChipOption<string>(harness, HarnessNames.Title(harness))], harness);
         Composer.Account.SetOptions([new ChipOption<string>(accountId, accountId)], accountId);
         Composer.Project.Value = projectPath;
         Composer.Model.Value = model ?? string.Empty;

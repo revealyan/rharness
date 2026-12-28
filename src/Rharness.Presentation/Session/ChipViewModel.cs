@@ -1,10 +1,12 @@
 namespace Rharness.Presentation.Session;
 
-/// <summary>Вариант чипа с типизированным значением: значение, которое уйдёт в спеку запуска, и его заголовок в UI.</summary>
-public sealed record ChipOption<T>(T Value, string Title);
+/// <summary>Вариант чипа с типизированным значением: значение, которое уйдёт в спеку запуска, и его заголовок в UI.
+/// <paramref name="IsEnabled"/> false — вариант показан серым и не выбирается (харнес не установлен), <paramref name="Note"/> —
+/// подпись под заголовком («не установлен → Установить», R0.11b); клик по нему — <see cref="ChoiceChipViewModel.OptionActivated"/>.</summary>
+public sealed record ChipOption<T>(T Value, string Title, bool IsEnabled = true, string? Note = null);
 
-/// <summary>Вариант чипа строкой — не-дженерик поверхность для контрола и view: значение (как в спеке) и заголовок.</summary>
-public sealed record ChipOption(string Value, string Title);
+/// <summary>Вариант чипа строкой — не-дженерик поверхность для контрола и view: значение (как в спеке), заголовок, серый ли, подпись.</summary>
+public sealed record ChipOption(string Value, string Title, bool IsEnabled = true, string? Note = null);
 
 /// <summary>
 /// Чип композера — одно поле спеки запуска (features 10.1): харнес · аккаунт · проект · ветка/worktree · права · модель · усилие.
@@ -82,6 +84,23 @@ public abstract class ChoiceChipViewModel : ChipViewModel
     /// <summary>Выбор изменился — человеком или <c>SetOptions</c>.</summary>
     public event Action<ChoiceChipViewModel>? SelectionChanged;
 
+    /// <summary>Клик по серому варианту (<see cref="ChipOption.IsEnabled"/> false): не выбирается, а просит действия — установки
+    /// харнеса (R0.11b). Параметр — вариант, на который нажали.</summary>
+    public event Action<ChoiceChipViewModel, ChipOption>? OptionActivated;
+
+    /// <summary>Нажатие на вариант в списке: серый — <see cref="OptionActivated"/>, обычный — выбор.</summary>
+    public void ActivateOption(ChipOption option)
+    {
+        if (option.IsEnabled)
+        {
+            SelectedValue = option.Value;
+        }
+        else
+        {
+            OptionActivated?.Invoke(this, option);
+        }
+    }
+
     protected void RaiseSelectionChanged() => SelectionChanged?.Invoke(this);
 }
 
@@ -99,7 +118,7 @@ public sealed class ChoiceChipViewModel<T>(string label, bool isEnabled = true, 
         private set
         {
             _typed = value;
-            _options = value.Select(option => new ChipOption(Text(option.Value) ?? string.Empty, option.Title)).ToArray();
+            _options = value.Select(option => new ChipOption(Text(option.Value) ?? string.Empty, option.Title, option.IsEnabled, option.Note)).ToArray();
             OnPropertyChanged();
             OnPropertyChanged(nameof(Options));
         }
@@ -135,11 +154,13 @@ public sealed class ChoiceChipViewModel<T>(string label, bool isEnabled = true, 
 
     public override string ValueText => Selected?.Title ?? string.Empty;
 
-    /// <summary>Заполняет варианты и выбирает предпочтительный (нет в списке — первый).</summary>
+    /// <summary>Заполняет варианты и выбирает предпочтительный (нет в списке — первый; серые не выбираются, если есть обычные).</summary>
     public void SetOptions(IReadOnlyList<ChipOption<T>> options, T? preferred)
     {
         TypedOptions = options;
-        Selected = options.FirstOrDefault(option => preferred is { } value && EqualityComparer<T>.Default.Equals(option.Value, value)) ?? options.FirstOrDefault();
+        Selected = options.FirstOrDefault(option => preferred is { } value && EqualityComparer<T>.Default.Equals(option.Value, value))
+            ?? options.FirstOrDefault(option => option.IsEnabled)
+            ?? options.FirstOrDefault();
     }
 
     private static string? Text(T? value) => value?.ToString();

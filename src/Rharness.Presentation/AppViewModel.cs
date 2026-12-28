@@ -97,6 +97,22 @@ public sealed partial class AppViewModel : ViewModelBase, IAsyncDisposable
     }
 
     /// <summary>
+    /// R0.11b: «Установить» из чипа «Харнес» черновика (серый «не установлен → Установить») — настройки, вкладка «Харнесы»,
+    /// и установка с прогрессом, как по кнопке в вкладке; каталог перечитан на случай, если вкладка ещё не грузилась.
+    /// </summary>
+    private async Task InstallHarnessAsync(string harness)
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        await OpenSettings(_settings.Harnesses);
+        await _settings.Harnesses.RefreshAsync();
+        await _settings.Harnesses.InstallAsync(harness);
+    }
+
+    /// <summary>
     /// Сервисы Desktop для сайдбара (R0.3): выбор папки системным диалогом и файл раскладки в каталоге данных. Ставит то,
     /// что не передали конструктору (тесты передают своё — файл не трогается); вызывать до <see cref="ConnectAsync"/>.
     /// ? решение дочки: точка проводки — окно (MainWindow), потому что composition root приложения правит другая задача.

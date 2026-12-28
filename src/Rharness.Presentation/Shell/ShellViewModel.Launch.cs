@@ -6,17 +6,24 @@ namespace Rharness.Presentation.Shell;
 public sealed partial class ShellViewModel
 {
     private IReadOnlyDictionary<string, HarnessDefault> _defaults = new Dictionary<string, HarnessDefault>();
+    private IReadOnlyList<CatalogEntry> _catalog = [];
+
+    /// <summary>В черновике нажали серый «не установлен → Установить» (R0.11b): имя харнеса — оболочка открывает настройки, вкладку «Харнесы», и ставит.</summary>
+    public event Action<string>? HarnessInstallRequested;
 
     /// <summary>
-    /// Что подставить в чипы черновика: установленные харнесы, известные аккаунты и база харнесов (features 4.6, R0.8a) —
-    /// присваивает App после Refresh.
+    /// Что подставить в чипы черновика: каталог харнесов (R0.11b — серые «не установлен → Установить»), установленные харнесы,
+    /// известные аккаунты и база харнесов (features 4.6, R0.8a) — присваивает App после Refresh.
     /// </summary>
-    public void SetLaunchContext(IReadOnlyList<string> installedHarnesses, IReadOnlyList<AccountInfo> accounts, IReadOnlyDictionary<string, HarnessDefault>? defaults)
+    public void SetLaunchContext(IReadOnlyList<string> installedHarnesses, IReadOnlyList<AccountInfo> accounts, IReadOnlyDictionary<string, HarnessDefault>? defaults,
+        IReadOnlyList<CatalogEntry>? catalog = null)
     {
         _installedHarnesses = installedHarnesses;
         _accounts = accounts;
         _defaults = defaults ?? new Dictionary<string, HarnessDefault>();
+        _catalog = catalog ?? [];
         Import.Harness = _installedHarnesses.FirstOrDefault() ?? "claude"; // диалог импорта читает родное хранилище этого харнеса (R0.4)
+        RebuildHarnessFilters();
         OnPropertyChanged(nameof(LaunchDefaultsText));
     }
 
