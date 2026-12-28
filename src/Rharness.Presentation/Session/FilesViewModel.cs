@@ -82,8 +82,14 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
         private set => Set(ref _hasError, value);
     }
 
-    /// <summary>Дерево прочитано хотя бы раз (иначе — приглашение выбрать проект или «Читаем…»).</summary>
-    public bool IsLoaded { get; private set; }
+    private bool _isLoaded;
+
+    /// <summary>Дерево прочитано хотя бы раз — дерево показано; иначе — только строка состояния.</summary>
+    public bool IsLoaded
+    {
+        get => _isLoaded;
+        private set => Set(ref _isLoaded, value);
+    }
 
     public ParameterCommand<FileNodeViewModel> ToggleCommand { get; }
 

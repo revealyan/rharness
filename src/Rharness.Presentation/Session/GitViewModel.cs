@@ -26,8 +26,13 @@ public sealed partial class GitViewModel : ViewModelBase, IPanelActivation, IPan
         RefreshCommand = new RharnessCommand(() => RefreshAsync(), () => !IsLoading, dispatcher);
         OpenChangeCommand = new ParameterCommand<GitChangeViewModel>(change => _ = OpenChangeAsync(change));
         OpenCommitCommand = new ParameterCommand<GitCommitViewModel>(commit => _ = OpenCommitAsync(commit));
-        MoreCommitsCommand = new ParameterCommand<object>(_ => _ = LoadMoreAsync());
-        CloseDiffCommand = new ParameterCommand<object>(_ => Diff = null);
+        MoreCommitsCommand = new RharnessCommand(LoadMoreAsync, () => HasMoreCommits && !IsLoadingMore, dispatcher); // «ещё» — без параметра
+        CloseDiffCommand = new RharnessCommand(() =>
+        {
+            Diff = null;
+            SelectedChange = null; // закрыть дифф — снять и подсветку строки
+            return Task.CompletedTask;
+        }, dispatcher: dispatcher);
         if (client is null)
         {
             return; // view-model без канала (тесты)
@@ -60,9 +65,11 @@ public sealed partial class GitViewModel : ViewModelBase, IPanelActivation, IPan
 
     public ParameterCommand<GitCommitViewModel> OpenCommitCommand { get; }
 
-    public ParameterCommand<object> MoreCommitsCommand { get; }
+    /// <summary>«ещё» — следующая страница истории (доступна, пока есть <c>nextCursor</c>).</summary>
+    public RharnessCommand MoreCommitsCommand { get; }
 
-    public ParameterCommand<object> CloseDiffCommand { get; }
+    /// <summary>«✕» диффа: закрыть блок и снять выбор строки.</summary>
+    public RharnessCommand CloseDiffCommand { get; }
 
     /// <summary>Шапка панели: «main · 3 изменения»; без репозитория — пусто.</summary>
     public string? Subtitle => !IsReady ? null : Branch + (Changes.Count + Staged.Count == 0 ? string.Empty : $" · {Formatting.Count(Changes.Count + Staged.Count, "изменение", "изменения", "изменений")}");
@@ -114,6 +121,7 @@ public sealed partial class GitViewModel : ViewModelBase, IPanelActivation, IPan
         DiffError = HistoryError = string.Empty;
         _nextCursor = null;
         OnPropertyChanged(nameof(Subtitle));
+        MoreCommitsCommand?.RaiseCanExecuteChanged();
     }
 
     private static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> items)

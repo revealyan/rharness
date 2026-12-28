@@ -66,7 +66,7 @@
       <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
         <ctl:StekloIcon Data="{StaticResource IconBranch}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
         <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Branch}" />
-        <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding UpstreamShort}"
+        <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding Upstream}" ToolTip.Tip="upstream — расхождение по последнему fetch"
                    IsVisible="{Binding HasUpstream}" />
         <TextBlock Classes="caption mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding DivergenceText}"
                    IsVisible="{Binding DivergenceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -139,8 +139,11 @@
     <!-- Дифф выбранного файла: шапка (файл · контекст · ± · ✕) и файлы с хунками -->
     <Border Classes="code" Padding="0" IsVisible="{Binding SelectedChange, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
       <StackPanel Spacing="6" Margin="10,8">
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-          <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding DiffTitle}" TextTrimming="CharacterEllipsis" />
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="1">
+            <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding SelectedChange.Path}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="caption dim" Text="{Binding DiffContext}" /> <!-- индекс ↔ рабочая копия · HEAD ↔ индекс -->
+          </StackPanel>
           <TextBlock Grid.Column="1" Classes="meta success mono" VerticalAlignment="Center" Text="{Binding Diff.Additions, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
           <TextBlock Grid.Column="2" Classes="meta danger mono" VerticalAlignment="Center" Text="{Binding Diff.Deletions, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
           <Button Grid.Column="3" Classes="mini" Command="{Binding CloseDiffCommand}" ToolTip.Tip="Закрыть дифф">
@@ -158,7 +161,7 @@
                   <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Text="{Binding Badge}" />
                   <TextBlock Grid.Column="2" Classes="caption mono" VerticalAlignment="Center" Text="{Binding Stats}" />
                 </Grid>
-                <home:DiffView Files="{Binding Diff}" />
+                <home:DiffView File="{Binding Diff}" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -211,7 +214,7 @@
                           <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Text="{Binding Badge}" />
                           <TextBlock Grid.Column="2" Classes="caption mono" VerticalAlignment="Center" Text="{Binding Stats}" />
                         </Grid>
-                        <home:DiffView Files="{Binding Diff}" />
+                        <home:DiffView File="{Binding Diff}" />
                       </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

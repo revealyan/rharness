@@ -32,7 +32,7 @@ public sealed partial class GitViewModel
         Diff = null;
         DiffError = string.Empty;
         DiffIsStaged = change.Staged;
-        OnPropertyChanged(nameof(DiffTitle));
+        OnPropertyChanged(nameof(DiffContext));
         try
         {
             var diff = await _client.Git.DiffAsync(path, change.Path, change.Staged).ConfigureAwait(false);
@@ -152,6 +152,7 @@ public sealed partial class GitViewModel
 
         _nextCursor = page.NextCursor;
         OnPropertyChanged(nameof(HasMoreCommits));
+        MoreCommitsCommand.RaiseCanExecuteChanged(); // «ещё» доступна, пока есть следующая страница
     }
 
     /// <summary>Клик по коммиту — раскрыть тело (<c>git/show</c>); повторный клик — свернуть.</summary>

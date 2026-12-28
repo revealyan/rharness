@@ -24,25 +24,53 @@ public sealed partial class GitViewModel
     public string Branch
     {
         get => _branch;
-        private set => Set(ref _branch, value);
+        private set
+        {
+            if (Set(ref _branch, value))
+            {
+                OnPropertyChanged(nameof(IsReady));
+            }
+        }
     }
 
     public string? Upstream
     {
         get => _upstream;
-        private set => Set(ref _upstream, value);
+        private set
+        {
+            if (Set(ref _upstream, value))
+            {
+                OnPropertyChanged(nameof(HasUpstream));
+                OnPropertyChanged(nameof(UpstreamShort));
+            }
+        }
     }
+
+    /// <summary>Upstream задан — показываем его имя.</summary>
+    public bool HasUpstream => Upstream is not null;
 
     public int Ahead
     {
         get => _ahead;
-        private set => Set(ref _ahead, value);
+        private set
+        {
+            if (Set(ref _ahead, value))
+            {
+                OnPropertyChanged(nameof(DivergenceText));
+            }
+        }
     }
 
     public int Behind
     {
         get => _behind;
-        private set => Set(ref _behind, value);
+        private set
+        {
+            if (Set(ref _behind, value))
+            {
+                OnPropertyChanged(nameof(DivergenceText));
+            }
+        }
     }
 
     /// <summary>«↑1 ↓2» относительно upstream (по последнему fetch); пусто — в синкроне или upstream нет.</summary>
@@ -62,14 +90,26 @@ public sealed partial class GitViewModel
     public bool NotRepository
     {
         get => _notRepository;
-        private set => Set(ref _notRepository, value);
+        private set
+        {
+            if (Set(ref _notRepository, value))
+            {
+                OnPropertyChanged(nameof(IsReady));
+            }
+        }
     }
 
     /// <summary>git не найден (-32020): «установите Git».</summary>
     public bool GitNotFound
     {
         get => _gitNotFound;
-        private set => Set(ref _gitNotFound, value);
+        private set
+        {
+            if (Set(ref _gitNotFound, value))
+            {
+                OnPropertyChanged(nameof(IsReady));
+            }
+        }
     }
 
     /// <summary>Репозиторий найден и git есть: статус прочитан (есть ветка), без ошибок «не репозиторий»/«git не найден».</summary>
@@ -78,7 +118,13 @@ public sealed partial class GitViewModel
     public bool IsLoading
     {
         get => _isLoading;
-        private set => Set(ref _isLoading, value);
+        private set
+        {
+            if (Set(ref _isLoading, value))
+            {
+                RefreshCommand?.RaiseCanExecuteChanged();
+            }
+        }
     }
 
     public string DiffError
@@ -116,8 +162,8 @@ public sealed partial class GitViewModel
     /// <summary>Ни Changes, ни Staged — «Чисто».</summary>
     public bool IsClean => Changes.Count == 0 && Staged.Count == 0;
 
-    /// <summary>Шапка открытого диффа: «src/App.cs · HEAD ↔ индекс» или «… · индекс ↔ рабочая копия» (как в VS Code).</summary>
-    public string DiffTitle => (SelectedChange?.Path ?? string.Empty) + (DiffIsStaged ? " · HEAD ↔ индекс" : " · индекс ↔ рабочая копия");
+    /// <summary>Контекст открытого диффа: «HEAD ↔ индекс» (Staged) или «индекс ↔ рабочая копия» (Changes) — как в VS Code.</summary>
+    public string DiffContext => DiffIsStaged ? "HEAD ↔ индекс" : "индекс ↔ рабочая копия";
 
     /// <summary>«Обновить» и открытие панели: статус + ветки (история — отдельно, при открытии).</summary>
     public async Task RefreshAsync()

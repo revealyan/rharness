@@ -23,7 +23,7 @@ public sealed class GitFileDiffViewModel(FileDiff diff)
 
     public int DelLines => Diff.Hunks.Sum(hunk => hunk.Lines.Count(line => line.Kind == DiffLineKind.Del));
 
-    public string Stats => $"+{AddLines} −{DelLines}";
+    public string Stats => Diff.Binary ? string.Empty : $"+{AddLines} −{DelLines}"; // у бинарного только бейдж
 
     /// <summary>«новый» · «удалён» · «бинарный» · пусто.</summary>
     public string Badge => IsNew ? "новый" : IsDeleted ? "удалён" : Diff.Binary ? "бинарный" : Renamed ? Diff.OldPath! : string.Empty;

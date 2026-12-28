@@ -45,7 +45,7 @@ public class FilesViewModelTests
         Assert.True(files.IsLoaded);
         var root = Assert.Single(files.Roots); // один корень — папка проекта
         Assert.True(root.IsExpanded);
-        Assert.Equal("Проект", root.Name);
+        Assert.Equal("app", root.Name); // имя корня — последняя папка tree.root
         Assert.Equal(["README.md", "docs", "node_modules", "src", "manual.pdf", "clip.mp4"], root.Children.Select(node => node.Path).ToArray());
         Assert.Equal([FileEntryKind.File, FileEntryKind.Directory, FileEntryKind.Directory, FileEntryKind.Directory, FileEntryKind.File, FileEntryKind.File], root.Children.Select(node => node.Kind).ToArray());
         Assert.Equal("812 Б", root.Children[0].SizeText);

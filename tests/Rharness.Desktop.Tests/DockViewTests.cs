@@ -84,8 +84,8 @@ public sealed class DockViewTests : HeadlessTest
             Assert.True(panels[0].Find<Border>(border => border.Name == "DropTop")!.IsVisible);
             window.Snapshot("r06-dock-drag");
             window.MouseUp(to, MouseButton.Left, RawInputModifiers.None);
-            Assert.Equal(["process", "changes", "processes", "context"], dock.Panels.Select(panel => panel.Key).ToArray());
-            Assert.Equal(["process", "changes", "processes", "context"], store.Current!.Panels!.Select(panel => panel.Key).ToArray());
+            Assert.Equal(["process", "changes", "processes", "context", "files", "git"], dock.Panels.Select(panel => panel.Key).ToArray()); // R0.7b: files/git — в конце, выключены
+            Assert.Equal(["process", "changes", "processes", "context", "files", "git"], store.Current!.Panels!.Select(panel => panel.Key).ToArray());
             Assert.Null(host.DraggingPanel);
             Assert.False(dock.Panel("changes")!.IsDropBefore);
             window.UpdateLayout();

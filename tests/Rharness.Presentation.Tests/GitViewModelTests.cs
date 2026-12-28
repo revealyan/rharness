@@ -87,9 +87,9 @@ public class GitViewModelTests
         file = Assert.Single(git.Diff!.Files);
         Assert.Equal(("README.md", "новый", "+1 −0"), (file.Path, file.Badge, file.Stats));
 
-        git.CloseDiffCommand.Execute(null!);
+        await git.CloseDiffCommand.ExecuteAsync();
         Assert.Null(git.Diff);
-        Assert.Same(git.Staged[0], git.SelectedChange); // выбор остался
+        Assert.Null(git.SelectedChange); // закрыли дифф — выбор снят
 
         // «ещё» — вторая страница от nextCursor, дубликатов нет
         await git.LoadMoreAsync();
