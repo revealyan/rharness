@@ -36,7 +36,11 @@ public sealed record RemoteEnableResult(
     bool AllowStart,
     RemoteAddress[] Addresses);
 
+/// <summary>Одно подключение телефона в <c>remote/status</c> (R0.10b): id — для <c>remote/revoke</c>, имя из handshake («rharness-web»), когда подключился.</summary>
+public sealed record RemoteClientInfo(string ClientId, string Name, DateTime ConnectedAt);
+
 /// <summary><c>result</c> запроса <c>remote/status</c>: выключен — только <c>enabled: false</c> и ноль клиентов.</summary>
+/// <param name="Clients">Подключённые телефоны списком — для «Отозвать» по id (R0.10b); null/пусто — никого, старый супервизор поля не шлёт.</param>
 public sealed record RemoteStatusResult(
     bool Enabled,
     RemoteTransport? Transport = null,
@@ -47,7 +51,8 @@ public sealed record RemoteStatusResult(
     string? BindAddress = null,
     DateTime? ExpiresAt = null,
     bool AllowStart = false,
-    RemoteAddress[]? Addresses = null);
+    RemoteAddress[]? Addresses = null,
+    IReadOnlyList<RemoteClientInfo>? Clients = null);
 
 /// <summary><c>params</c> запроса <c>remote/revoke</c>: с <paramref name="ClientId"/> — отключить одного клиента (токен остаётся); без — всех и сменить токен.</summary>
 public sealed record RemoteRevokeParams(string? ClientId = null);

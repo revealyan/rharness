@@ -19,6 +19,7 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
     private bool _isRenaming;
     private string _renameText = string.Empty;
     private string _query = string.Empty;
+    private string? _harness;
 
     public string ProjectPath { get; internal set; } = projectPath;
 
@@ -137,10 +138,11 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
         return true;
     }
 
-    /// <summary>Фильтр поиска (подстрока без учёта регистра; пусто — показать всё).</summary>
-    internal void Filter(string query)
+    /// <summary>Фильтр поиска (подстрока без учёта регистра; пусто — всё) и по харнесу (null — любой, R0.11b).</summary>
+    internal void Filter(string query, string? harness = null)
     {
         _query = query.Trim();
+        _harness = harness;
         Rebuild();
     }
 
@@ -174,8 +176,8 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
         || Name.Contains(query, StringComparison.OrdinalIgnoreCase)
         || ProjectPath.Contains(query, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Строка и все её потомки: в обычном режиме — под родителем (depth 1), свёрнутый родитель прячет дочерние;
-    /// в поиске — только подходящие, распрямлены (depth 0).</summary>
+    /// <summary>Строка и все её потомки: в обычном режиме — под родителем (depth 1), свёрнутый родитель прячет дочерние,
+    /// фильтр по харнесу прячет чужие (дерево остаётся); в поиске — только подходящие, распрямлены (depth 0).</summary>
     private void Append(SessionListItemViewModel item, int depth, bool parentExpanded, List<SessionListItemViewModel> ordered)
     {
         var children = Sessions.Where(session => string.Equals(session.ParentId, item.SessionId, StringComparison.Ordinal))
@@ -184,7 +186,7 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
         {
             item.Depth = 0;
             item.HasChildren = false;
-            item.IsHidden = !item.Matches(_query);
+            item.IsHidden = !item.Matches(_query, _harness);
             ordered.Add(item);
             foreach (var child in children)
             {
@@ -195,8 +197,8 @@ public sealed class ProjectGroupViewModel(string projectPath, string? projectId 
         }
 
         item.Depth = depth;
-        item.HasChildren = children.Count > 0;
-        item.IsHidden = depth > 0 && !parentExpanded;
+        item.HasChildren = children.Any(child => child.Matches(string.Empty, _harness)); // шеврон — только если дочерние видны
+        item.IsHidden = (depth > 0 && !parentExpanded) || !item.Matches(string.Empty, _harness);
         ordered.Add(item);
         foreach (var child in children)
         {

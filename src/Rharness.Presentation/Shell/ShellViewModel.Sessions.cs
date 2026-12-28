@@ -97,21 +97,15 @@ public sealed partial class ShellViewModel
     }
 
     /// <summary>
-    /// Новая сессия — черновик: чипы подставлены (харнес из установленных, аккаунт и модель — база харнеса, иначе рабочий
-    /// аккаунт и модель харнеса по умолчанию; проект — последний). База — features 4.6 (R0.8a): супервизор взял бы её и без
-    /// чипов, но человек должен видеть, с чем стартует.
+    /// Новая сессия — черновик: чипы подставлены (харнес — каталог, выбран первый установленный; аккаунт и модель — база этого
+    /// харнеса, иначе рабочий аккаунт и модель харнеса по умолчанию; проект — последний). База — features 4.6 (R0.8a):
+    /// супервизор взял бы её и без чипов, но человек должен видеть, с чем стартует.
     /// </summary>
     public SessionViewModel NewSession()
     {
         var session = new SessionViewModel(_client, _dispatcher);
-        var harness = _installedHarnesses.FirstOrDefault() ?? "claude";
-        session.Composer.Harness.SetOptions(_installedHarnesses.Select(name => new ChipOption<string>(name, name)).ToArray(), harness);
-        var defaults = _defaults.GetValueOrDefault(harness);
-        var preferred = defaults?.AccountId is { } defaultId && _accounts.Any(account => account.Id == defaultId)
-            ? defaultId
-            : (_accounts.FirstOrDefault(candidate => candidate.Status == AccountStatus.Valid) ?? _accounts.FirstOrDefault())?.Id;
-        session.Composer.Account.SetOptions(_accounts.Select(candidate => new ChipOption<string>(candidate.Id, candidate.Name)).ToArray(), preferred);
-        session.Composer.Model.Value = defaults?.Model ?? string.Empty;
+        session.Composer.SetLaunchContext(_catalog, _installedHarnesses, _accounts, _defaults); // харнес по каталогу, аккаунты и модель — его (R0.11b)
+        session.Composer.HarnessInstallRequested += name => HarnessInstallRequested?.Invoke(name);
         session.Composer.Project.Value = _items.Values.OrderByDescending(item => item.LastEventAt ?? item.CreatedAt).Select(item => item.ProjectPath).FirstOrDefault() ?? string.Empty;
         Wire(session);
         Sessions.Add(session);

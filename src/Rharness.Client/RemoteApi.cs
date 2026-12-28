@@ -8,7 +8,7 @@ namespace Rharness.Client;
 /// через этот фасад токен не проходит. Супервизор без блока Remote (capability <c>remote.control</c> нет в <c>initialize</c>)
 /// отвечает NOT_SUPPORTED — клиент пробрасывает <see cref="RpcException"/>.
 /// </summary>
-public sealed class RemoteApi(RpcConnection connection)
+public sealed class RemoteApi(RpcConnection connection) : IRemoteApi
 {
     /// <summary>Снимок: выключен — только <c>enabled: false</c>; включён — url и токен для QR, число подключений, когда выключится сам.</summary>
     public Task<RemoteStatusResult> StatusAsync(CancellationToken ct = default) =>

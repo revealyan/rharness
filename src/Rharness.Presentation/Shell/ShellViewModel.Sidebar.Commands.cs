@@ -51,6 +51,7 @@ public sealed partial class ShellViewModel
 
     private void InitSidebarCommands()
     {
+        SelectHarnessFilterCommand = new ParameterCommand<HarnessFilterOption>(option => HarnessFilter = option.Harness ?? AllHarnesses);
         ToggleSidebarCommand = new RharnessCommand(() =>
         {
             Layout.IsSidebarCollapsed = !Layout.IsSidebarCollapsed;

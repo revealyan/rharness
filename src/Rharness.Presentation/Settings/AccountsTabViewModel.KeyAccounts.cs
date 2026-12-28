@@ -49,7 +49,7 @@ public sealed partial class AccountsTabViewModel
     public async Task CreateAsync(AccountEditorViewModel editor)
     {
         editor.ClearError();
-        var harness = Catalog.FirstOrDefault()?.Name ?? "claude";
+        var harness = editor.SelectedHarness;
         try
         {
             var created = await _client.Accounts.CreateAsync(

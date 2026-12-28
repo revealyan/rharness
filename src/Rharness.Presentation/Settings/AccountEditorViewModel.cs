@@ -8,7 +8,7 @@ namespace Rharness.Presentation.Settings;
 /// Новый требует ключ; при правке пустое поле ключа — не менять. <see cref="SaveCommand"/> вызывает сохранение вкладки
 /// (accounts/create или update), ошибка канала — текстом в <see cref="Error"/>, форма остаётся открытой.
 /// </summary>
-public sealed class AccountEditorViewModel : ViewModelBase
+public sealed partial class AccountEditorViewModel : ViewModelBase
 {
     private readonly Func<AccountEditorViewModel, Task> _save;
     private readonly Action _cancel;
@@ -18,6 +18,8 @@ public sealed class AccountEditorViewModel : ViewModelBase
     private string _apiKey;
     private string? _error;
     private bool _isBaseUrlVisible;
+    private string _selectedHarness = "claude";
+    private IReadOnlyList<ChipOption<string>> _harnessOptions = [new("claude", HarnessNames.Title("claude"))];
 
     public AccountEditorViewModel(AccountItemViewModel? existing, Func<AccountEditorViewModel, Task> save, Action cancel, IUiDispatcher dispatcher)
     {
@@ -27,6 +29,10 @@ public sealed class AccountEditorViewModel : ViewModelBase
         ExistingId = existing?.Id;
         _name = existing?.Name ?? string.Empty;
         _selectedProvider = existing?.Provider ?? AccountProvider.Anthropic;
+        if (existing is not null)
+        {
+            _selectedHarness = existing.Harness; // при правке харнес не меняется
+        }
         _baseUrl = existing?.BaseUrl ?? string.Empty;
         _apiKey = string.Empty;
         _isBaseUrlVisible = existing?.BaseUrl is not null; // свой адрес уже задан — поле открыто сразу
@@ -106,25 +112,6 @@ public sealed class AccountEditorViewModel : ViewModelBase
 
     /// <summary>Ключ — PasswordBox (секрет), в view-model попадает строкой; подсказка при правке: пусто — не менять.</summary>
     public string ApiKeyHint => IsNew ? "ключ провайдера — хранится у супервизора, в канале только при сохранении" : "оставьте пустым, чтобы не менять ключ";
-
-    /// <summary>Свой base URL спрятан за «изменить адрес»: большинству нужен стандартный (features 4.2).</summary>
-    public bool IsBaseUrlVisible
-    {
-        get => _isBaseUrlVisible;
-        private set => Set(ref _isBaseUrlVisible, value);
-    }
-
-    public string ToggleBaseUrlText => IsBaseUrlVisible ? "стандартный адрес" : "изменить адрес";
-
-    /// <summary>Скрывает поле и сбрасывает адрес на стандартный (пустая строка) — «accounts/update» поймёт как сброс.</summary>
-    public RharnessCommand ToggleBaseUrlCommand { get; }
-
-    /// <summary>Свой base URL; пусто — стандартный для провайдера (features 4.2).</summary>
-    public string BaseUrl
-    {
-        get => _baseUrl;
-        set => Set(ref _baseUrl, value);
-    }
 
     /// <summary>Ключ; в канале уходит только в create / update, обратно не приходит (features 4.10).</summary>
     public string ApiKey

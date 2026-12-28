@@ -8,6 +8,8 @@
     <conv:SessionStateToDot x:Key="SessionStateToDot" />
     <conv:SessionIsActive x:Key="SessionIsActive" />
     <conv:SessionRowBackground x:Key="SessionRowBackground" />
+    <conv:HarnessIcon x:Key="HarnessIcon" />
+    <conv:HarnessTitle x:Key="HarnessTitle" />
   </UserControl.Resources>
   <UserControl.Styles>
     <!-- Строка сайдбара (кадр H): 34 px, hover — белое 6 %; рамки фокуса нет. -->
@@ -73,7 +75,7 @@
           <Binding Path="Shell.SelectedSession" />
         </MultiBinding>
       </Border.Background>
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="0">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="0">
         <!-- отступ дочерней строки -->
         <Border Width="16" IsVisible="{Binding IsChild}" />
         <!-- вертикальная линия дерева -->
@@ -98,10 +100,13 @@
             </MultiBinding>
           </Border.IsVisible>
         </Border>
-        <ctl:StatusDot Grid.Column="4" Margin="0,0,8,0" VerticalAlignment="Center"
+        <ctl:StatusDot Grid.Column="4" Margin="0,0,6,0" VerticalAlignment="Center"
                        State="{Binding State, Converter={StaticResource SessionStateToDot}}" />
-        <TextBlock Grid.Column="5" Classes="body2" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="6" Classes="caption faint" Text="{Binding LastEventText}"
+        <!-- харнес строки (R0.11b): Claude — звезда как у «rharness», Codex — своя иконка; подсказка — имя -->
+        <ctl:StekloIcon Grid.Column="5" Size="12" Margin="0,0,6,0" VerticalAlignment="Center" Data="{Binding Harness, Converter={StaticResource HarnessIcon}}"
+                        Foreground="{DynamicResource StekloDimBrush}" ToolTip.Tip="{Binding Harness, Converter={StaticResource HarnessTitle}}" />
+        <TextBlock Grid.Column="6" Classes="body2" Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="7" Classes="caption faint" Text="{Binding LastEventText}"
                    VerticalAlignment="Center" Margin="8,0,0,0" />
       </Grid>
     </Border>

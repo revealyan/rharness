@@ -19,8 +19,12 @@ public partial class ChoiceChipView : UserControl
     {
         InitializeComponent();
         Chip.PropertyChanged += OnChipChanged;
+        Chip.OptionActivated += (_, option) => _model?.ActivateOption(ToModel(option)); // серый «не установлен → Установить» (R0.11b)
         DataContextChanged += (_, _) => Bind();
     }
+
+    private static Rharness.Presentation.Session.ChipOption ToModel(Controls.ChipOption option) =>
+        new(option.Value, option.Label, option.IsEnabled, option.Note);
 
     private void Bind()
     {
@@ -73,7 +77,7 @@ public partial class ChoiceChipView : UserControl
         _syncing = true;
         try
         {
-            Chip.Options = chip.Options.Select(option => new Controls.ChipOption(option.Value, option.Title)).ToArray();
+            Chip.Options = chip.Options.Select(option => new Controls.ChipOption(option.Value, option.Title, option.IsEnabled, option.Note)).ToArray();
             Chip.SelectedValue = chip.SelectedValue;
         }
         finally

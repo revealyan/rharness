@@ -9,7 +9,7 @@ namespace Rharness.Client.Tests;
 public class RemoteApiTests
 {
     private const string Enabled =
-        """{"enabled":true,"transport":"lan","url":"http://192.168.1.10:7171/#tok_43chars","token":"tok_43chars","connectedClients":2,"port":7171,"bindAddress":"0.0.0.0","expiresAt":"2026-12-27T02:40:00.000Z","allowStart":true,"addresses":[{"ip":"192.168.1.10","kind":"lan","url":"http://192.168.1.10:7171/#tok_43chars"},{"ip":"100.64.0.5","kind":"tailscale","url":"http://100.64.0.5:7171/#tok_43chars"}]}""";
+        """{"enabled":true,"transport":"lan","url":"http://192.168.1.10:7171/#tok_43chars","token":"tok_43chars","connectedClients":2,"port":7171,"bindAddress":"0.0.0.0","expiresAt":"2026-12-27T02:40:00.000Z","allowStart":true,"addresses":[{"ip":"192.168.1.10","kind":"lan","url":"http://192.168.1.10:7171/#tok_43chars"},{"ip":"100.64.0.5","kind":"tailscale","url":"http://100.64.0.5:7171/#tok_43chars"}],"clients":[{"clientId":"c_a","name":"rharness-web","connectedAt":"2026-12-27T00:00:00.000Z"},{"clientId":"c_b","name":"rharness-web","connectedAt":"2026-12-27T00:01:00.000Z"}]}""";
 
     private static T Params<T>(RpcMessage request, JsonTypeInfo<T> typeInfo) =>
         JsonSerializer.Deserialize(ClientTest.Params(request), typeInfo)!;
@@ -36,6 +36,10 @@ public class RemoteApiTests
         Assert.Equal("tok_43chars", status.Token);
         Assert.Equal(new DateTime(2026, 12, 27, 2, 40, 0, DateTimeKind.Utc), status.ExpiresAt);
         Assert.Equal([RemoteAddressKind.Lan, RemoteAddressKind.Tailscale], status.Addresses!.Select(a => a.Kind).ToArray());
+        // R0.10b: подключённые списком — id для revoke; фасад доступен Presentation через интерфейс
+        Assert.Equal(["c_a", "c_b"], status.Clients!.Select(client => client.ClientId).ToArray());
+        Assert.Equal(new DateTime(2026, 12, 27, 0, 1, 0, DateTimeKind.Utc), status.Clients![1].ConnectedAt);
+        Assert.Same(client.Remote, Assert.IsAssignableFrom<IRemoteApi>(client.Remote));
 
         // defaults: только явные false/значения — port и ttlMinutes (null) на проводе нет
         var enabled = await client.Remote.EnableAsync(ct: ClientTest.Ct);

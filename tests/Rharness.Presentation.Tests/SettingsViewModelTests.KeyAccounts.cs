@@ -114,4 +114,49 @@ public partial class SettingsViewModelTests
         Assert.Empty(tab.Accounts);
         Assert.Equal("База для claude не задана", tab.DefaultsText);
     }
+
+/// <summary>Каталог с Codex (R0.11a): detect для него супервизор не умеет (-32014 accounts:codex), формы аккаунта — выбор харнеса.</summary>
+private const string CatalogWithCodex =
+    """{"harnesses":[{"name":"claude","title":"Claude Code","version":"2.1.354"},{"name":"codex","title":"Codex","version":"0.180.0"}]}""";
+
+[Fact]
+public async Task Аккаунты_Новый_ВыборХарнеса_Codex_ЗапросСЕгоHarness()
+{
+    await using var supervisor = KeyAccountsSupervisor(s => s.On(Methods.HarnessesCatalog, CatalogWithCodex));
+    await using var app = await PresentationTest.ConnectAsync(supervisor);
+    var tab = app.Settings!.Accounts;
+    await tab.NewAccountCommand.ExecuteAsync();
+    var editor = tab.Editor!;
+    Assert.Equal(["Claude Code", "Codex"], editor.HarnessOptions.Select(option => option.Title).ToArray());
+    Assert.True(editor.HasHarnessChoice);
+    Assert.Equal("Claude Code", editor.SelectedHarnessOption.Title); // первый из каталога — как раньше
+    editor.SelectedHarnessOption = editor.HarnessOptions[1];
+    Assert.Equal("codex", editor.SelectedHarness);
+    editor.Name = "Z.ai (Codex)";
+    editor.SelectedProvider = AccountProvider.Zai;
+    editor.ApiKey = "sk-zai-secret-0002";
+    await editor.SaveCommand.ExecuteAsync();
+    var parms = PresentationTest.Params(supervisor.Request(Methods.AccountsCreate), ProtocolJson.Wire.AccountsCreateParams);
+    Assert.Equal(("codex", AccountProvider.Zai), (parms.Harness, parms.Provider));
+}
+
+[Fact]
+public async Task Аккаунты_Обнаружить_ХарнесБезРодныхАккаунтовПропущен_НеОшибка()
+{
+    await using var supervisor = KeyAccountsSupervisor(s =>
+    {
+        s.On(Methods.HarnessesCatalog, CatalogWithCodex);
+        s.On(Methods.AccountsDetect, request => PresentationTest.Params<Rharness.Protocol.AccountsDetectParams>(request, ProtocolJson.Wire.AccountsDetectParams).Harness == "codex"
+            ? FakeSupervisor.Fail(request, (int)RpcErrorCode.NotSupported, "Этот харнес такого не умеет: accounts:codex")
+            : FakeSupervisor.Ok(request, SettingsViewModelTests.Accounts));
+    });
+    await using var app = await PresentationTest.ConnectAsync(supervisor);
+    var tab = app.Settings!.Accounts;
+    await tab.DetectCommand.ExecuteAsync();
+    Assert.Null(tab.Error); // Codex — только по ключу: искать нечего, красной строки нет (находка живой проверки R0.11b)
+    Assert.Equal("Найдено: 2 аккаунта", tab.StatusText);
+    Assert.Equal(2, tab.Accounts.Count);
+    Assert.Equal(["claude", "codex"], supervisor.Requests.Where(r => r.Method == Methods.AccountsDetect) // по разу на харнес каталога: при подключении и по кнопке
+        .Select(r => PresentationTest.Params<Rharness.Protocol.AccountsDetectParams>(r, ProtocolJson.Wire.AccountsDetectParams).Harness).Distinct().ToArray());
+}
 }

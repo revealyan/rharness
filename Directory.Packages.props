@@ -20,6 +20,10 @@
     <!-- Панель «Браузер» (R0.9a, features 3.7): WebView2 — движок Edge в дочернем HWND (хост — NativeControlHost, обёрток нет).
          Последняя стабильная; runtime на машине — EdgeWebView (если нет — панель просит установить). -->
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <!-- Remote control (R0.10b): QR-код адреса для телефона. Net.Codecrete.QrCodeGenerator — MIT, без зависимостей, netstandard2.0/net6.0,
+         отдаёт матрицу модулей (рисуем сами, без System.Drawing/SkiaSharp); QRCoder отвергнут — его основной QRCode тянет System.Drawing.Common,
+         а без него умеет только растровые PNG. -->
+    <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
   </ItemGroup>
 
   <ItemGroup>

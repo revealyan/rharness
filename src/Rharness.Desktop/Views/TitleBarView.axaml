@@ -43,6 +43,15 @@
     <TextBlock Grid.Column="1" Classes="caption" Text="rharness" Margin="8,0,0,0" VerticalAlignment="Center"
                Foreground="{DynamicResource StekloDimBrush}" />
     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+      <!-- Remote control (R0.10b): уровень супервизора, не сессии — поэтому в рамке, слева от светофоров; без capability remote.control скрыта;
+           точка акцента — доступ включён (телефоны могут подключаться) -->
+      <Panel VerticalAlignment="Center" Margin="0,0,4,0" IsVisible="{Binding Shell.Remote.IsSupported}">
+        <Button Classes="caption" Command="{Binding Shell.Remote.OpenCommand}" ToolTip.Tip="Remote control — доступ к сессиям с телефона" Name="Remote">
+          <ctl:StekloIcon Data="{StaticResource IconPhone}" Size="14" />
+        </Button>
+        <Ellipse Width="6" Height="6" Fill="{DynamicResource StekloAccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6"
+                 IsVisible="{Binding Shell.Remote.IsEnabled}" />
+      </Panel>
       <Button Classes="caption" Click="OnMinimize" ToolTip.Tip="Свернуть">
         <ctl:StekloIcon Data="{StaticResource IconDash}" Size="14" />
       </Button>

@@ -11,12 +11,14 @@ namespace Rharness.Presentation;
 /// </summary>
 public sealed partial class AppViewModel
 {
-    private sealed record Readiness(bool IsConfigured, string? Reason, string[] InstalledHarnesses, AccountInfo[] Accounts, IReadOnlyDictionary<string, HarnessDefault> Defaults);
+    private sealed record Readiness(bool IsConfigured, string? Reason, string[] InstalledHarnesses, AccountInfo[] Accounts, IReadOnlyDictionary<string, HarnessDefault> Defaults,
+        CatalogEntry[] Catalog);
 
     private static async Task<Readiness> ReadinessAsync(SupervisorClient client)
     {
         var accounts = (await client.Accounts.ListAsync().ConfigureAwait(false)).Accounts;
         var harnesses = (await client.Harnesses.StatusAsync().ConfigureAwait(false)).Harnesses;
+        var catalog = await CatalogAsync(client);
         var installed = harnesses.Where(harness => harness.State is HarnessState.Installed or HarnessState.InstalledOutdated)
             .Select(harness => harness.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var working = accounts.Where(account => account.Status == AccountStatus.Valid).ToArray();
@@ -26,7 +28,23 @@ public sealed partial class AppViewModel
             : working.Length == 0
                 ? "нет рабочего аккаунта — проверьте его"
                 : configured ? null : "харнес не установлен";
-        return new Readiness(configured, reason, installed.Order(StringComparer.OrdinalIgnoreCase).ToArray(), accounts, await DefaultsAsync(client, installed));
+        // база — и для не установленных из каталога: переключатель харнеса (R0.11b) подставит её при выборе
+        var withDefaults = installed.Concat(catalog.Select(entry => entry.Name)).Distinct(StringComparer.OrdinalIgnoreCase);
+        return new Readiness(configured, reason, installed.Order(StringComparer.OrdinalIgnoreCase).ToArray(), accounts, await DefaultsAsync(client, withDefaults),
+            catalog);
+    }
+
+    /// <summary>Каталог харнесов для чипа «Харнес» (R0.11b); старый супервизор без <c>harnesses/catalog</c> — пусто, варианты тогда из установленных.</summary>
+    private static async Task<CatalogEntry[]> CatalogAsync(SupervisorClient client)
+    {
+        try
+        {
+            return (await client.Harnesses.CatalogAsync().ConfigureAwait(false)).Harnesses;
+        }
+        catch (Exception e) when (e is RpcException or InvalidOperationException)
+        {
+            return [];
+        }
     }
 
     /// <summary>База установленных харнесов; старый супервизор без <c>defaults/*</c> — без базы, не ошибка готовности.</summary>
@@ -52,7 +70,7 @@ public sealed partial class AppViewModel
 
     private void ApplyReadiness(ShellViewModel? shell, Readiness readiness)
     {
-        shell?.SetLaunchContext(readiness.InstalledHarnesses, readiness.Accounts, readiness.Defaults);
+        shell?.SetLaunchContext(readiness.InstalledHarnesses, readiness.Accounts, readiness.Defaults, readiness.Catalog);
         IsConfigured = readiness.IsConfigured;
         NotConfiguredReason = readiness.Reason;
     }
@@ -77,7 +95,7 @@ public sealed partial class AppViewModel
             }
             catch (Exception e)
             {
-                readiness = new Readiness(false, ErrorText.Describe(e), [], [], new Dictionary<string, HarnessDefault>());
+                readiness = new Readiness(false, ErrorText.Describe(e), [], [], new Dictionary<string, HarnessDefault>(), []);
             }
 
             _dispatcher.Post(() => ApplyReadiness(readiness));

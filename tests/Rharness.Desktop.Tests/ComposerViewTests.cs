@@ -33,9 +33,9 @@ public sealed class ComposerViewTests : HeadlessTest
             Assert.True(More(composer).IsEffectivelyVisible);
             // в ряду — значения (кадр H); подпись скрыта и уходит в подсказку
             var harnessChip = ChipOf(composer, "Харнес")!;
-            Assert.Equal("claude", harnessChip.DisplayText);
+            Assert.Equal("Claude Code", harnessChip.DisplayText); // заголовок харнеса (HarnessNames, R0.11b); в спеке — claude
             Assert.Null(harnessChip.Label);
-            Assert.Equal("Харнес: claude", ToolTip.GetTip(harnessChip));
+            Assert.Equal("Харнес: Claude Code", ToolTip.GetTip(harnessChip));
             Assert.IsType<ChoiceChip>(harnessChip);
             Assert.Equal(28, harnessChip.Height);
             Assert.Equal("Claude Code (OAuth)", ChipOf(composer, "Аккаунт")!.DisplayText);
@@ -48,6 +48,10 @@ public sealed class ComposerViewTests : HeadlessTest
             var harness = Assert.IsType<ChoiceChip>(harnessChip);
             harness.SelectedValue = "codex";
             Assert.Equal("codex", session.Composer.Harness.SelectedValue);
+            Assert.Null(session.Composer.Account.SelectedValue); // аккаунты — этого харнеса (R0.11b): Codex-аккаунта нет, чип пуст и «Права» переехала в ряд
+            harness.SelectedValue = "claude"; // вернулись — аккаунт Claude подставился, ряд как был
+            Assert.Equal("claude:oauth", session.Composer.Account.SelectedValue);
+            window.UpdateLayout();
             // права — под «⋯»: открываем, выбираем в списке — view-model подобрал тип, текст чипа обновился
             var overflowWindow = TopLevel.GetTopLevel(window.OpenFlyout(More(composer)))!;
             overflowWindow.UpdateLayout();

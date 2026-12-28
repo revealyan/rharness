@@ -8,9 +8,37 @@
     <conv:MachineConnectedToDot x:Key="MachineConnectedToDot" />
     <conv:HasArchive x:Key="HasArchive" />
   </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- сегмент-фильтр по харнесу (R0.11b, features 2.10): «Все · Claude Code · Codex» на плитке, выбранный — заливка как у активной строки -->
+    <Style Selector="Button.segment">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.segment /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloMutedBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <Style Selector="Button.segment:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+  </UserControl.Styles>
 
   <!-- Сайдбар «проект › сессии» (кадр H, features 2.1–2.12; R0.3): табы машин сверху (сейчас один — «Этот компьютер», иконка ПК),
-       поиск (луна, Ctrl+F / Ctrl+K) по имени и пути, «Новая сессия» и «+ Проект», счётчики все/ждут, группы — проекты с именем
+       поиск (луна, Ctrl+F / Ctrl+K) по имени и пути, сегменты фильтра по харнесу «Все · Claude Code · Codex» (R0.11b, один харнес —
+       скрыты; в строках — иконка харнеса), «Новая сессия» и «+ Проект», счётчики все/ждут, группы — проекты с именем
        и «прочие папки» (SidebarGroupView: шапка, шеврон, «⋯»; строки SidebarRowView — дерево дочек), «Архив (N)» внизу
        (архивные строки притушены, в меню — «Восстановить»), «Ничего не нашлось», «Настройки» и карточка обновления.
        Свёрнут (Shell.Layout.IsSidebarCollapsed) — рейка SidebarRailView. Отступ сверху 40 — под полосой рамки окна.
@@ -82,6 +110,24 @@
                 <ctl:StekloIcon Data="{StaticResource IconX}" Size="12" Foreground="{DynamicResource StekloDimBrush}" />
               </Button>
             </Grid>
+          </Border>
+          <!-- фильтр по харнесу (R0.11b): сегменты «Все · Claude Code · Codex»; один харнес — скрыт. Клик — Shell.SelectHarnessFilterCommand -->
+          <Border Classes="tile" CornerRadius="8" Margin="12,0,12,8" Padding="2" IsVisible="{Binding Shell.ShowHarnessFilters}" Name="HarnessFilter">
+            <ItemsControl ItemsSource="{Binding Shell.HarnessFilters}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Classes="segment" Classes.selected="{Binding IsSelected}"
+                          Command="{Binding $parent[UserControl].DataContext.Shell.SelectHarnessFilterCommand}" CommandParameter="{Binding}">
+                    <TextBlock Text="{Binding Title}" FontSize="12" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </Border>
           <!-- новая сессия · + проект: в ряду 228 px оба не влезают с иконками — у «+ Проект» плюс в тексте -->
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="12,0,12,8">

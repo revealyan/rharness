@@ -123,13 +123,13 @@
   <Style Selector="Button:disabled">
     <Setter Property="Opacity" Value="0.45" />
   </Style>
-  <!-- Клавиатурный фокус — рамка акцентом (у акцентной кнопки — белым, поверх заливки) -->
+  <!-- Клавиатурный фокус — рамка акцентом (у акцентной кнопки — белым), через BoxShadow: размер кнопки не меняется
+       (BorderThickness на фокусе менял раскладку — Themes/Steklo.axaml, StekloFocusRing). -->
   <Style Selector="Button:focus /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource StekloAccentBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BoxShadow" Value="{DynamicResource StekloFocusRing}" />
   </Style>
   <Style Selector="Button.accent:focus /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource StekloOnAccentBrush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource StekloFocusRingOnAccent}" />
   </Style>
   <!-- Иконка-кнопка (шапка чата): квадрат 28×28 без паддинга, только StekloIcon внутри -->
   <Style Selector="Button.icon">

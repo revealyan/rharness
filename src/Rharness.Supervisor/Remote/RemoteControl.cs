@@ -20,8 +20,10 @@ public sealed record RemoteSession(
 
     public RemoteEnableResult ToResult() => new(Url, Token, ExpiresAt, Port, BindAddress, Parameters.AllowStart, Addresses);
 
-    public RemoteStatusResult ToStatus(int clients) =>
-        new(true, RemoteTransport.Lan, Url, Token, clients, Port, BindAddress, ExpiresAt, Parameters.AllowStart, Addresses);
+    /// <summary>Снимок для <c>remote/status</c>: подключённые телефоны списком (id для revoke, имя из handshake) — R0.10b.</summary>
+    public RemoteStatusResult ToStatus(IReadOnlyList<RemoteConnection> clients) =>
+        new(true, RemoteTransport.Lan, Url, Token, clients.Count, Port, BindAddress, ExpiresAt, Parameters.AllowStart, Addresses,
+            clients.Select(client => new RemoteClientInfo(client.ClientId, client.ClientName, client.ConnectedAt)).ToArray());
 }
 
 /// <summary>
@@ -51,7 +53,7 @@ public sealed partial class RemoteControl(
     /// <summary>Текущее включение (null — выключено) — для диагностики и тестов.</summary>
     public RemoteSession? Active => Volatile.Read(ref _active);
 
-    public RemoteStatusResult Status() => Active is { } active ? active.ToStatus(hub.Count) : new RemoteStatusResult(false);
+    public RemoteStatusResult Status() => Active is { } active ? active.ToStatus(hub.Clients) : new RemoteStatusResult(false);
 
     public async Task<RemoteEnableResult> EnableAsync(RemoteEnableParams parms, CancellationToken ct)
     {

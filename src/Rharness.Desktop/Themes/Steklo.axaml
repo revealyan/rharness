@@ -51,6 +51,12 @@
        (CSS) = 2σ → в Avalonia Blur (σ) половина. -->
   <BoxShadows x:Key="StekloCardShadow">0 10 15 0 #57000000</BoxShadows>
   <BoxShadows x:Key="StekloPopoverShadow">0 24 35 0 #8C000000</BoxShadows>
+  <!-- Рамка клавиатурного фокуса кнопок: 1 px акцентом (на акцентной — белым), через BoxShadow — рисуется вокруг, не меняя
+       раскладку. Раньше рамка была BorderThickness на фокусе и увеличивала кнопку на 2 px: у границы переноса WrapPanel кнопка
+       прыгала на новую строку между нажатием и отпусканием, клик терялся (находка headless-теста R0.10b). Цвет тот же,
+       что у StekloAccentBrush / StekloOnAccentBrush (BoxShadow принимает цвет, не кисть). -->
+  <BoxShadows x:Key="StekloFocusRing">0 0 0 1 #7c8cff</BoxShadows>
+  <BoxShadows x:Key="StekloFocusRingOnAccent">0 0 0 1 #ffffff</BoxShadows>
 
   <!-- Размеры (v2 «Радиусы» 6·8·10·12·14·16·20·999; геометрия: карточка 16, композер 20, поповер/меню 16, код 8, строки 10). -->
   <CornerRadius x:Key="StekloRadiusSmall">8</CornerRadius>

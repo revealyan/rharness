@@ -54,7 +54,8 @@ internal sealed class FakeHarnessAdapter : IHarnessAdapter
 
     /// <summary>Init пришёл: сессия опубликована.</summary>
     public void Initialize(string model = "glm-test", PermissionMode mode = PermissionMode.Default, string? cwd = null) =>
-        _init.TrySetResult(new HarnessInit(model, mode, cwd ?? Spec!.WorkingDirectory, "h_1", "1.0", []));
+        // Spec может ещё не быть: адаптер попадает в Created раньше, чем менеджер вызовет StartAsync(spec) — гонка в тестах
+        _init.TrySetResult(new HarnessInit(model, mode, cwd ?? Spec?.WorkingDirectory ?? string.Empty, "h_1", "1.0", []));
 
     /// <summary>Процесс умер сам: exited + sessionEnd(processExited), конец потока; до init — init падает HarnessStartException.</summary>
     public void Die(int exitCode = 1, string? stderr = "Error: boom")

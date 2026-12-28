@@ -33,6 +33,10 @@ public sealed partial class ComposerViewModel : ViewModelBase
                 }
             };
         }
+
+        // R0.11b: смена харнеса — аккаунты и модель этого харнеса; серый «не установлен → Установить» — событие наружу
+        Harness.SelectionChanged += _ => ApplyHarness();
+        Harness.OptionActivated += (_, option) => HarnessInstallRequested?.Invoke(option.Value);
     }
 
     /// <summary>Режимы прав чипа: значение спеки и заголовок.</summary>

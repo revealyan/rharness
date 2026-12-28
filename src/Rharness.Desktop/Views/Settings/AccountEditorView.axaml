@@ -2,12 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Rharness.Desktop.Views.Settings.AccountEditorView">
 
-  <!-- Форма аккаунта (features 4.1, 4.2, 4.9, 4.10): новый по ключу или правка — имя, провайдер, ключ (PasswordChar — не отображается; при правке пусто = не менять),
-       свой base URL за «изменить адрес». Ошибка канала — текстом, форма открыта. DataContext — AccountEditorViewModel. -->
+  <!-- Форма аккаунта (features 4.1, 4.2, 4.9, 4.10): новый по ключу или правка — имя, провайдер, харнес (для нового, когда харнесов в каталоге
+       больше одного — R0.11b), ключ (PasswordChar — не отображается; при правке пусто = не менять), свой base URL за «изменить адрес».
+       Ошибка канала — текстом, форма открыта. DataContext — AccountEditorViewModel. -->
   <Border Classes="card">
     <StackPanel Spacing="10" MaxWidth="640" HorizontalAlignment="Left">
       <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="{Binding Title}" />
-      <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
         <TextBlock Classes="caption" Text="ИМЯ" VerticalAlignment="Center" />
         <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" Watermark="как назвать аккаунт" />
 
@@ -20,14 +21,24 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
 
-        <TextBlock Grid.Row="2" Classes="caption" Text="КЛЮЧ" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+        <TextBlock Grid.Row="2" Classes="caption" Text="ХАРНЕС" VerticalAlignment="Center" IsVisible="{Binding HasHarnessChoice}" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding HarnessOptions}" SelectedItem="{Binding SelectedHarnessOption, Mode=TwoWay}"
+                  HorizontalAlignment="Stretch" IsVisible="{Binding HasHarnessChoice}" ToolTip.Tip="Для какого харнеса ключ: аккаунт принадлежит одному харнесу">
+          <ComboBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Grid.Row="3" Classes="caption" Text="КЛЮЧ" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
           <TextBox PasswordChar="•" Text="{Binding ApiKey, Mode=TwoWay}" Watermark="sk-…" />
           <TextBlock Classes="caption dim" Text="{Binding ApiKeyHint}" TextWrapping="Wrap" />
         </StackPanel>
 
-        <TextBlock Grid.Row="3" Classes="caption" Text="АДРЕС" VerticalAlignment="Center" />
-        <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4">
+        <TextBlock Grid.Row="4" Classes="caption" Text="АДРЕС" VerticalAlignment="Center" />
+        <StackPanel Grid.Row="4" Grid.Column="1" Spacing="4">
           <TextBox Text="{Binding BaseUrl, Mode=TwoWay}" Watermark="https://api.z.ai/api/anthropic" IsVisible="{Binding IsBaseUrlVisible}" />
           <Button Classes="ghost" Content="{Binding ToggleBaseUrlText}" Command="{Binding ToggleBaseUrlCommand}"
                   HorizontalAlignment="Left" ToolTip.Tip="Стандартный адрес провайдера подходит большинству" />

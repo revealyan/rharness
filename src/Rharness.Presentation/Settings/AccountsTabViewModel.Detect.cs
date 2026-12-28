@@ -1,3 +1,4 @@
+using Rharness.Client;
 using Rharness.Protocol;
 
 namespace Rharness.Presentation.Settings;
@@ -40,7 +41,14 @@ public sealed partial class AccountsTabViewModel
             var found = new List<AccountInfo>();
             foreach (var entry in catalog.Harnesses)
             {
-                found.AddRange((await _client.Accounts.DetectAsync(entry.Name).ConfigureAwait(false)).Accounts);
+                try
+                {
+                    found.AddRange((await _client.Accounts.DetectAsync(entry.Name).ConfigureAwait(false)).Accounts);
+                }
+                catch (RpcException e) when (e.Is(RpcErrorCode.NotSupported))
+                {
+                    // у харнеса нет родных аккаунтов (Codex — только по ключу, accounts:codex позже): искать нечего, не ошибка
+                }
             }
 
             await LoadDefaultsAsync(catalog.Harnesses).ConfigureAwait(false);

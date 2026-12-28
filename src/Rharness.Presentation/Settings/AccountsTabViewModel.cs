@@ -24,6 +24,7 @@ public sealed partial class AccountsTabViewModel : SettingsTabViewModel
         NewAccountCommand = new RharnessCommand(() =>
         {
             Editor = new AccountEditorViewModel(null, CreateAsync, () => Editor = null, dispatcher);
+            Editor.SetHarnesses(Catalog.Select(entry => entry.Name).ToArray(), Catalog.FirstOrDefault()?.Name); // выбор харнеса — каталог (R0.11b)
             return Task.CompletedTask;
         }, () => SupportsKeyAccounts, dispatcher);
         ResetDefaultsCommand = new RharnessCommand(ResetDefaultsAsync, dispatcher: dispatcher);
