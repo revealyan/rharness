@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             x:Class="Rharness.Desktop.Views.Home.ThumbnailView">
+  <!-- Эскиз картинки в транскрипте (features 1.5, R0.4): ≤ 240 px по большей стороне, рамка-плитка, клик — окно «в полный размер»;
+       данных нет (прошлая или импортированная сессия) — заглушка «файл»: иконка и имя. DataContext — TranscriptImageItem. -->
+  <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource StekloHoverBrush}" BorderBrush="{DynamicResource StekloLineBrush}"
+          BorderThickness="1" Padding="4" MaxWidth="248" Cursor="Hand" Tapped="OnTapped" ToolTip.Tip="Открыть в полный размер (Esc — закрыть)">
+    <Panel>
+      <Image Name="Preview" Stretch="Uniform" MaxWidth="240" MaxHeight="240" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,6" IsVisible="{Binding !HasData}">
+        <ctl:StekloIcon Data="{StaticResource IconFile}" Size="16" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="meta" Text="{Binding Name}" />
+          <TextBlock Classes="caption dim" Text="файл" />
+        </StackPanel>
+      </StackPanel>
+    </Panel>
+  </Border>
+</UserControl>

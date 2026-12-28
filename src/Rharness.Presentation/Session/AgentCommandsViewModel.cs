@@ -61,6 +61,7 @@ public sealed class AgentCommandsViewModel : ViewModelBase
         Add("Прервать", _session.InterruptCommand);
         Add("Переименовать", _session.BeginRenameCommand);
         Add("Продолжить", _session.ResumeCommand);
+        Add("Перенести в новую сессию", _session.HandoffCommand); // features 7.3 (R0.5c/R0.4): саммари → новая с чистым контекстом
         var slash = commands.Where(command => command.Kind == SessionCommandKind.Slash).ToList();
         if (slash.Count > 0)
         {

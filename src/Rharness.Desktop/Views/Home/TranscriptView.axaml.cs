@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Rharness.Presentation.Session;
@@ -20,6 +21,7 @@ public partial class TranscriptView : UserControl
     public TranscriptView()
     {
         InitializeComponent();
+        DataTemplates.AddRange(new TranscriptTemplatesAttachments().Values.OfType<IDataTemplate>()); // R0.4: реплика и ответ с вложениями
         DataContextChanged += (_, _) => Watch();
     }
 

@@ -107,6 +107,10 @@ public partial class SessionViewModelTests
         Assert.Equal(before, session.Transcript.Count);
         Assert.Equal("Ещё", session.Composer.Text);
         Assert.Equal("Предыдущий ход ещё идёт.", session.Composer.Error);
+        Assert.True(session.IsRunning); // R0.4: первый ход ещё идёт — «работает» не сбрасывается ошибкой второй реплики
+
+        supervisor.Event("s_1", 3, "turnEnd", """{"durationMs":10,"stopReason":"endTurn"}""");
+        await PresentationTest.BarrierAsync(app.Client!);
         Assert.False(session.IsRunning);
     }
 

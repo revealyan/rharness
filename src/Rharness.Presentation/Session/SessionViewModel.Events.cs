@@ -17,7 +17,7 @@ public sealed partial class SessionViewModel
         LastEventAt = e.At;
         switch (e)
         {
-            case UserMessageEvent user: Add(new UserMessageItem(user.Text, user.At)); break; // из истории (R0.3b); живое не доходит сюда — см. Handle
+            case UserMessageEvent user: Add(NewUserMessage(user.Text, user.At, user.Attachments)); break; // из истории (R0.3b; вложения — только имена, R0.4); живое не доходит сюда — см. Handle
             case TextDeltaEvent text: OnText(text); break;
             case ThinkingDeltaEvent thinking: OnThinkingDelta(thinking); break;
             case ThinkingEndEvent end: OnThinkingEnd(end); break;
@@ -29,7 +29,10 @@ public sealed partial class SessionViewModel
             case UsageEvent usage: Usage.Apply(usage); break;
             case ErrorEvent error: Add(new ErrorItem(error.Code, error.Message, error.Recoverable, error.Detail, error.At)); break;
             case TurnEndEvent turnEnd: OnTurnEnd(turnEnd); break;
-            case CompactBoundaryEvent compact: Add(new CompactBoundaryItem(compact.Trigger, compact.PreTokens, compact.PostTokens, compact.DurationMs, compact.At)); break; // «Контекст сжат: 25k → 2k» (R0.6b)
+            case CompactBoundaryEvent compact:
+                Add(new CompactBoundaryItem(compact.Trigger, compact.PreTokens, compact.PostTokens, compact.DurationMs, compact.At)); // «Контекст сжат: 25k → 2k» (R0.6b)
+                Status.OnCompacted(compact.PreTokens, compact.PostTokens); // и заметка в статус-баре на 10 с (R0.4)
+                break;
             case ProcessStateEvent process: OnProcessState(process); break;
             case SessionEndEvent: OnSessionEnd(); break;
         }

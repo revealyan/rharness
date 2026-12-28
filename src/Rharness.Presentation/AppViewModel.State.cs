@@ -1,3 +1,4 @@
+using Rharness.Presentation.Notifications;
 using Rharness.Presentation.Settings;
 using Rharness.Presentation.Shell;
 using Rharness.Presentation.Updates;
@@ -122,6 +123,9 @@ public sealed partial class AppViewModel
 
     /// <summary>Обновление приложения (features 11.2, 11.3): живёт независимо от супервизора — карточка в сайдбаре и вкладка «О программе».</summary>
     public UpdateViewModel Update { get; }
+
+    /// <summary>Общий тост (features 5.4, R0.4): Esc-возврат сообщения и другие уведомления поверх окна.</summary>
+    public ToastViewModel Toast { get; }
 
     /// <summary>Последний запущенный пересчёт «готово» — тест ждёт его, чтобы не гадать.</summary>
     public Task ReadinessRefresh => _readinessRefresh;

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             x:Class="Rharness.Desktop.Views.ToastView">
+  <!-- Общий тост (features 5.4, R0.4): поверх окна по центру внизу (над композером), ничего не блокирует; крестик закрывает,
+       само гаснет через 6 с (ToastViewModel). DataContext — AppViewModel (окна). Тост обновления — свой, справа под полосой. -->
+  <Border Classes="card" MinWidth="240" MaxWidth="480" Padding="14,8" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,128"
+          IsVisible="{Binding Toast.IsVisible}" IsHitTestVisible="{Binding Toast.IsVisible}">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <ctl:StekloIcon Data="{StaticResource IconInfo}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" />
+      <TextBlock Classes="body2" Text="{Binding Toast.Text}" TextWrapping="Wrap" MaxWidth="380" VerticalAlignment="Center" />
+      <Button Classes="icon" Width="24" Height="24" MinWidth="24" MinHeight="24" Padding="4" VerticalAlignment="Center"
+              Command="{Binding Toast.DismissCommand}" Background="Transparent" ToolTip.Tip="Закрыть">
+        <ctl:StekloIcon Data="{StaticResource IconX}" Size="12" Foreground="{DynamicResource StekloMutedBrush}" />
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

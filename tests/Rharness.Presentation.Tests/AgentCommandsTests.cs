@@ -32,34 +32,35 @@ public class AgentCommandsTests
         await using var app = await PresentationTest.ConnectAsync(supervisor);
         var draft = PresentationTest.Draft(app.Shell!);
         var menu = draft.AgentCommands.Menu;
-        Assert.Equal(["Прервать", "Переименовать", "Продолжить"], menu.Select(item => item.Title).ToArray()); // до id — свои пункты
+        Assert.Equal(["Прервать", "Переименовать", "Продолжить", "Перенести в новую сессию"], menu.Select(item => item.Title).ToArray()); // до id — свои пункты
         Assert.Null(draft.Panels.Context.CompactCommand); // «Сжать» панели — когда харнес подтвердит
 
         draft.Composer.Text = "Привет";
         await draft.SendCommand.ExecuteAsync();
-        await PresentationTest.UntilAsync(() => menu.Count == 8);
-        Assert.Equal(["Прервать", "Переименовать", "Продолжить", "", "/compact", "/context", "/cost", "/model"], menu.Select(item => item.Title).ToArray());
-        Assert.Equal(MenuEntryKind.Separator, menu[3].Kind);
+        await PresentationTest.UntilAsync(() => menu.Count == 9);
+        Assert.Equal(["Прервать", "Переименовать", "Продолжить", "Перенести в новую сессию", "", "/compact", "/context", "/cost", "/model"], menu.Select(item => item.Title).ToArray());
+        Assert.Equal(MenuEntryKind.Separator, menu[4].Kind);
         Assert.Same(draft.InterruptCommand, menu[0].Command); // interrupt из списка — не дублируется своей командой
-        Assert.Equal(("инструкции", "модель"), (menu[4].Hint, menu[7].Hint));
-        Assert.Same(menu[4].Command, draft.Panels.Context.CompactCommand); // «Сжать» панели — та же команда
-        Assert.False(menu[6].Command!.CanExecute(null)); // ход старта идёт — slash недоступна
+        Assert.Same(draft.HandoffCommand, menu[3].Command); // перенос — та же команда, что у сессии
+        Assert.Equal(("инструкции", "модель"), (menu[5].Hint, menu[8].Hint));
+        Assert.Same(menu[5].Command, draft.Panels.Context.CompactCommand); // «Сжать» панели — та же команда
+        Assert.False(menu[7].Command!.CanExecute(null)); // ход старта идёт — slash недоступна
 
         supervisor.Event("s_1", 2, "textDelta", """{"text":"Думаю"}""");
         await PresentationTest.BarrierAsync(app.Client!);
-        Assert.False(menu[6].Command!.CanExecute(null)); // ход идёт — slash недоступна (иначе SESSION_BUSY)
+        Assert.False(menu[7].Command!.CanExecute(null)); // ход идёт — slash недоступна (иначе SESSION_BUSY)
         supervisor.Event("s_1", 3, "turnEnd", """{"durationMs":10,"stopReason":"endTurn"}""");
         await PresentationTest.BarrierAsync(app.Client!);
-        Assert.True(menu[6].Command!.CanExecute(null));
+        Assert.True(menu[7].Command!.CanExecute(null));
 
         busy = true; // супервизор всё же ответил SESSION_BUSY — заметка, не ошибка композера
-        menu[6].Command!.Execute(null);
+        menu[7].Command!.Execute(null);
         await PresentationTest.UntilAsync(() => draft.AgentCommands.Note is not null);
         Assert.Equal("Предыдущий ход ещё идёт — команда не отправлена.", draft.AgentCommands.Note);
         Assert.Null(draft.Composer.Error);
 
         busy = false;
-        await ((RharnessCommand)menu[6].Command!).ExecuteAsync();
+        await ((RharnessCommand)menu[7].Command!).ExecuteAsync();
         var call = PresentationTest.Params(supervisor.Requests.Where(r => r.Method == Methods.SessionCommand).Last(), ProtocolJson.Wire.SessionCommandParams);
         Assert.Equal(("s_1", "cost", (string?)null), (call.SessionId, call.Command, call.Args));
         Assert.Null(draft.AgentCommands.Note); // заметка гаснет при следующей команде

@@ -78,6 +78,9 @@ public sealed partial class SessionViewModel
 
     public bool CanRestart => !IsDraft;
 
+    /// <summary>Переносить можно только сессию с id (черновик переносить нечего).</summary>
+    public bool CanHandoff => !IsDraft && SessionId is not null;
+
     public ObservableCollection<TranscriptItem> Transcript { get; } = [];
 
     public UsageViewModel Usage { get; }
@@ -92,5 +95,6 @@ public sealed partial class SessionViewModel
         BeginRenameCommand.RaiseCanExecuteChanged();
         RenameCommand.RaiseCanExecuteChanged();
         CancelRenameCommand.RaiseCanExecuteChanged();
+        HandoffCommand.RaiseCanExecuteChanged();
     }
 }
