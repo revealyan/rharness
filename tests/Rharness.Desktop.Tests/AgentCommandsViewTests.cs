@@ -47,20 +47,21 @@ public sealed class AgentCommandsViewTests : HeadlessTest
             Assert.Single(menu.All<Separator>());
             Assert.NotNull(menu.All<TextBlock>(text => text.Text == "инструкции" && text.IsEffectivelyVisible).FirstOrDefault());
             Assert.Same(session.InterruptCommand, items[0].Command);
-            Assert.True(items[7].IsEffectivelyEnabled); // ход не идёт — /cost доступна
+            // /cost — items[6]: в визуальном меню сепаратор — Separator, а не MenuItem (в Presentation.Menu он в списке, там /cost — [7])
+            Assert.True(items[6].IsEffectivelyEnabled); // ход не идёт — /cost доступна
             window.Snapshot("r06-commands", popup);
 
             // ход идёт — slash-пункты тусклые; кончился — снова доступны (меню открыто)
             supervisor.Event("s_1", 3, "textDelta", """{"text":"Думаю"}""");
             await Ui.SettleAsync(app);
             popup.UpdateLayout();
-            Assert.False(items[7].IsEffectivelyEnabled);
+            Assert.False(items[6].IsEffectivelyEnabled);
             supervisor.Event("s_1", 4, "turnEnd", TurnEnd);
             await Ui.SettleAsync(app);
             popup.UpdateLayout();
-            Assert.True(items[7].IsEffectivelyEnabled);
+            Assert.True(items[6].IsEffectivelyEnabled);
 
-            popup.Click(items[7]); // /cost
+            popup.Click(items[6]); // /cost
             await Ui.UntilAsync(() => supervisor.Count(Methods.SessionCommand) == 1);
             var call = supervisor.Request(Methods.SessionCommand).Params(ProtocolJson.Wire.SessionCommandParams);
             Assert.Equal(("s_1", "cost"), (call.SessionId, call.Command));
