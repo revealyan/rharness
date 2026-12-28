@@ -72,8 +72,20 @@ internal static class PresentationTest
     public static async Task UntilAsync(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow + Timeout;
-        while (!condition())
+        while (true)
         {
+            try
+            {
+                if (condition())
+                {
+                    return;
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // коллекцию изменили в другом потоке (цикл чтения применяет ответы) — переспросим на следующем тике
+            }
+
             Assert.True(DateTime.UtcNow < deadline, "Условие не выполнено за " + Timeout);
             await Task.Delay(10, Ct);
         }

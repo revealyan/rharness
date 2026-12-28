@@ -47,6 +47,13 @@ public class CodexInterruptTests
 
         await adapter.InterruptAsync(TestContext.Current.CancellationToken);
         await CodexTestRun.WaitForFrameAsync(launcher.Server, "turn/interrupt");
+        // запрос получен ≠ ответ записан: закрывать stdout только после того, как фейковый сервер ответил
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (launcher.Server.Answers < 1 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
         launcher.Server.End(0);
 
         var error = Assert.Single((await CodexTestRun.CollectAsync(run.Events)).OfType<ErrorEvent>());

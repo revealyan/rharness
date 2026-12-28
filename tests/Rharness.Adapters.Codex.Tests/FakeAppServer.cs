@@ -35,6 +35,9 @@ internal sealed class FakeAppServer : IHarnessProcess
     /// <summary>Строки stdin как они приходили — запросы адаптера по порядку.</summary>
     public List<string> Requests { get; } = [];
 
+    /// <summary>Сколько ответов уже записано в stdout (после <see cref="Requests"/>) — тест ждёт ответ, прежде чем закрывать поток.</summary>
+    public int Answers { get; private set; }
+
     /// <summary>Ответ сервера на строку запроса: несколько строк stdout (результат + уведомления).</summary>
     public Func<string, IEnumerable<string>>? Respond { get; set; }
 
@@ -77,14 +80,17 @@ internal sealed class FakeAppServer : IHarnessProcess
     {
         await foreach (var line in _stdin.Reader.ReadAllAsync())
         {
-            Requests.Add(line);
+            // запрос попадает в Requests только после ответа: WaitForFrameAsync «видит» кадр, когда ответ уже записан
             if (Respond is { } respond)
             {
                 foreach (var answer in respond(line))
                 {
                     await EmitAsync(answer);
+                    Answers++;
                 }
             }
+
+            Requests.Add(line);
         }
     }
 
