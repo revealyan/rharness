@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using Rharness.Client;
-using Rharness.Protocol;
 
 namespace Rharness.Presentation.Session;
 
@@ -10,7 +9,8 @@ namespace Rharness.Presentation.Session;
 /// <c>files/unwatch</c>. Дерево ленивое: <c>files/tree</c> приходит плоским списком целиком (до 20 000 записей), дети
 /// каталога строятся при первом раскрытии (<see cref="Toggle"/>). Клик по файлу — <see cref="Preview"/>: текст/Markdown
 /// читаются <c>files/read</c>, картинка — <c>files/image</c>; PDF и видео — «открыть внешним» (вид). Файлы:
-/// тело (активация, слежение, обновление) · .Tree (дерево из плоского списка) · .Preview (просмотр файла).
+/// тело (жизненный цикл) · .State (выбор, состояние) · .Tree (дерево из плоского списка) · .Rows (видимые строки)
+/// · .Watch (слежение) · .Preview (просмотр файла).
 /// </summary>
 public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
 {
@@ -21,11 +21,6 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
     private bool _active;
     private string? _watched;
     private int _generation;
-    private string _statusText = string.Empty;
-    private bool _hasError;
-    private FileNodeViewModel? _selected;
-    private FilePreviewViewModel? _preview;
-    private bool _truncated;
 
     public FilesViewModel(SupervisorClient? client, IUiDispatcher dispatcher, Func<string?> projectPath, Action<string, string>? openExternal = null)
     {
@@ -59,36 +54,6 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
     {
         get => _preview;
         private set => Set(ref _preview, value);
-    }
-
-    /// <summary>Строка дерева, которую кликнули последней (подсветка).</summary>
-    public FileNodeViewModel? Selected
-    {
-        get => _selected;
-        private set => Set(ref _selected, value);
-    }
-
-    /// <summary>«12 записей» · «… · обрезано по лимиту» · текст ошибки.</summary>
-    public string StatusText
-    {
-        get => _statusText;
-        private set => Set(ref _statusText, value);
-    }
-
-    /// <summary>Ошибка дерева (папка не найдена, канал) — строка красным.</summary>
-    public bool HasError
-    {
-        get => _hasError;
-        private set => Set(ref _hasError, value);
-    }
-
-    private bool _isLoaded;
-
-    /// <summary>Дерево прочитано хотя бы раз — дерево показано; иначе — только строка состояния.</summary>
-    public bool IsLoaded
-    {
-        get => _isLoaded;
-        private set => Set(ref _isLoaded, value);
     }
 
     public ParameterCommand<FileNodeViewModel> ToggleCommand { get; }
@@ -144,106 +109,7 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
         Selected = null;
         Preview = null;
         IsLoaded = false;
-        _truncated = false;
+        Truncated = false;
         SetStatus(string.Empty, false);
-    }
-
-    private async Task StartAsync(int generation)
-    {
-        if (_client is null || _projectPath() is not { Length: > 0 } path)
-        {
-            SetStatus(string.Empty, false);
-            return;
-        }
-
-        try
-        {
-            await LoadTreeAsync(path, generation).ConfigureAwait(false);
-            if (generation != _generation)
-            {
-                return; // пока читали, панель скрыли
-            }
-
-            await _client.Files.WatchAsync(path).ConfigureAwait(false);
-            if (generation != _generation)
-            {
-                await UnwatchAsync(path).ConfigureAwait(false); // пока подписывались, панель скрыли
-                return;
-            }
-
-            _watched = path;
-        }
-        catch (Exception e)
-        {
-            _dispatcher.Post(() =>
-            {
-                if (generation == _generation)
-                {
-                    SetStatus(ErrorText.Describe(e), true);
-                }
-            });
-        }
-    }
-
-    /// <summary><c>files/changed</c>: дерево перечитывается (плоский список, раскрытые сохраняются); показанный файл
-    /// изменился — просмотр заново. Пустой <paramref name="paths"/> — изменений слишком много, тоже перечитываем.</summary>
-    private async Task RefreshAsync(string[] paths)
-    {
-        if (_client is null || _projectPath() is not { } path)
-        {
-            return;
-        }
-
-        var shown = Preview?.Path;
-        try
-        {
-            await LoadTreeAsync(path, _generation).ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // не перечиталось — оставляем как есть, следующее изменение попробует снова
-        }
-
-        // дерево применится в dispatcher раньше этого вызова (ApplyTree запощен первым, очередь FIFO)
-        if (shown is { } file && Preview is { NeedsContent: true } && (paths.Length == 0 || paths.Contains(file)))
-        {
-            _dispatcher.Post(() =>
-            {
-                if (Preview?.Path == file && Roots.SelectMany(Descendants).FirstOrDefault(node => node.Path == file) is { } node)
-                {
-                    _ = ShowPreviewAsync(node);
-                }
-            });
-        }
-    }
-
-    private void StopWatching()
-    {
-        if (_watched is { } path)
-        {
-            _watched = null;
-            _ = UnwatchAsync(path);
-        }
-    }
-
-    private async Task UnwatchAsync(string path)
-    {
-        try
-        {
-            if (_client is not null)
-            {
-                await _client.Files.UnwatchAsync(path).ConfigureAwait(false);
-            }
-        }
-        catch (Exception)
-        {
-            // канал закрыт или проект ушёл — подписка погаснет сама
-        }
-    }
-
-    private void SetStatus(string text, bool error)
-    {
-        HasError = error;
-        StatusText = text;
     }
 }

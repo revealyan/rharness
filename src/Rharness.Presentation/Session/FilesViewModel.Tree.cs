@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Rharness.Protocol;
 
 namespace Rharness.Presentation.Session;
@@ -31,7 +30,7 @@ public sealed partial class FilesViewModel
         var selectedPath = Selected?.Path;
         Roots.Clear();
         ByParent = tree.Entries.GroupBy(entry => ParentOf(entry.Path)).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
-        _truncated = tree.Truncated;
+        Truncated = tree.Truncated;
         var root = new FileNodeViewModel(string.Empty, FileEntryKind.Directory, null) { DisplayName = RootName(tree.Root) };
         Roots.Add(root);
         BuildChildren(root, expanded);
@@ -85,45 +84,6 @@ public sealed partial class FilesViewModel
         RebuildRows();
     }
 
-    /// <summary>Видимые строки дерева (свернутое — без детей): корень и дети раскрытых каталогов, в порядке обхода — для ItemsControl.</summary>
-    public ObservableCollection<FileNodeViewModel> Rows { get; } = [];
-
-    public void RebuildRows()
-    {
-        Rows.Clear();
-        if (Roots.Count > 0)
-        {
-            Walk(Roots[0]);
-        }
-
-        return;
-
-        void Walk(FileNodeViewModel node)
-        {
-            Rows.Add(node);
-            if (node.IsDirectory && node.IsExpanded)
-            {
-                foreach (var child in node.Children)
-                {
-                    Walk(child);
-                }
-            }
-        }
-    }
-
-    /// <summary>Имя корня — последняя папка канонического пути («C:/work/app» → «app»); пусто — «Проект».</summary>
-    private static string? RootName(string? root)
-    {
-        if (string.IsNullOrEmpty(root))
-        {
-            return null;
-        }
-
-        var trimmed = root.TrimEnd('\\', '/');
-        var index = trimmed.LastIndexOfAny(['\\', '/']);
-        return index < 0 || index == trimmed.Length - 1 ? null : trimmed[(index + 1)..];
-    }
-
     /// <summary>Клик по строке: каталог — раскрыть/свернуть, файл — показать в области просмотра.</summary>
     public void Open(FileNodeViewModel node)
     {
@@ -154,7 +114,4 @@ public sealed partial class FilesViewModel
         var index = path.LastIndexOf('/');
         return index < 0 ? string.Empty : path[..index];
     }
-
-    private string DescribeTree(int count) =>
-        Formatting.Count(count, "запись", "записи", "записей") + (_truncated ? " · обрезано по лимиту" : string.Empty);
 }

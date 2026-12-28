@@ -1,10 +1,9 @@
-using System.Collections.ObjectModel;
 using Rharness.Client;
 using Rharness.Protocol;
 
 namespace Rharness.Presentation.Session;
 
-/// <summary>История панели «Git»: дифф файла по клику (до коммита), лог страницами, тело коммита (<c>git/show</c>), ветки.</summary>
+/// <summary>История панели «Git»: <c>git/log</c> страницами по 50 («ещё»), тело коммита по клику (<c>git/show</c>), ветки (<c>git/branches</c>).</summary>
 public sealed partial class GitViewModel
 {
     private const int PageSize = 50;
@@ -20,44 +19,7 @@ public sealed partial class GitViewModel
         private set => Set(ref _isLoadingMore, value);
     }
 
-    /// <summary>Клик по Changes — индекс↔рабочая копия, по Staged — HEAD↔индекс (как в VS Code).</summary>
-    public async Task OpenChangeAsync(GitChangeViewModel change)
-    {
-        if (_client is null || _projectPath() is not { Length: > 0 } path)
-        {
-            return;
-        }
-
-        SelectedChange = change;
-        Diff = null;
-        DiffError = string.Empty;
-        DiffIsStaged = change.Staged;
-        OnPropertyChanged(nameof(DiffContext));
-        try
-        {
-            var diff = await _client.Git.DiffAsync(path, change.Path, change.Staged).ConfigureAwait(false);
-            _dispatcher.Post(() =>
-            {
-                if (ReferenceEquals(SelectedChange, change))
-                {
-                    Diff = new GitDiffViewModel(diff);
-                }
-            });
-        }
-        catch (Exception e)
-        {
-            var message = ErrorText.Describe(e);
-            _dispatcher.Post(() =>
-            {
-                if (ReferenceEquals(SelectedChange, change))
-                {
-                    DiffError = message;
-                }
-            });
-        }
-    }
-
-    /// <summary>Первая страница истории — при открытии панели и «Обновить».</summary>
+    /// <summary>Первая страница истории — при открытии панели.</summary>
     public async Task LoadHistoryAsync()
     {
         if (_client is null || _projectPath() is not { Length: > 0 } path)
@@ -117,11 +79,12 @@ public sealed partial class GitViewModel
         }
         catch (Exception e)
         {
+            var message = ErrorText.Describe(e);
             _dispatcher.Post(() =>
             {
                 if (generation == _generation)
                 {
-                    HistoryError = ErrorText.Describe(e);
+                    HistoryError = message;
                 }
             });
         }
@@ -186,52 +149,4 @@ public sealed partial class GitViewModel
         }
     }
 
-    /// <summary>Текущая ветка в селекте веток (только просмотр); null — отделённый HEAD.</summary>
-    public GitBranchViewModel? CurrentBranch
-    {
-        get => _currentBranch;
-        private set => Set(ref _currentBranch, value);
-    }
-
-    private GitBranchViewModel? _currentBranch;
-
-    public void ApplyBranches(GitBranchesResult branches)
-    {
-        Replace(Branches, branches.Branches.Select(branch => new GitBranchViewModel(branch, branches.Detached)));
-        CurrentBranch = Branches.FirstOrDefault(branch => branch.Current);
-    }
-}
-
-/// <summary>Ветка в селекте панели «Git»: имя, текущая ли, upstream и расхождение. Только просмотр (checkout — позже).</summary>
-public sealed class GitBranchViewModel : ViewModelBase
-{
-    public GitBranchViewModel(BranchInfo branch, bool detached)
-    {
-        Name = branch.Name;
-        Upstream = branch.Upstream;
-        Ahead = branch.Ahead;
-        Behind = branch.Behind;
-        Current = branch.Current && !detached;
-        LastCommitAt = branch.LastCommitAt;
-        Subject = branch.Subject;
-    }
-
-    public string Name { get; }
-
-    public string? Upstream { get; }
-
-    public int? Ahead { get; }
-
-    public int? Behind { get; }
-
-    public bool Current { get; }
-
-    public DateTime? LastCommitAt { get; }
-
-    public string? Subject { get; }
-
-    /// <summary>«↑1 ↓2» при живом upstream; пусто — в синкроне или upstream нет.</summary>
-    public string DivergenceText => Ahead is { } a && Behind is { } b && (a != 0 || b != 0) ? $"↑{a} ↓{b}" : string.Empty;
-
-    public string Display => Name + (Current ? " •" : string.Empty);
 }
