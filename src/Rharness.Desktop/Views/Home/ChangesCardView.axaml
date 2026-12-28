@@ -78,7 +78,8 @@
     <ContentControl Content="{Binding SelectedFile}" IsVisible="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
       <ContentControl.ContentTemplate>
         <DataTemplate>
-          <home:DiffView Diff="{Binding Diff}" />
+          <!-- блок диффа с отступами от контента карточки (кадр H: 28 слева / 14 справа; v2 diffwrap 16 / 8 / 16) — R0.12b: был вплотную -->
+          <home:DiffView Diff="{Binding Diff}" Margin="16,0,8,6" />
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
