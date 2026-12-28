@@ -12,11 +12,12 @@
     <conv:LineCountText x:Key="LineCountText" />
   </UserControl.Resources>
   <UserControl.Styles>
-    <!-- Строка файла/коммита: кнопка без фона, 26 px; hover — белое 6 %, выбранная — акцент 45 % -->
+    <!-- Строка файла/коммита: кнопка без фона, 30 px (R0.12b: единая высота строк панелей — базовый Button MinHeight 30), радиус 8; hover — белое 6 %,
+         выбранная — акцент 45 %. Селект веток (только просмотр) — плитка «Стекла» без рамки Fluent, 28 px. -->
     <Style Selector="Button.row">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="8" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
@@ -24,18 +25,27 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="6,0" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StekloTransparentBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
     </Style>
     <Style Selector="Button.mini">
-      <Setter Property="Width" Value="20" />
-      <Setter Property="Height" Value="20" />
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
     </Style>
@@ -49,7 +59,7 @@
       <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
     </Style>
     <Style Selector="TextBlock.section">
-      <Setter Property="Margin" Value="0,6,0,0" />
+      <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
   </UserControl.Styles>
 
@@ -66,19 +76,19 @@
       <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
         <ctl:StekloIcon Data="{StaticResource IconBranch}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
         <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Branch}" />
-        <TextBlock Classes="caption dim mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding Upstream}" ToolTip.Tip="upstream — расхождение по последнему fetch"
+        <TextBlock Classes="meta dim mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding Upstream}" ToolTip.Tip="upstream — расхождение по последнему fetch"
                    IsVisible="{Binding HasUpstream}" />
-        <TextBlock Classes="caption mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding DivergenceText}"
+        <TextBlock Classes="meta mono" VerticalAlignment="Center" Margin="4,0,0,0" Text="{Binding DivergenceText}"
                    IsVisible="{Binding DivergenceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
       <Button Grid.Column="1" Classes="mini" Width="24" Height="24" Command="{Binding RefreshCommand}" ToolTip.Tip="Обновить статус и ветки">
-        <ctl:StekloIcon Data="{StaticResource IconRestore}" Size="12" />
+        <ctl:StekloIcon Data="{StaticResource IconRestore}" Size="14" />
       </Button>
     </Grid>
 
     <!-- Ветки: только просмотр (переключение — позже) -->
     <ComboBox ItemsSource="{Binding Branches}" SelectedItem="{Binding CurrentBranch, Mode=OneWay}" IsHitTestVisible="False"
-              IsVisible="{Binding Branches.Count, Converter={StaticResource IsNotZero}}" MinHeight="26" HorizontalAlignment="Stretch"
+              IsVisible="{Binding Branches.Count, Converter={StaticResource IsNotZero}}" HorizontalAlignment="Stretch"
               ToolTip.Tip="Ветки — только просмотр; переключение позже">
       <ComboBox.ItemTemplate>
         <DataTemplate>
@@ -88,21 +98,21 @@
     </ComboBox>
 
     <!-- Changes: индекс ↔ рабочая копия -->
-    <TextBlock Classes="caption faint section" Text="Изменения" IsVisible="{Binding IsReady}" />
-    <TextBlock Classes="caption faint" Text="Чисто — нет ни изменений, ни staged" Margin="6,0" IsVisible="{Binding IsClean}" />
+    <TextBlock Classes="meta faint section" Text="Изменения" IsVisible="{Binding IsReady}" />
+    <TextBlock Classes="meta dim" Text="Чисто — нет ни изменений, ни staged" IsVisible="{Binding IsClean}" />
     <ItemsControl ItemsSource="{Binding Changes}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Button Classes="row" Height="26" Command="{Binding DataContext.OpenChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+          <Button Classes="row" Height="30" Command="{Binding DataContext.OpenChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   CommandParameter="{Binding}" ToolTip.Tip="{Binding StatusText}">
-            <Border CornerRadius="6" Padding="6,0">
+            <Border CornerRadius="8" Padding="0">
               <Border.Background>
                 <MultiBinding Converter="{StaticResource FileRowBackground}">
                   <Binding Path="." />
                   <Binding Path="DataContext.SelectedChange" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                 </MultiBinding>
               </Border.Background>
-              <Grid ColumnDefinitions="18,*,Auto" ColumnSpacing="6">
+              <Grid ColumnDefinitions="16,*,Auto" ColumnSpacing="8">
                 <TextBlock Classes="meta mono" VerticalAlignment="Center" Text="{Binding Letter}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                 <TextBlock Grid.Column="1" Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
               </Grid>
@@ -113,20 +123,20 @@
     </ItemsControl>
 
     <!-- Staged: HEAD ↔ индекс -->
-    <TextBlock Classes="caption faint section" Text="В индексе" IsVisible="{Binding Staged.Count, Converter={StaticResource IsNotZero}}" />
+    <TextBlock Classes="meta faint section" Text="В индексе" IsVisible="{Binding Staged.Count, Converter={StaticResource IsNotZero}}" />
     <ItemsControl ItemsSource="{Binding Staged}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Button Classes="row" Height="26" Command="{Binding DataContext.OpenChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+          <Button Classes="row" Height="30" Command="{Binding DataContext.OpenChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   CommandParameter="{Binding}" ToolTip.Tip="{Binding StatusText}">
-            <Border CornerRadius="6" Padding="6,0">
+            <Border CornerRadius="8" Padding="0">
               <Border.Background>
                 <MultiBinding Converter="{StaticResource FileRowBackground}">
                   <Binding Path="." />
                   <Binding Path="DataContext.SelectedChange" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                 </MultiBinding>
               </Border.Background>
-              <Grid ColumnDefinitions="18,*,Auto" ColumnSpacing="6">
+              <Grid ColumnDefinitions="16,*,Auto" ColumnSpacing="8">
                 <TextBlock Classes="meta mono" VerticalAlignment="Center" Text="{Binding Letter}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                 <TextBlock Grid.Column="1" Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
               </Grid>
@@ -139,15 +149,15 @@
     <!-- Дифф выбранного файла: шапка (файл · контекст · ± · ✕) и файлы с хунками -->
     <Border Classes="code" Padding="0" IsVisible="{Binding SelectedChange, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
       <StackPanel Spacing="6" Margin="10,8">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-          <StackPanel Spacing="1">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="2">
             <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding SelectedChange.Path}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Classes="caption dim" Text="{Binding DiffContext}" /> <!-- индекс ↔ рабочая копия · HEAD ↔ индекс -->
+            <TextBlock Classes="meta dim" Text="{Binding DiffContext}" /> <!-- индекс ↔ рабочая копия · HEAD ↔ индекс -->
           </StackPanel>
           <TextBlock Grid.Column="1" Classes="meta success mono" VerticalAlignment="Center" Text="{Binding Diff.Additions, Converter={StaticResource LineCountText}, ConverterParameter=+}" />
           <TextBlock Grid.Column="2" Classes="meta danger mono" VerticalAlignment="Center" Text="{Binding Diff.Deletions, Converter={StaticResource LineCountText}, ConverterParameter=−}" />
           <Button Grid.Column="3" Classes="mini" Command="{Binding CloseDiffCommand}" ToolTip.Tip="Закрыть дифф">
-            <ctl:StekloIcon Data="{StaticResource IconX}" Size="10" />
+            <ctl:StekloIcon Data="{StaticResource IconX}" Size="14" />
           </Button>
         </Grid>
         <TextBlock Classes="meta danger" TextWrapping="Wrap" Text="{Binding DiffError}" IsVisible="{Binding DiffError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -158,36 +168,36 @@
               <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                   <TextBlock Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Text="{Binding Badge}" />
-                  <TextBlock Grid.Column="2" Classes="caption mono" VerticalAlignment="Center" Text="{Binding Stats}" />
+                  <TextBlock Grid.Column="1" Classes="meta dim" VerticalAlignment="Center" Text="{Binding Badge}" />
+                  <TextBlock Grid.Column="2" Classes="meta mono" VerticalAlignment="Center" Text="{Binding Stats}" />
                 </Grid>
                 <home:DiffView File="{Binding Diff}" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Classes="caption faint" Text="Вывод git обрезан по лимиту 4 МБ" IsVisible="{Binding Diff.Truncated}" />
+        <TextBlock Classes="meta faint" Text="Вывод git обрезан по лимиту 4 МБ" IsVisible="{Binding Diff.Truncated}" />
       </StackPanel>
     </Border>
 
     <!-- История -->
-    <TextBlock Classes="caption faint section" Text="История" IsVisible="{Binding IsReady}" />
+    <TextBlock Classes="meta faint section" Text="История" IsVisible="{Binding IsReady}" />
     <TextBlock Classes="meta danger" TextWrapping="Wrap" Text="{Binding HistoryError}" IsVisible="{Binding HistoryError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <ItemsControl ItemsSource="{Binding Commits}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
           <StackPanel Spacing="4">
-            <Button Classes="row" MinHeight="26" Command="{Binding DataContext.OpenCommitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            <Button Classes="row" MinHeight="30" Command="{Binding DataContext.OpenCommitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}" ToolTip.Tip="{Binding Subject}">
-              <Border CornerRadius="6" Padding="6,2">
+              <Border CornerRadius="8" Padding="0,2">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                  <TextBlock Classes="caption mono faint" VerticalAlignment="Center" Text="{Binding ShortHash}" />
+                  <TextBlock Classes="meta mono faint" VerticalAlignment="Center" Text="{Binding ShortHash}" />
                   <StackPanel Grid.Column="1" Spacing="1">
                     <TextBlock Classes="body2" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <TextBlock Classes="caption dim" Text="{Binding AuthorName}" />
-                      <TextBlock Classes="caption faint" Text="{Binding DateText}" />
-                      <TextBlock Classes="caption faint mono" Text="{Binding Stats}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="meta dim" Text="{Binding AuthorName}" />
+                      <TextBlock Classes="meta faint" Text="{Binding DateText}" />
+                      <TextBlock Classes="meta faint mono" Text="{Binding Stats}" />
                     </StackPanel>
                   </StackPanel>
                   <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconChevronDown}" Size="12" VerticalAlignment="Center"
@@ -201,8 +211,8 @@
             <Border Classes="code" Padding="10,8" Margin="14,0,0,4" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
               <StackPanel Spacing="6">
                 <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding IsExpanded}" Text="{Binding Detail.Commit.Author}" />
-                <TextBlock Classes="caption faint mono" TextWrapping="Wrap" IsVisible="{Binding IsExpanded}" Text="{Binding Detail.Commit.Hash}" />
-                <TextBlock Classes="caption faint mono" TextWrapping="Wrap" IsVisible="{Binding IsExpanded}" Text="{Binding Detail.Parents, StringFormat='родители: {0}'}" />
+                <TextBlock Classes="meta faint mono" TextWrapping="Wrap" IsVisible="{Binding IsExpanded}" Text="{Binding Detail.Commit.Hash}" />
+                <TextBlock Classes="meta faint mono" TextWrapping="Wrap" IsVisible="{Binding IsExpanded}" Text="{Binding Detail.Parents, StringFormat='родители: {0}'}" />
                 <TextBlock Classes="body2" TextWrapping="Wrap" IsVisible="{Binding IsExpanded}" Text="{Binding Detail.Commit.Body}" />
                 <TextBlock Classes="meta dim" Text="{Binding Detail.Diff.Stats}" IsVisible="{Binding IsExpanded}" />
                 <ItemsControl ItemsSource="{Binding Detail.Diff.Files}" IsVisible="{Binding IsExpanded}">
@@ -211,8 +221,8 @@
                       <StackPanel Spacing="4">
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                           <TextBlock Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1" Classes="caption dim" VerticalAlignment="Center" Text="{Binding Badge}" />
-                          <TextBlock Grid.Column="2" Classes="caption mono" VerticalAlignment="Center" Text="{Binding Stats}" />
+                          <TextBlock Grid.Column="1" Classes="meta dim" VerticalAlignment="Center" Text="{Binding Badge}" />
+                          <TextBlock Grid.Column="2" Classes="meta mono" VerticalAlignment="Center" Text="{Binding Stats}" />
                         </Grid>
                         <home:DiffView File="{Binding Diff}" />
                       </StackPanel>
@@ -226,11 +236,11 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding IsReady}">
-      <Button Grid.Column="0" Classes="ghost" Padding="6,0" MinHeight="22" Command="{Binding MoreCommitsCommand}" IsVisible="{Binding HasMoreCommits}"
+      <Button Grid.Column="0" Classes="ghost" Padding="10,0" MinHeight="28" Command="{Binding MoreCommitsCommand}" IsVisible="{Binding HasMoreCommits}"
               HorizontalAlignment="Left" ToolTip.Tip="Следующие 50 коммитов">
         <TextBlock Classes="body2" Text="ещё" />
       </Button>
-      <TextBlock Grid.Column="1" Classes="caption faint" VerticalAlignment="Center" Text="Читаем…" IsVisible="{Binding IsLoadingMore}" />
+      <TextBlock Grid.Column="1" Classes="meta faint" VerticalAlignment="Center" Text="Читаем…" IsVisible="{Binding IsLoadingMore}" />
     </Grid>
   </StackPanel>
 </UserControl>

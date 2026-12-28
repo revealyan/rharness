@@ -23,16 +23,43 @@ public partial class DockView : UserControl
     private DockViewModel? _dock;
     private DragState? _drag;
 
+    private AppViewModel? _app;
+
     public DockView()
     {
         InitializeComponent();
         AddHandler(PointerPressedEvent, OnPressed);
         AddHandler(PointerMovedEvent, OnMoved);
         AddHandler(PointerReleasedEvent, OnReleased);
-        DataContextChanged += (_, _) => AttachDock();
+        DataContextChanged += (_, _) => Attach();
     }
 
     private DockViewModel? Dock => (DataContext as AppViewModel)?.Shell?.Dock;
+
+    /// <summary>Shell появляется после подключения (и пересоздаётся при переподключении) — слушаем и <see cref="AppViewModel.Shell"/>.</summary>
+    private void Attach()
+    {
+        if (_app is { } previousApp)
+        {
+            previousApp.PropertyChanged -= OnAppChanged;
+        }
+
+        _app = DataContext as AppViewModel;
+        if (_app is { } app)
+        {
+            app.PropertyChanged += OnAppChanged;
+        }
+
+        AttachDock();
+    }
+
+    private void OnAppChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppViewModel.Shell))
+        {
+            AttachDock();
+        }
+    }
 
     /// <summary>Панель, которую тянут (для тестов); null — перетаскивания нет.</summary>
     public DockPanelViewModel? DraggingPanel => _drag?.Active == true ? _drag.Panel : null;

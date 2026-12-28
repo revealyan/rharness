@@ -22,30 +22,34 @@
   </UserControl.Styles>
 
   <!-- Стикер «Задачи» (features 3.4, слова владельца; Perimeter v1 TaskStrip): непосредственно над полем ввода, во всю ширину чата.
-       Шапка: ☰ Задачи 16/19 · ✓ 16 · ⌄. Развёрнуто — по строке на идущую ◌ (activeForm) и ждущую ○ задачу; выполненные — только
-       счётчиком. Сворачивается в одну строку шапки. Показан, только когда есть задачи. DataContext — TasksViewModel. -->
-  <Border Classes="card" CornerRadius="{DynamicResource StekloRadiusLarge}" Padding="4,4,4,6" IsVisible="{Binding HasTasks, FallbackValue=False}">
+       Шапка 32: ☰ 16 · «Задачи» 14 Medium · «1/3» 13 dim · ✓ 12 + счётчик · ⌄ 12. Развёрнуто — по строке 28 на идущую ◌ (activeForm)
+       и ждущую ○ задачу, точка 8 — по центру колонки 16, т.е. под иконкой шапки (R0.12b: точки были на 4 левее иконки), текст 14;
+       выполненные — только счётчиком. Сворачивается в одну строку шапки. Показан, только когда есть задачи.
+       DataContext — TasksViewModel. -->
+  <Border Classes="card" CornerRadius="{DynamicResource StekloRadiusLarge}" Padding="4" IsVisible="{Binding HasTasks, FallbackValue=False}">
     <StackPanel Spacing="2">
       <Button Classes="header" Command="{Binding ToggleCommand}" ToolTip.Tip="Свернуть / развернуть задачи">
-        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-          <ctl:StekloIcon Data="{StaticResource IconTasks}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+          <ctl:StekloIcon Data="{StaticResource IconTasks}" Size="16" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
           <TextBlock Grid.Column="1" Classes="body2" FontWeight="Medium" VerticalAlignment="Center" Text="Задачи" />
           <TextBlock Grid.Column="2" Classes="meta dim" VerticalAlignment="Center" Text="{Binding ProgressText}" />
           <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <ctl:StekloIcon Data="{StaticResource IconCheck}" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloGreenSoftBrush}" />
             <TextBlock Classes="meta" VerticalAlignment="Center" Text="{Binding Done}" />
           </StackPanel>
-          <ctl:StekloIcon Grid.Column="6" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloMutedBrush}"
-                          Data="{StaticResource IconChevronUp}" IsVisible="{Binding IsExpanded}" />
-          <ctl:StekloIcon Grid.Column="6" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource StekloMutedBrush}"
-                          Data="{StaticResource IconChevronDown}" IsVisible="{Binding !IsExpanded}" />
+          <Panel Grid.Column="5">
+            <ctl:StekloIcon Size="12" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource StekloMutedBrush}"
+                            Data="{StaticResource IconChevronUp}" IsVisible="{Binding IsExpanded}" />
+            <ctl:StekloIcon Size="12" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource StekloMutedBrush}"
+                            Data="{StaticResource IconChevronDown}" IsVisible="{Binding !IsExpanded}" />
+          </Panel>
         </Grid>
       </Button>
-      <ItemsControl ItemsSource="{Binding Open}" IsVisible="{Binding IsExpanded}" Margin="12,0,12,2">
+      <ItemsControl ItemsSource="{Binding Open}" IsVisible="{Binding IsExpanded}" Margin="10,0,10,2">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" MinHeight="26">
-              <ctl:StatusDot VerticalAlignment="Center" State="{Binding Status, Converter={StaticResource TaskStatusToDot}}" />
+            <Grid ColumnDefinitions="16,*" ColumnSpacing="8" MinHeight="28">
+              <ctl:StatusDot HorizontalAlignment="Center" VerticalAlignment="Center" State="{Binding Status, Converter={StaticResource TaskStatusToDot}}" />
               <TextBlock Grid.Column="1" Classes="body2" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding DisplayText}"
                          Foreground="{DynamicResource StekloSecondaryBrush}" />
             </Grid>

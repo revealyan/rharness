@@ -37,8 +37,8 @@
   </UserControl.Styles>
 
   <!-- Главное окно «Стекло» (кадр H, features 4, 5, 10): сайдбар «проект › сессии» 252 (свёрнут — рейка 56, код-бихайнд
-       по Shell.Layout.IsSidebarCollapsed) · чат на всю высоту · колонка карточек 392. DataContext — AppViewModel; содержимое —
-       только когда подключены (иначе сверху экран соединения). -->
+       по Shell.Layout.IsSidebarCollapsed) · чат на всю высоту · колонка карточек 392 (в узком окне 320 / 280 — HomeView.axaml.cs,
+       R0.12b). DataContext — AppViewModel; содержимое — только когда подключены (иначе сверху экран соединения). -->
   <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding Shell, Converter={x:Static ObjectConverters.IsNotNull}}">
     <!-- Ctrl+F / Ctrl+K — фокус в поиск сайдбара (события клавиатуры всплывают от поля ввода до этой рамки) -->
     <Border.KeyBindings>

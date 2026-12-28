@@ -11,39 +11,40 @@
   <!-- Содержимое панели «Процессы и порты» (features 3.8, R0.6b): дерево процессов харнеса по parentPid (отступ 16 за уровень;
        колонки имя · PID · CPU за окно 10 с · память), порты списком (протокол · адрес:порт · владелец), TCP — ссылка
        http://localhost:port/ (клик — браузер по умолчанию). Снимки каждые 2 с, пока панель показана (подписка process/watch).
-       DataContext — ProcessesViewModel. -->
+       R0.12b: строки дерева и портов 28 (было 24; v2 строка «Приложение» 36), числовые колонки PID/CPU/память и их заголовки — по
+       правому краю, заголовки и время снимка — meta 13 faint (было caption 11). DataContext — ProcessesViewModel. -->
   <StackPanel Spacing="8">
     <Grid ColumnDefinitions="*,Auto">
       <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding StatusText}" TextWrapping="Wrap" />
-      <TextBlock Grid.Column="1" Classes="caption faint mono" VerticalAlignment="Center" Margin="8,0,0,0"
+      <TextBlock Grid.Column="1" Classes="meta faint mono" VerticalAlignment="Center" Margin="8,0,0,0"
                  Text="{Binding SnapshotAt, Converter={StaticResource SnapshotTimeText}}" ToolTip.Tip="Время снимка (каждые 2 с, пока панель открыта)" />
     </Grid>
     <Grid ColumnDefinitions="*,52,56,60" ColumnSpacing="8" IsVisible="{Binding Rows.Count, Converter={StaticResource IsNotZero}}">
-      <TextBlock Classes="caption faint" Text="Имя" />
-      <TextBlock Grid.Column="1" Classes="caption faint" Text="PID" />
-      <TextBlock Grid.Column="2" Classes="caption faint" Text="CPU" ToolTip.Tip="Загрузка ядра за последние 10 с" />
-      <TextBlock Grid.Column="3" Classes="caption faint" Text="Память" />
+      <TextBlock Classes="meta faint" Text="Имя" />
+      <TextBlock Grid.Column="1" Classes="meta faint" Text="PID" TextAlignment="Right" />
+      <TextBlock Grid.Column="2" Classes="meta faint" Text="CPU" TextAlignment="Right" ToolTip.Tip="Загрузка ядра за последние 10 с" />
+      <TextBlock Grid.Column="3" Classes="meta faint" Text="Память" TextAlignment="Right" />
     </Grid>
     <ItemsControl ItemsSource="{Binding Rows}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Grid ColumnDefinitions="*,52,56,60" ColumnSpacing="8" MinHeight="24"
+          <Grid ColumnDefinitions="*,52,56,60" ColumnSpacing="8" MinHeight="28"
                 Margin="{Binding Depth, Converter={StaticResource DepthToIndent}}">
             <TextBlock Classes="body2" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                        ToolTip.Tip="{Binding StartedText, StringFormat='Запущен {0}'}" />
-            <TextBlock Grid.Column="1" Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding Pid}" />
-            <TextBlock Grid.Column="2" Classes="meta mono" VerticalAlignment="Center" Text="{Binding CpuText}" />
-            <TextBlock Grid.Column="3" Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding MemoryText}" />
+            <TextBlock Grid.Column="1" Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding Pid}" TextAlignment="Right" />
+            <TextBlock Grid.Column="2" Classes="meta mono" VerticalAlignment="Center" Text="{Binding CpuText}" TextAlignment="Right" />
+            <TextBlock Grid.Column="3" Classes="meta mono dim" VerticalAlignment="Center" Text="{Binding MemoryText}" TextAlignment="Right" />
           </Grid>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
     <StackPanel Spacing="4" IsVisible="{Binding Ports.Count, Converter={StaticResource IsNotZero}}">
-      <TextBlock Classes="caption faint" Text="Порты" />
+      <TextBlock Classes="meta faint" Text="Порты" />
       <ItemsControl ItemsSource="{Binding Ports}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="6" MinHeight="24">
+            <StackPanel Orientation="Horizontal" Spacing="8" MinHeight="28">
               <TextBlock Classes="meta faint mono" VerticalAlignment="Center" Text="{Binding ProtocolText}" />
               <!-- TCP — ссылка (http://localhost:port/); UDP — просто адрес -->
               <Button Classes="link" Padding="4,2" MinHeight="0" Tag="{Binding Url}" Click="OnOpenPort" IsVisible="{Binding IsLink}"

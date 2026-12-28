@@ -32,7 +32,7 @@
   </UserControl.Styles>
 
   <!-- Содержимое панели «Изменения» (R0.6b; шапка — у DockPanelView: иконка, название, подзаголовок «за ход · N файлов», «±», «✕»):
-       итог хода ± (зелёным/красным), файлы — строки 28 (иконка диффа 14 на линии названия шапки, имя, +N −M); клик по строке —
+       итог хода ± (зелёным/красным), файлы — строки 30 (иконка диффа 16 на линии названия шапки, имя моно, +N −M; v2 34, кадр H 27–31; базовый Button MinHeight 30 — раньше Height 28 давал те же 30); клик по строке —
        дифф этого файла под списком (OpenCommand с параметром-файлом). Пусто — строка meta dim на той же линии.
        R0.12b: строка без внутреннего паддинга 8 (кадр H: иконка файла на линии «Изменения»), иконка 12 → 16 (v2 icon/diff 16),
        имя файла — моно 14 (как строки Git), зазор ± 8.
@@ -50,7 +50,7 @@
     <ItemsControl ItemsSource="{Binding Files}">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Button Classes="row" Height="28"
+          <Button Classes="row" Height="30"
                   Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
             <Border CornerRadius="8" Padding="0">
