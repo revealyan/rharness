@@ -65,10 +65,9 @@
                   <Border Classes="tile">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                       <StackPanel Spacing="2">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Name}" />
-                          <TextBlock Classes="meta dim mono" VerticalAlignment="Center" Text="{Binding Id}" />
-                        </StackPanel>
+                        <!-- имя обрезается многоточием, id — своей строкой (живьём: длинное имя уходило под кнопку) -->
+                        <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="meta dim mono" Text="{Binding Id}" TextWrapping="Wrap" />
                         <TextBlock Classes="meta" Text="{Binding Description}" TextWrapping="Wrap" />
                         <TextBlock Classes="meta dim mono" Text="{Binding LaunchText}" TextWrapping="Wrap" />
                         <TextBlock Classes="body danger" Text="{Binding Error}" TextWrapping="Wrap"
@@ -103,12 +102,14 @@
                   <Border Classes="tile">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                       <StackPanel Spacing="2">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
-                          <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
-                          <TextBlock Classes="body" FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Classes="meta dim" VerticalAlignment="Center" Text="{Binding StateText}" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                          <Panel>
+                            <ctl:StatusDot State="Accent" VerticalAlignment="Center" IsVisible="{Binding IsEnabled}" />
+                            <ctl:StatusDot State="Neutral" VerticalAlignment="Center" IsVisible="{Binding !IsEnabled}" />
+                          </Panel>
+                          <TextBlock Grid.Column="1" Classes="body" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Classes="meta dim" VerticalAlignment="Center" Text="{Binding StateText}" />
+                        </Grid>
                         <TextBlock Classes="meta dim" Text="{Binding SourceText}" />
                         <TextBlock Classes="meta dim mono" Text="{Binding LaunchText}" TextWrapping="Wrap" />
                         <ItemsControl ItemsSource="{Binding SecretLines}">

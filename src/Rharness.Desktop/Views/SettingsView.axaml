@@ -18,7 +18,7 @@
           <TextBlock Classes="body2 dim" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left"
                      Text="Настройки самой оболочки — хранятся вне супервизора (client-settings.json) и действуют со следующего подключения." />
         </StackPanel>
-        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+        <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left" VerticalAlignment="Top">
           <StackPanel Spacing="10" Margin="4,2">
             <TextBlock Classes="subtitle" FontWeight="SemiBold" Text="Супервизор" />
             <CheckBox IsChecked="{Binding StandaloneSupervisor}" Content="Отдельный процесс" />

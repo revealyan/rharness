@@ -43,8 +43,8 @@
                     <ctl:StatusDot State="{Binding Found, Converter={StaticResource BoolToDot}}" VerticalAlignment="Center" />
                     <TextBlock Classes="body" FontWeight="Medium" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
-                  <TextBlock Grid.Column="1" Classes="meta mono" VerticalAlignment="Center" Text="{Binding StatusText}"
-                             Foreground="{Binding Found, Converter={StaticResource BoolBrush}}" />
+                  <TextBlock Grid.Column="1" Classes="meta mono" VerticalAlignment="Center" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding StatusText}" Foreground="{Binding Found, Converter={StaticResource BoolBrush}}" />
                   <TextBlock Grid.Column="2" Classes="meta dim mono" VerticalAlignment="Center" Text="{Binding Path}"
                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
                   <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Center">
