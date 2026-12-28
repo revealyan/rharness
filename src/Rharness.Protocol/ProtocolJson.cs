@@ -201,6 +201,7 @@ namespace Rharness.Protocol;
 [JsonSerializable(typeof(RemoteAddress))]
 [JsonSerializable(typeof(RemoteEnableResult))]
 [JsonSerializable(typeof(RemoteStatusResult))]
+[JsonSerializable(typeof(RemoteClientInfo))]
 [JsonSerializable(typeof(RemoteRevokeParams))]
 [JsonSerializable(typeof(RemoteHandshakeParams))]
 [JsonSerializable(typeof(RemoteHandshakeResult))]

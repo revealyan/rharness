@@ -22,7 +22,12 @@ public partial class RemoteServerTests
         var hello2 = await second.ConnectHandshakenAsync(enabled.Token);
         Assert.NotEqual(hello1.ClientId, hello2.ClientId);
         await setup.Sessions.WaitUntilAsync(() => setup.Hub.Count == 2, Ct);
-        Assert.Equal(2, (await setup.StatusAsync()).ConnectedClients);
+        var status = await setup.StatusAsync();
+        Assert.Equal(2, status.ConnectedClients);
+        // R0.10b: подключённые списком — id для revoke, имя из handshake
+        Assert.Equal([hello1.ClientId, hello2.ClientId], status.Clients!.Select(client => client.ClientId).OrderBy(id => id, StringComparer.Ordinal).ToArray());
+        Assert.All(status.Clients!, client => Assert.Equal("phone", client.Name));
+        Assert.All(status.Clients!, client => Assert.True(client.ConnectedAt <= DateTime.UtcNow));
 
         var (adapter, started) = await setup.Sessions.StartAsync(ct: Ct);
         adapter.Emit(new TextDeltaEvent(started.SessionId, 0, default, "всем"));
@@ -36,6 +41,7 @@ public partial class RemoteServerTests
         await setup.Sessions.WaitUntilAsync(() => setup.Hub.Count == 1, Ct);
         Assert.Equal(hello2.ClientId, Assert.Single(setup.Hub.Clients).ClientId);
         Assert.Equal(enabled.Token, (await setup.StatusAsync()).Token); // токен при revoke по id жив
+        Assert.Equal(hello2.ClientId, Assert.Single((await setup.StatusAsync()).Clients!).ClientId);
 
         adapter.Emit(new TextDeltaEvent(started.SessionId, 0, default, "второму"));
         Assert.Equal("второму", ((TextDeltaEvent)await second.NextEventOfKindAsync("textDelta", Ct)).Text);
