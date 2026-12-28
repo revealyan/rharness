@@ -46,47 +46,55 @@
   <Border Background="{DynamicResource StekloPanelBrush}">
     <Grid>
       <DockPanel IsVisible="{Binding !Shell.Layout.IsSidebarCollapsed}">
-        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,12,12,16" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Left" Command="{Binding OpenSettingsCommand}">
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <!-- низ сайдбара (R0.12a, кадр H «Настройки»): один ряд «Настройки · Архив · Импорт» — кнопка 32, padding 12, иконка 16 в колонке 16,
+             текст 15, «›» 12 в колонке 12; между кнопками 8, снизу 12 (было три разных высоты и зазоры 12/22) -->
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,12" MinHeight="32" Padding="12,0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Name="SettingsButton"
+                Command="{Binding OpenSettingsCommand}">
+          <Grid ColumnDefinitions="16,*,12" ColumnSpacing="8">
             <ctl:StekloIcon Data="{StaticResource IconSet}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="Настройки" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="Настройки" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconChevronRight}" Size="12" VerticalAlignment="Center"
                             Foreground="{DynamicResource StekloDimBrush}" />
           </Grid>
         </Button>
         <home:UpdateCardView DockPanel.Dock="Bottom" />
-        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                Command="{Binding Shell.ToggleArchiveCommand}" ToolTip.Tip="Архив закрытых сессий"
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,8" MinHeight="32" Padding="12,0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Command="{Binding Shell.ToggleArchiveCommand}" ToolTip.Tip="Архив закрытых сессий"
                 IsVisible="{Binding Shell.ArchivedCount, Converter={StaticResource HasArchive}}">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-            <ctl:StekloIcon VerticalAlignment="Center" Size="12" Foreground="{DynamicResource StekloDimBrush}"
-                            Data="{StaticResource IconChevronDown}" IsVisible="{Binding Shell.IsArchiveVisible}" />
-            <ctl:StekloIcon VerticalAlignment="Center" Size="12" Foreground="{DynamicResource StekloDimBrush}"
-                            Data="{StaticResource IconChevronRight}" IsVisible="{Binding !Shell.IsArchiveVisible}" />
-            <TextBlock Grid.Column="1" Classes="meta dim" Text="{Binding Shell.ArchiveText}" VerticalAlignment="Center" />
+          <Grid ColumnDefinitions="16,*" ColumnSpacing="8">
+            <Panel VerticalAlignment="Center">
+              <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding Shell.IsArchiveVisible}" />
+              <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !Shell.IsArchiveVisible}" />
+            </Panel>
+            <TextBlock Grid.Column="1" Text="{Binding Shell.ArchiveText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </Grid>
         </Button>
         <!-- «Импорт» (features 2.5, R0.4): чужие сессии Claude Code из терминала → диалог foreign/list -->
-        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                Command="{Binding Shell.OpenImportCommand}" ToolTip.Tip="Сессии Claude Code, начатые в терминале — импортировать в rharness" Name="ImportButton">
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-            <ctl:StekloIcon VerticalAlignment="Center" Size="14" Data="{StaticResource IconImport}" Foreground="{DynamicResource StekloDimBrush}" />
-            <TextBlock Grid.Column="1" Text="Импорт" VerticalAlignment="Center" />
-            <ctl:StekloIcon Grid.Column="2" Size="12" VerticalAlignment="Center" Data="{StaticResource IconChevronRight}" Foreground="{DynamicResource StekloDimBrush}" />
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Margin="12,0,12,8" MinHeight="32" Padding="12,0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left" Command="{Binding Shell.OpenImportCommand}" Name="ImportButton"
+                ToolTip.Tip="Сессии Claude Code, начатые в терминале — импортировать в rharness">
+          <Grid ColumnDefinitions="16,*,12" ColumnSpacing="8">
+            <ctl:StekloIcon Data="{StaticResource IconImport}" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+            <TextBlock Grid.Column="1" Text="Импорт" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <ctl:StekloIcon Grid.Column="2" Data="{StaticResource IconChevronRight}" Size="12" VerticalAlignment="Center"
+                            Foreground="{DynamicResource StekloDimBrush}" />
           </Grid>
         </Button>
 
         <StackPanel DockPanel.Dock="Top">
-          <!-- табы машин: пока одна — локальный супервизор -->
+          <!-- табы машин: пока одна — локальный супервизор; сверху 40 — под полосой рамки окна -->
           <ItemsControl ItemsSource="{Binding Shell.Machines.Machines}" Margin="12,40,12,8">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Classes="tile" CornerRadius="8" Padding="8,5" Name="MachineTab">
+                <Border Classes="tile" CornerRadius="8" Padding="10,6" Name="MachineTab">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <ctl:StekloIcon Data="{StaticResource IconLaptop}" Size="14" VerticalAlignment="Center"
                                     Foreground="{DynamicResource StekloSecondaryBrush}" />
-                    <TextBlock Grid.Column="1" Classes="meta" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="Medium" />
+                    <TextBlock Grid.Column="1" Classes="meta" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="Medium"
+                               TextTrimming="CharacterEllipsis" />
                     <ctl:StatusDot Grid.Column="2" VerticalAlignment="Center" Margin="4,0,2,0"
                                    State="{Binding IsConnected, Converter={StaticResource MachineConnectedToDot}}" />
                   </Grid>
@@ -94,12 +102,12 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <!-- поиск -->
-          <Border Classes="tile" CornerRadius="8" Margin="12,0,12,8" Padding="8,0" Height="30">
+          <!-- поиск: высота 32 = «Новая сессия» (R0.12a) -->
+          <Border Classes="tile" CornerRadius="8" Margin="12,0,12,8" Padding="8,0" Height="32">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <ctl:StekloIcon Data="{StaticResource IconSearch}" Size="14" VerticalAlignment="Center"
                               Foreground="{DynamicResource StekloDimBrush}" />
-              <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="0" Height="30" Padding="6,0" FontSize="13"
+              <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="0" Height="32" Padding="6,0" FontSize="13"
                        BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center"
                        Watermark="Поиск  Ctrl+F" Text="{Binding Shell.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                        KeyDown="OnSearchKeyDown" />
@@ -129,21 +137,22 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </Border>
-          <!-- новая сессия · + проект: в ряду 228 px оба не влезают с иконками — у «+ Проект» плюс в тексте -->
+          <!-- новая сессия · + проект: в ряду 228 px оба не влезают с иконками — у «+ Проект» плюс в тексте; обе 32 (кадр H) -->
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="12,0,12,8">
-            <Button Classes="accent" Padding="8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+            <Button Classes="accent" Padding="12,0" MinHeight="32" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                     Command="{Binding Shell.NewSessionCommand}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <ctl:StekloIcon Data="{StaticResource IconEdit}" VerticalAlignment="Center" />
                 <TextBlock Text="Новая сессия" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Grid.Column="1" Classes="ghost" Padding="6,0" MinHeight="30" ToolTip.Tip="Добавить папку в список проектов"
+            <Button Grid.Column="1" Classes="ghost" Padding="8,0" MinHeight="32" ToolTip.Tip="Добавить папку в список проектов"
                     Command="{Binding Shell.AddProjectCommand}">
               <TextBlock Text="+ Проект" VerticalAlignment="Center" />
             </Button>
           </Grid>
-          <TextBlock Classes="caption" Margin="16,0,16,8" Text="{Binding Shell.CountersText}" />
+          <!-- счётчики: meta 13 (кадр H «Сессии Все 13»), отступ 16 от края -->
+          <TextBlock Classes="meta dim" Margin="16,0,16,8" Text="{Binding Shell.CountersText}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
 
         <ScrollViewer>
@@ -155,12 +164,13 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <!-- архив -->
+            <!-- архив: шапка как у группы проектов (34 = строка, R0.12a) -->
             <Expander IsExpanded="True" Margin="0,4" IsVisible="{Binding Shell.IsArchiveVisible}">
               <Expander.Header>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,4">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                   <ctl:StekloIcon Data="{StaticResource IconBox}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
-                  <TextBlock Grid.Column="1" Classes="group" Text="Архив" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" />
+                  <TextBlock Grid.Column="1" Classes="group" Text="Архив" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource StekloDimBrush}" />
                   <TextBlock Grid.Column="2" Classes="meta dim" Text="{Binding Shell.ArchivedCount}" VerticalAlignment="Center" Margin="8,0,6,0" />
                 </Grid>
               </Expander.Header>
@@ -172,7 +182,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </Expander>
-            <TextBlock Classes="meta dim" Text="Ничего не нашлось" Margin="8,12" IsVisible="{Binding Shell.HasNoResults}" Name="NoResults" />
+            <TextBlock Classes="meta dim" Text="Ничего не нашлось" Margin="8,12" TextTrimming="CharacterEllipsis" IsVisible="{Binding Shell.HasNoResults}" Name="NoResults" />
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
