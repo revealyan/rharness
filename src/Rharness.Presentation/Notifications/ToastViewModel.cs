@@ -72,4 +72,7 @@ public static class ToastTexts
 {
     /// <summary>Esc: реплика из очереди супервизора вернулась в инпут (features 1.18).</summary>
     public const string MessageReturned = "Сообщение не успело уйти — возвращено";
+
+    /// <summary>Импорт чужой сессии: файл больше 50 МБ или 20 000 строк — перенесены только последние 2 000 записей (features 2.5).</summary>
+    public const string ImportTruncated = "Сессия большая — импортированы только последние 2 000 записей";
 }

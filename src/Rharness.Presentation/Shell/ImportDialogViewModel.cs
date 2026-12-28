@@ -41,8 +41,9 @@ public sealed class ImportDialogViewModel : ViewModelBase
     /// <summary>Харнес, чьё родное хранилище читаем (<c>claude</c>; Codex — R0.11).</summary>
     public string Harness { get; set; }
 
-    /// <summary>Импорт удался — наш <c>sessionId</c>: Shell обновляет список и открывает сессию.</summary>
-    public event Action<string>? Imported;
+    /// <summary>Импорт удался — результат <c>foreign/import</c>: Shell обновляет список, открывает сессию, а при <see cref="ForeignImportResult.Truncated"/>
+    /// показывает тост «последние 2 000 записей».</summary>
+    public event Action<ForeignImportResult>? Imported;
 
     public bool IsOpen
     {
@@ -154,7 +155,7 @@ public sealed class ImportDialogViewModel : ViewModelBase
             _dispatcher.Post(() =>
             {
                 IsOpen = false;
-                Imported?.Invoke(result.SessionId);
+                Imported?.Invoke(result);
             });
         }
         catch (Exception e)

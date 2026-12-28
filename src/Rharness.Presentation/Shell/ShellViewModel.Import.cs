@@ -1,4 +1,6 @@
+using Rharness.Presentation.Notifications;
 using Rharness.Presentation.Session;
+using Rharness.Protocol;
 
 namespace Rharness.Presentation.Shell;
 
@@ -22,8 +24,17 @@ public sealed partial class ShellViewModel
         OpenImportCommand = new RharnessCommand(() => Import.OpenAsync(), dispatcher: _dispatcher);
     }
 
-    /// <summary><c>foreign/import</c> удался: список у супервизора пополнился — перечитать и открыть новую строку.</summary>
-    private void OnForeignImported(string sessionId) => _ = RefreshAndOpenAsync(sessionId);
+    /// <summary><c>foreign/import</c> удался: список у супервизора пополнился — перечитать и открыть новую строку; файл был больше
+    /// лимита импорта (<see cref="ForeignImportResult.Truncated"/> — только последние 2 000 записей) — подсказка тостом.</summary>
+    private void OnForeignImported(ForeignImportResult result)
+    {
+        if (result.Truncated)
+        {
+            Notification?.Invoke(ToastTexts.ImportTruncated);
+        }
+
+        _ = RefreshAndOpenAsync(result.SessionId);
+    }
 
     private async Task RefreshAndOpenAsync(string sessionId)
     {
