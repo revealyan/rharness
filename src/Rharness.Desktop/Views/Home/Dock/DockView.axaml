@@ -4,6 +4,7 @@
              xmlns:cards="using:Rharness.Presentation.Session"
              xmlns:home="using:Rharness.Desktop.Views.Home"
              xmlns:dock="using:Rharness.Desktop.Views.Home.Dock"
+             xmlns:browser="using:Rharness.Presentation.Session.Browser"
              x:Class="Rharness.Desktop.Views.Home.DockView">
   <UserControl.Resources>
     <dock:PanelIconConverter x:Key="PanelIcon" />
@@ -28,6 +29,10 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type cards:GitViewModel}">
       <home:GitPanelView />
+    </DataTemplate>
+    <!-- R0.9a: панель «Браузер» (features 3.7) — WebView2 в дочернем HWND; тоже выключена по умолчанию -->
+    <DataTemplate DataType="{x:Type browser:BrowserViewModel}">
+      <home:BrowserPanelView />
     </DataTemplate>
   </UserControl.DataTemplates>
 
