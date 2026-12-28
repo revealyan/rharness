@@ -38,7 +38,11 @@ public partial class ThumbnailView : UserControl
 
         _stream?.Dispose();
         _stream = new MemoryStream(data);
-        Preview.Source = new Bitmap(_stream);
+        var bitmap = new Bitmap(_stream);
+        Preview.Source = bitmap;
+        // маленькую картинку (иконка 16×16, пиксель 1×1) не растягиваем до 240 — показываем в естественном размере (находка снимка R0.4b)
+        Preview.MaxWidth = Math.Min(TranscriptImageItem.ThumbnailMax, bitmap.PixelSize.Width);
+        Preview.MaxHeight = Math.Min(TranscriptImageItem.ThumbnailMax, bitmap.PixelSize.Height);
         ToolTip.SetTip(this, "Открыть в полный размер: " + item.Name + " · " + item.SizeText + " (Esc — закрыть)");
     }
 

@@ -5,6 +5,13 @@
              x:Class="Rharness.Desktop.Views.ImportDialogView">
   <UserControl.Resources>
     <conv:ForeignImportedToOpacity x:Key="ImportedOpacity" />
+    <!-- выделение строк списка — токенами «Стекла»: базовая тема Fluent красит выбранную строку системным синим (SystemControlHighlightList*),
+         и её вложенные стили сильнее добавленных в производную тему — поэтому подменяем ресурсы (находка снимка R0.4b) -->
+    <SolidColorBrush x:Key="SystemControlHighlightListLowBrush" Color="#0FFFFFFF" />
+    <SolidColorBrush x:Key="SystemControlHighlightListMediumBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#1AFFFFFF" />
   </UserControl.Resources>
 
   <!-- Диалог «Импорт чужих сессий» (features 2.5, R0.4): поверх главной, ничего не блокирует кроме кликов мимо; карточка 760×540 —
@@ -48,7 +55,7 @@
               </ListBox.ItemContainerTheme>
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Border CornerRadius="8" Padding="10,8" Background="{DynamicResource StekloSelectedBrush}"
+                  <Border CornerRadius="8" Padding="10,8" Background="Transparent"
                           Opacity="{Binding Imported, Converter={StaticResource ImportedOpacity}}" Name="Row">
                     <StackPanel Spacing="2">
                       <StackPanel Orientation="Horizontal" Spacing="8">

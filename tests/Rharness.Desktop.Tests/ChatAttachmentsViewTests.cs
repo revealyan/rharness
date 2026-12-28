@@ -18,8 +18,8 @@ namespace Rharness.Desktop.Tests;
 /// </summary>
 public sealed class ChatAttachmentsViewTests : HeadlessTest
 {
-    /// <summary>Настоящий PNG 1×1 (красный пиксель) — Bitmap декодирует его в эскизе.</summary>
-    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
+    /// <summary>Настоящий PNG 64×40 (красный квадрат, синий круг) — Bitmap декодирует его в эскизе.</summary>
+    private static readonly byte[] Png = TestPng.Render();
 
     private static string TempPng(string name)
     {
@@ -98,7 +98,8 @@ public sealed class ChatAttachmentsViewTests : HeadlessTest
 
             var thumbnail = window.Find<ThumbnailView>(view => view.DataContext is TranscriptImageItem { HasData: true })!;
             var preview = Assert.IsType<Bitmap>(thumbnail.Find<Image>()!.Source);
-            Assert.Equal((1, 1), (preview.PixelSize.Width, preview.PixelSize.Height));
+            Assert.Equal((64, 40), (preview.PixelSize.Width, preview.PixelSize.Height));
+            Assert.Equal((64.0, 40.0), (thumbnail.Find<Image>()!.MaxWidth, thumbnail.Find<Image>()!.MaxHeight)); // меньше 240 — в естественном размере, не растянута
             Assert.Contains("в полный размер", ToolTip.GetTip(thumbnail) as string);
             var message = session.Transcript.OfType<UserMessageItem>().Single();
             Assert.False(message.IsQueued); // черновик: старт, ход один — не в очереди
@@ -109,7 +110,7 @@ public sealed class ChatAttachmentsViewTests : HeadlessTest
             var viewer = ImageViewerWindow.LastOpened;
             Assert.NotNull(viewer);
             Assert.Same(message.Images[0], viewer!.DataContext);
-            Assert.Equal((1, 1), (viewer.Image!.PixelSize.Width, viewer.Image.PixelSize.Height));
+            Assert.Equal((64, 40), (viewer.Image!.PixelSize.Width, viewer.Image.PixelSize.Height));
             viewer.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "\u001b");
             await Ui.Flush();
             Assert.Null(ImageViewerWindow.LastOpened);
