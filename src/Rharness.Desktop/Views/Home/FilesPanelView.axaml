@@ -1,0 +1,161 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Rharness.Desktop.Controls"
+             xmlns:conv="using:Rharness.Desktop.Views.Home"
+             xmlns:md="using:Markdown.Avalonia"
+             x:Class="Rharness.Desktop.Views.Home.FilesPanelView">
+  <UserControl.Resources>
+    <conv:Base64ToBitmap x:Key="Base64ToBitmap" />
+    <conv:PreviewKindIs x:Key="KindIs" />
+    <conv:NodeIcon x:Key="NodeIcon" />
+    <conv:DepthToIndent x:Key="DepthToIndent" />
+    <conv:SizeText x:Key="SizeText" />
+    <conv:IgnoredBrush x:Key="IgnoredBrush" />
+    <conv:ErrorBrush x:Key="ErrorBrush" />
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Строка дерева: кнопка без фона, 26 px, отступ за уровень; hover — белое 6 % (как карточка «Изменения») -->
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.row /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloHoverBrush}" />
+    </Style>
+    <!-- Кнопки «↗» и «✕» в строках и шапках — 20 px, тусклые, hover — белое 10 % (как close в DockPanelView) -->
+    <Style Selector="Button.mini">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+    </Style>
+    <Style Selector="Button.mini /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloDimBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.mini:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource StekloSelectedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StekloTextBrush}" />
+    </Style>
+    <!-- Заголовок раздела: caption тусклым, верхний отступ -->
+    <Style Selector="TextBlock.section">
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Содержимое панели «Файлы» (features 3.5, R0.7b; шапка — у DockPanelView): сверху дерево проекта (плоский files/tree, дети каталога —
+       при первом раскрытии; отступ 16 за уровень; иконка папка/файл/картинка; под .gitignore — тускло), снизу — просмотр выбранного файла:
+       текст моно (SelectableTextBlock), Markdown рендер (Markdown.Avalonia), картинка (files/image → Bitmap), PDF и видео — «Открыть внешним».
+       «↗» у строки — внешним приложением (каталог — explorer). Пока панель открыта — files/watch, изменения перечитывают дерево.
+       DataContext — FilesViewModel. -->
+  <StackPanel Spacing="6">
+    <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding !HasProject}"
+               Text="Выберите папку проекта в композере — дерево появится здесь." />
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasProject}">
+      <TextBlock Classes="meta" VerticalAlignment="Center" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis"
+                 Foreground="{Binding HasError, Converter={StaticResource ErrorBrush}}" />
+      <Button Grid.Column="1" Classes="mini" Width="24" Height="24"
+              Command="{Binding OpenExternalCommand}" CommandParameter="{Binding Roots[0]}"
+              ToolTip.Tip="Открыть папку проекта в explorer">
+        <ctl:StekloIcon Data="{StaticResource IconUp}" Size="12" />
+      </Button>
+    </Grid>
+    <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsLoaded}">
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Button Classes="row" Height="26" Margin="{Binding Depth, Converter={StaticResource DepthToIndent}}"
+                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Path}">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="6">
+                <Panel Width="12">
+                  <ctl:StekloIcon Data="{StaticResource IconChevronDown}" Size="12" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding IsExpanded}" />
+                  <ctl:StekloIcon Data="{StaticResource IconChevronRight}" Size="12" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !IsExpanded}" />
+                </Panel>
+                <ctl:StekloIcon Grid.Column="1" Data="{Binding Converter={StaticResource NodeIcon}}" Size="12" VerticalAlignment="Center"
+                                Foreground="{Binding Ignored, Converter={StaticResource IgnoredBrush}}" />
+                <TextBlock Grid.Column="2" Classes="body2" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                           Foreground="{Binding Ignored, Converter={StaticResource IgnoredBrush}}" />
+                <TextBlock Grid.Column="3" Classes="caption faint mono" VerticalAlignment="Center" Text="{Binding SizeText}" />
+                <Button Grid.Column="4" Classes="mini"
+                        Command="{Binding DataContext.OpenExternalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding}" ToolTip.Tip="Открыть внешним приложением">
+                  <ctl:StekloIcon Data="{StaticResource IconUp}" Size="10" />
+                </Button>
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <!-- Просмотр файла: имя · размер · «внешним»; содержимое — по виду -->
+    <Border Classes="code" Padding="0" IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+      <StackPanel Spacing="6" Margin="10,8">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Classes="body2 mono" VerticalAlignment="Center" Text="{Binding Preview.Name}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Classes="caption faint mono" VerticalAlignment="Center" Text="{Binding Preview.Size, Converter={StaticResource SizeText}}" />
+          <Button Grid.Column="2" Classes="ghost" Padding="6,0" MinHeight="22" VerticalAlignment="Center"
+                  Command="{Binding OpenPreviewExternalCommand}" CommandParameter="{Binding Preview}" ToolTip.Tip="Открыть внешним приложением">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <ctl:StekloIcon Data="{StaticResource IconUp}" Size="11" />
+              <TextBlock Classes="caption" Text="внешним" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <TextBlock Classes="meta dim" Text="Читаем…" IsVisible="{Binding Preview.IsLoading}" />
+        <TextBlock Classes="meta danger" TextWrapping="Wrap" Text="{Binding Preview.Error}" IsVisible="{Binding Preview.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <!-- PDF и видео: рендера нет (без пакета / без MediaPlayer в Avalonia на Windows) — кнопка внешним -->
+        <StackPanel Spacing="6" IsVisible="{Binding Preview.Kind, Converter={StaticResource KindIs}, ConverterParameter=Pdf, FallbackValue=False}">
+          <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="PDF: превью в этой сборке нет — откройте внешним приложением." />
+          <Button Classes="outline" HorizontalAlignment="Left" Padding="10,0" MinHeight="26"
+                  Command="{Binding OpenPreviewExternalCommand}" CommandParameter="{Binding Preview}">
+            <TextBlock Classes="body2" Text="Открыть внешним" />
+          </Button>
+        </StackPanel>
+        <StackPanel Spacing="6" IsVisible="{Binding Preview.Kind, Converter={StaticResource KindIs}, ConverterParameter=Media, FallbackValue=False}">
+          <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="Видео и аудио здесь не играются (в Avalonia на Windows нет плеера) — откройте внешним приложением." />
+          <Button Classes="outline" HorizontalAlignment="Left" Padding="10,0" MinHeight="26"
+                  Command="{Binding OpenPreviewExternalCommand}" CommandParameter="{Binding Preview}">
+            <TextBlock Classes="body2" Text="Открыть внешним" />
+          </Button>
+        </StackPanel>
+
+        <ScrollViewer MaxHeight="400" HorizontalScrollBarVisibility="Auto"
+                      IsVisible="{Binding Preview.Kind, Converter={StaticResource KindIs}, ConverterParameter=Text, FallbackValue=False}">
+          <SelectableTextBlock Classes="mono" FontSize="12" LineHeight="19" Text="{Binding Preview.Text}" TextWrapping="NoWrap" />
+        </ScrollViewer>
+        <ScrollViewer MaxHeight="400" HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding Preview.Kind, Converter={StaticResource KindIs}, ConverterParameter=Markdown, FallbackValue=False}">
+          <md:MarkdownScrollViewer Markdown="{Binding Preview.Text}" Margin="0,4" MarkdownStyleName="FluentTheme" />
+        </ScrollViewer>
+        <Image Stretch="Uniform" MaxHeight="400" Margin="0,4" HorizontalAlignment="Left"
+               Source="{Binding Preview.ImageBase64, Converter={StaticResource Base64ToBitmap}}"
+               IsVisible="{Binding Preview.Kind, Converter={StaticResource KindIs}, ConverterParameter=Image, FallbackValue=False}" />
+        <StackPanel Spacing="4" IsVisible="{Binding Preview.Binary}">
+          <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="Бинарный файл — содержимое не показываем." />
+          <TextBlock Classes="caption faint mono" Text="{Binding Preview.Mime}" />
+        </StackPanel>
+        <TextBlock Classes="caption faint" TextWrapping="Wrap" IsVisible="{Binding Preview.Truncated}"
+                   Text="Файл обрезан по 1 МБ — откройте внешним, чтобы увидеть целиком." />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

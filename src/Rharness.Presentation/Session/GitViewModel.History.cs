@@ -32,6 +32,7 @@ public sealed partial class GitViewModel
         Diff = null;
         DiffError = string.Empty;
         DiffIsStaged = change.Staged;
+        OnPropertyChanged(nameof(DiffTitle));
         try
         {
             var diff = await _client.Git.DiffAsync(path, change.Path, change.Staged).ConfigureAwait(false);
@@ -184,9 +185,19 @@ public sealed partial class GitViewModel
         }
     }
 
+    /// <summary>Текущая ветка в селекте веток (только просмотр); null — отделённый HEAD.</summary>
+    public GitBranchViewModel? CurrentBranch
+    {
+        get => _currentBranch;
+        private set => Set(ref _currentBranch, value);
+    }
+
+    private GitBranchViewModel? _currentBranch;
+
     public void ApplyBranches(GitBranchesResult branches)
     {
         Replace(Branches, branches.Branches.Select(branch => new GitBranchViewModel(branch, branches.Detached)));
+        CurrentBranch = Branches.FirstOrDefault(branch => branch.Current);
     }
 }
 

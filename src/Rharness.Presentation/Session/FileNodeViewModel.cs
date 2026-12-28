@@ -32,8 +32,11 @@ public sealed class FileNodeViewModel : ViewModelBase
 
     public bool IsDirectory => Kind == FileEntryKind.Directory;
 
+    /// <summary>Имя корня — папка проекта из <c>tree.root</c>; у остальных пусто (имя — из пути).</summary>
+    public string? DisplayName { get; init; }
+
     /// <summary>Имя без каталога; у корня — имя папки проекта или «Проект».</summary>
-    public string Name => Path.Length == 0 ? "Проект" : Path[(Path.LastIndexOf('/') + 1)..];
+    public string Name => Path.Length == 0 ? DisplayName ?? "Проект" : Path[(Path.LastIndexOf('/') + 1)..];
 
     /// <summary>Уровень вложенности (отступ 14 px за уровень); корень — 0.</summary>
     public int Depth => Path.Count(c => c == '/') + (Path.Length == 0 ? 0 : 1);

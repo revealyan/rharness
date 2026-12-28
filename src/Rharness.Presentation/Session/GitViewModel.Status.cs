@@ -113,6 +113,12 @@ public sealed partial class GitViewModel
         private set => Set(ref _diffIsStaged, value);
     }
 
+    /// <summary>Ни Changes, ни Staged — «Чисто».</summary>
+    public bool IsClean => Changes.Count == 0 && Staged.Count == 0;
+
+    /// <summary>Шапка открытого диффа: «src/App.cs · HEAD ↔ индекс» или «… · индекс ↔ рабочая копия» (как в VS Code).</summary>
+    public string DiffTitle => (SelectedChange?.Path ?? string.Empty) + (DiffIsStaged ? " · HEAD ↔ индекс" : " · индекс ↔ рабочая копия");
+
     /// <summary>«Обновить» и открытие панели: статус + ветки (история — отдельно, при открытии).</summary>
     public async Task RefreshAsync()
     {
@@ -176,6 +182,7 @@ public sealed partial class GitViewModel
         }
 
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(IsClean));
     }
 
     /// <summary>-32021 — «Это не репозиторий» (притушено), -32020 — «git не найден — установите Git».</summary>
@@ -193,6 +200,7 @@ public sealed partial class GitViewModel
         }
 
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(IsClean));
     }
 
     /// <summary>Изменения служебных файлов, по которым статус устарел: индекс, HEAD, ссылки.</summary>

@@ -133,6 +133,7 @@ public sealed partial class FilesViewModel : ViewModelBase, IPanelActivation
     public void Reset()
     {
         Roots.Clear();
+        Rows.Clear();
         ByParent = null;
         Selected = null;
         Preview = null;

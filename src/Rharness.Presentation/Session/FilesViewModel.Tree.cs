@@ -32,11 +32,12 @@ public sealed partial class FilesViewModel
         Roots.Clear();
         ByParent = tree.Entries.GroupBy(entry => ParentOf(entry.Path)).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
         _truncated = tree.Truncated;
-        var root = new FileNodeViewModel(string.Empty, FileEntryKind.Directory, null);
+        var root = new FileNodeViewModel(string.Empty, FileEntryKind.Directory, null) { DisplayName = RootName(tree.Root) };
         Roots.Add(root);
         BuildChildren(root, expanded);
         root.IsExpanded = true;
         Selected = selectedPath is { } path ? Descendants(root).FirstOrDefault(node => node.Path == path) : null;
+        RebuildRows();
         IsLoaded = true;
         SetStatus(DescribeTree(tree.Entries.Length), false);
     }
@@ -75,10 +76,52 @@ public sealed partial class FilesViewModel
         {
             BuildChildren(node, []);
             node.IsExpanded = true;
-            return;
+        }
+        else
+        {
+            node.IsExpanded = !node.IsExpanded;
         }
 
-        node.IsExpanded = !node.IsExpanded;
+        RebuildRows();
+    }
+
+    /// <summary>Видимые строки дерева (свернутое — без детей): корень и дети раскрытых каталогов, в порядке обхода — для ItemsControl.</summary>
+    public ObservableCollection<FileNodeViewModel> Rows { get; } = [];
+
+    public void RebuildRows()
+    {
+        Rows.Clear();
+        if (Roots.Count > 0)
+        {
+            Walk(Roots[0]);
+        }
+
+        return;
+
+        void Walk(FileNodeViewModel node)
+        {
+            Rows.Add(node);
+            if (node.IsDirectory && node.IsExpanded)
+            {
+                foreach (var child in node.Children)
+                {
+                    Walk(child);
+                }
+            }
+        }
+    }
+
+    /// <summary>Имя корня — последняя папка канонического пути («C:/work/app» → «app»); пусто — «Проект».</summary>
+    private static string? RootName(string? root)
+    {
+        if (string.IsNullOrEmpty(root))
+        {
+            return null;
+        }
+
+        var trimmed = root.TrimEnd('\\', '/');
+        var index = trimmed.LastIndexOfAny(['\\', '/']);
+        return index < 0 || index == trimmed.Length - 1 ? null : trimmed[(index + 1)..];
     }
 
     /// <summary>Клик по строке: каталог — раскрыть/свернуть, файл — показать в области просмотра.</summary>

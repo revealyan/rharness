@@ -25,6 +25,8 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <!-- Markdown-рендер панели «Файлы» (features 3.5): MarkdownScrollviewer. -->
+    <PackageReference Include="Markdown.Avalonia.Tight" />
     <!-- DevTools — только Debug: в Release пакет не нужен ( AttachDevTools под #if DEBUG), а в публикацию попадал. -->
     <PackageReference Include="Avalonia.Diagnostics" Condition="'$(Configuration)' == 'Debug'" />
     <!-- Установка и обновление (задача 15): хук VelopackApp.Build().Run() в Program.cs, UpdateManager — в Updates/VelopackUpdater.

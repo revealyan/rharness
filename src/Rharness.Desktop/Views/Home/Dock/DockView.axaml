@@ -22,6 +22,13 @@
     <DataTemplate DataType="{x:Type cards:ContextPanelViewModel}">
       <home:ContextPanelView />
     </DataTemplate>
+    <!-- R0.7b: панели «Файлы» и «Git» (features 3.5, 3.6) — по умолчанию выключены, включаются через «+ Панель» -->
+    <DataTemplate DataType="{x:Type cards:FilesViewModel}">
+      <home:FilesPanelView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type cards:GitViewModel}">
+      <home:GitPanelView />
+    </DataTemplate>
   </UserControl.DataTemplates>
 
   <!-- Правая колонка — dock (R0.6b, кадр H): панели по Shell.Dock.Panels (видимые и закреплённые; шапку тянут — перестановка,

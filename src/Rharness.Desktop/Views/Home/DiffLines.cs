@@ -1,3 +1,5 @@
+using Rharness.Protocol;
+using ProtocolDiffLineKind = Rharness.Protocol.DiffLineKind;
 namespace Rharness.Desktop.Views.Home;
 
 /// <summary>Вид строки диффа — цвет текста и фон строки в блоке (DiffLineBrush / DiffLineBackground).</summary>
@@ -62,6 +64,44 @@ public static class DiffLinesBuilder
     }
 
     private static int? Next(int? line) => line is { } value ? value + 1 : null;
+
+    /// <summary>
+    /// Структурированный дифф (<see cref="FileDiff"/>[] из <c>git/diff</c> / <c>git/show</c>) → те же строки с номерами, что даёт
+    /// <see cref="Parse"/> для строки события <c>fileEdit</c>: маркер <c>+ -</c> возвращается в текст, номер — новый для
+    /// контекста/добавленных, старый для удалённых. Заголовки файлов не выводятся (панель Git рисует их сама над блоком).
+    /// </summary>
+    public static IReadOnlyList<DiffLine> FromFileDiffs(IReadOnlyList<FileDiff>? files)
+    {
+        var lines = new List<DiffLine>();
+        if (files is null)
+        {
+            return lines;
+        }
+
+        foreach (var line in files.SelectMany(file => file.Hunks).SelectMany(hunk => hunk.Lines))
+        {
+            var kind = line.Kind switch
+            {
+                ProtocolDiffLineKind.Add => DiffLineKind.Added,
+                ProtocolDiffLineKind.Del => DiffLineKind.Removed,
+                _ => DiffLineKind.Context, // контекст и «нет перевода строки в конце файла» — как контекст
+            };
+            var number = kind == DiffLineKind.Removed ? line.OldNumber : line.NewNumber;
+            if (number is { } value)
+            {
+                lines.Add(new DiffLine(value, Marker(line.Kind) + line.Text, kind));
+            }
+        }
+
+        return lines;
+    }
+
+    private static string Marker(ProtocolDiffLineKind kind) => kind switch
+    {
+        ProtocolDiffLineKind.Add => "+",
+        ProtocolDiffLineKind.Del => "-",
+        _ => " ",
+    };
 
     /// <summary>«@@ -6,7 +6,8 @@ …» → старая строка 6, новая 6 (без счётчика — одна строка).</summary>
     private static (int? Old, int? New) HunkStart(string header)
