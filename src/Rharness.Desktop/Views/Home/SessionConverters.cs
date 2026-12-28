@@ -94,6 +94,25 @@ public sealed class SessionTitle : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>
+/// Предел ширины имени сессии в шапке чата (R0.12a): ширина левой части − ширина чипа проекта − ширина статуса − их зазоры
+/// (<see cref="Gaps"/>: имя → чип 8, чип → статус 12). Имя длиннее — обрезается многоточием и не заезжает на «Normal ▾»; было
+/// MaxWidth 520 — в узком окне (чат 316 px при MinWidth) чип и статус выталкивались на меню режима.
+/// </summary>
+public sealed class TitleMaxWidth : IMultiValueConverter
+{
+    /// <summary>Зазоры между именем, чипом и статусом (Themes: ChatHeaderView).</summary>
+    public const double Gaps = 20;
+
+    public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var width = values.Count > 0 && values[0] is double w ? w : 0;
+        var chip = values.Count > 1 && values[1] is double c ? c : 0;
+        var status = values.Count > 2 && values[2] is double s ? s : 0;
+        return Math.Max(0, width - chip - status - Gaps);
+    }
+}
+
 /// <summary>Путь к папке проекта → имя (последняя папка); пусто — пусто (чип показывает подпись). То же правило, что ProjectGroupViewModel.Name.</summary>
 public sealed class ProjectName : IValueConverter
 {

@@ -4,18 +4,19 @@
              x:Class="Rharness.Desktop.Views.Home.StatusBarView">
   <!-- Статус-бар под композером (features 1.23–1.25, R0.4): 28 px, caption: точка подключения и «локаль · child|standalone» · лимиты
        аккаунта «5 часов 43% · неделя 29%» · … · заметка «контекст сжат 25k → 2k» (10 с после compactBoundary) · «автокомпакт 80 %» ·
-       «контекст 42 %». DataContext — SessionViewModel (данные — Status). -->
-  <Border Height="28" Padding="6,0,6,0">
-    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="14">
+       «контекст 42 %». R0.12a: паддинг 8 (текст на x=24 — как шапка чата), зазор между частями 16 без лишних Margin.
+       DataContext — SessionViewModel (данные — Status). -->
+  <Border Height="28" Padding="8,0">
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
       <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" ToolTip.Tip="Подключение: сессия идёт на этом компьютере">
         <ctl:StatusDot State="Ok" VerticalAlignment="Center" />
         <TextBlock Classes="caption dim" Text="{Binding Status.ConnectionText}" VerticalAlignment="Center" />
       </StackPanel>
       <TextBlock Grid.Column="1" Classes="caption dim" Text="{Binding Status.LimitsText}" VerticalAlignment="Center"
                  ToolTip.Tip="Лимиты аккаунта: окно 5 часов и неделя — accounts/usage" />
-      <TextBlock Grid.Column="3" Classes="caption" VerticalAlignment="Center" Margin="0,0,14,0" Text="{Binding Status.CompactNotice}"
+      <TextBlock Grid.Column="3" Classes="caption" VerticalAlignment="Center" Text="{Binding Status.CompactNotice}"
                  Foreground="{DynamicResource StekloAccentLightBrush}" IsVisible="{Binding Status.HasCompactNotice}" />
-      <TextBlock Grid.Column="4" Classes="caption dim" Text="{Binding Status.AutoCompactText}" VerticalAlignment="Center" Margin="0,0,14,0"
+      <TextBlock Grid.Column="4" Classes="caption dim" Text="{Binding Status.AutoCompactText}" VerticalAlignment="Center"
                  ToolTip.Tip="Когда контекст заполнится настолько, харнес сожмёт его саммари" />
       <TextBlock Grid.Column="5" Classes="caption dim" Text="{Binding Status.ContextText}" VerticalAlignment="Center"
                  ToolTip.Tip="Контекст: сколько из окна занято (usage)" />
