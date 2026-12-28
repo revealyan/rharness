@@ -56,6 +56,7 @@ public sealed class ChatAttachmentsViewTests : HeadlessTest
             var imageChip = composer.All<AttachmentChipView>().First(chip => chip.FileName == "red.png");
             Assert.True(imageChip.IsImage);
             Assert.True(imageChip.IsRemovable);
+            Assert.Equal("red.png", imageChip.Find<TextBlock>(text => text.Classes.Contains("meta"))!.Text); // имя на экране (находка живой проверки: биндинг шёл мимо контрола)
             Assert.Contains("Б", imageChip.SizeText);
             Assert.True(session.Composer.CanSend); // без текста — картинка отправляется
             window.Snapshot("r04-composer-attachments");

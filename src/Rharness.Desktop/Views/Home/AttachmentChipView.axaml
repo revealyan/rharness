@@ -11,7 +11,8 @@
         <ctl:StekloIcon Data="{StaticResource IconImage}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloAccentLightBrush}" IsVisible="{Binding IsImage}" />
         <ctl:StekloIcon Data="{StaticResource IconFile}" Size="14" VerticalAlignment="Center" Foreground="{DynamicResource StekloDimBrush}" IsVisible="{Binding !IsImage}" />
       </Panel>
-      <TextBlock Classes="meta" Text="{Binding FileName}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+      <!-- имя — свойство контрола (код-бихайнд), не DataContext: у AttachmentItemViewModel/AttachmentInfo его нет (находка живой проверки) -->
+      <TextBlock Classes="meta" Text="{Binding FileName, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
       <TextBlock Classes="caption dim" Text="{Binding SizeText}" VerticalAlignment="Center" />
       <Button Classes="ghost icon" Width="18" Height="18" MinHeight="0" Padding="2" VerticalAlignment="Center" ToolTip.Tip="Убрать"
               Command="{Binding RemoveCommand}" IsVisible="{Binding IsRemovable, RelativeSource={RelativeSource AncestorType=UserControl}}">
