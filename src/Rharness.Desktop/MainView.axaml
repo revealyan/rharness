@@ -11,7 +11,8 @@
   <!-- Хост экранов (задача 11): главная ⇄ настройки по AppViewModel.Page с fade 180 мс (Opacity привязан к IsOnHome/IsOnSettings,
        переход — DoubleTransition); баннер первого запуска — поверх главной, пока ShowFirstRunBanner (видимость — по
        IsOnHome/IsConnected/IsConfigured/BannerDismissed, см. FirstRunBannerVisible); не подключены — экран соединения:
-       «Подключение…» с бегущей полосой, ошибка — карточка с «Повторить». DataContext — AppViewModel. -->
+       «Подключение…» с бегущей полосой, ошибка — карточка с «Повторить» (R0.12c: display 28, подпись label 14 dim, подсказка meta 13).
+       DataContext — AppViewModel. -->
   <Panel>
     <views:HomeView IsVisible="{Binding IsOnHome}" Opacity="{Binding IsOnHome, Converter={StaticResource PageOpacity}}">
       <views:HomeView.Transitions>
@@ -42,9 +43,9 @@
     <Border Background="{DynamicResource StekloWindowBrush}" IsVisible="{Binding !IsConnected}" Padding="48">
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="560">
         <StackPanel Spacing="12" IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNullOrEmpty}}">
-          <TextBlock Classes="title" TextAlignment="Center" Text="Подключение к супервизору…" />
-          <ctl:ProgressLine IsIndeterminate="True" MaxWidth="320" />
-          <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
+          <TextBlock Classes="display" TextAlignment="Center" Text="Подключение к супервизору…" />
+          <ctl:ProgressLine IsIndeterminate="True" MaxWidth="320" HorizontalAlignment="Center" />
+          <TextBlock Classes="body2 dim" TextAlignment="Center" TextWrapping="Wrap"
                      Text="rharness-supervisor.exe ищется рядом с оболочкой (настройка, переменные окружения, папка оболочки); по умолчанию он запускается отдельным процессом, канал — пара именованных пайпов." />
         </StackPanel>
         <Border Classes="card" IsVisible="{Binding ConnectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -52,7 +53,7 @@
             <!-- Заголовок и кнопка — от состояния: «Не получилось подключиться / Повторить» или «Соединение потеряно / Переподключиться» (R0.5b, отдельный процесс) -->
             <TextBlock Classes="subtitle" FontWeight="SemiBold" Foreground="{DynamicResource StekloRedSoftBrush}" Text="{Binding ConnectionTitle}" />
             <TextBlock Classes="body" Text="{Binding ConnectionError}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption dim" TextWrapping="Wrap"
+            <TextBlock Classes="meta dim" TextWrapping="Wrap"
                        Text="rharness-supervisor.exe ищется рядом с оболочкой (настройка, переменные окружения, папка оболочки); по умолчанию он запускается отдельным процессом, канал — пара именованных пайпов." />
             <Button Classes="accent" Content="{Binding ReconnectLabel}" Command="{Binding ReconnectCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
           </StackPanel>

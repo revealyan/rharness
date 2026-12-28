@@ -4,13 +4,14 @@
              x:Class="Rharness.Desktop.Views.FirstRunView">
 
   <!-- Кадр A «Ничего не настроено» (feature 0.1): карточка с причиной → «Открыть настройки» (вкладка Аккаунты);
-       ниже тускло — что будет дальше. Видимостью управляет MainView (ShowFirstRunBanner). DataContext — AppViewModel. -->
+       ниже тускло — что будет дальше. Видимостью управляет MainView (ShowFirstRunBanner). R0.12c: заголовок display 28 (v2 «Новая сессия»),
+       пояснения шагов meta 13 (было caption 11), зазор между строками 8. DataContext — AppViewModel. -->
   <Border Background="{DynamicResource StekloWindowBrush}" Padding="48">
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="24" MaxWidth="880">
 
       <Border Classes="card" Padding="32">
         <StackPanel Spacing="8">
-          <TextBlock Classes="title" FontSize="24" TextAlignment="Center" TextWrapping="Wrap"
+          <TextBlock Classes="display" TextAlignment="Center" TextWrapping="Wrap"
                      Text="Сори, у тебя тут ничего не настроено" />
           <TextBlock Classes="body" TextAlignment="Center" TextWrapping="Wrap"
                      Foreground="{DynamicResource StekloSecondaryBrush}"
@@ -41,7 +42,7 @@
               </Border>
               <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="Аккаунт" />
             </StackPanel>
-            <TextBlock Classes="caption" TextWrapping="Wrap" Text="ключ, обнаруженный логин или вход через провайдера" />
+            <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="ключ, обнаруженный логин или вход через провайдера" />
           </StackPanel>
         </Border>
         <Border Classes="card" Margin="8,0,8,0" Padding="20">
@@ -53,7 +54,7 @@
               </Border>
               <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="Харнес" />
             </StackPanel>
-            <TextBlock Classes="caption" TextWrapping="Wrap" Text="скачаем и поставим сами, изолированно, нужной версии" />
+            <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="скачаем и поставим сами, изолированно, нужной версии" />
           </StackPanel>
         </Border>
         <Border Classes="card" Margin="8,0,0,0" Padding="20">
@@ -65,7 +66,7 @@
               </Border>
               <TextBlock Classes="subtitle" FontWeight="SemiBold" VerticalAlignment="Center" Text="Работай" />
             </StackPanel>
-            <TextBlock Classes="caption" TextWrapping="Wrap" Text="главная «проект › сессии», новая сессия в один Enter" />
+            <TextBlock Classes="meta dim" TextWrapping="Wrap" Text="главная «проект › сессии», новая сессия в один Enter" />
           </StackPanel>
         </Border>
       </UniformGrid>
