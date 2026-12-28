@@ -150,9 +150,19 @@ public sealed partial class BrowserViewModel : ViewModelBase, IPanelActivation
         }
     }
 
+    /// <summary>Сделать вкладку активной (клик по вкладке): её адрес в строке, страница — в движок.</summary>
+    public void Select(BrowserTabViewModel tab)
+    {
+        if (Tabs.Contains(tab))
+        {
+            ActiveTab = tab;
+            Show(tab);
+        }
+    }
+
     internal Task SelectAsync(BrowserTabViewModel tab)
     {
-        ActiveTab = tab;
+        Select(tab);
         return Task.CompletedTask;
     }
 

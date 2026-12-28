@@ -66,6 +66,7 @@ public sealed partial class BrowserViewModel
     /// <summary>Загрузить в движок страницу вкладки: домашнюю — HTML с плитками, прочую — адресом.</summary>
     private void Show(BrowserTabViewModel tab)
     {
+        tab.Url = tab.HistoryList[tab.Position]; // «назад»/«вперёд» — адрес записи, где стоит вкладка
         tab.IsLoading = true;
         Address = tab.Url;
         if (tab.IsHome)
@@ -80,7 +81,7 @@ public sealed partial class BrowserViewModel
 
     private static void Push(BrowserTabViewModel tab, string url)
     {
-        var history = tab.History;
+        var history = tab.HistoryList;
         if (tab.Position < history.Count - 1)
         {
             history.RemoveRange(tab.Position + 1, history.Count - tab.Position - 1); // с «вперёд» ушли — хвост сброшен
@@ -107,7 +108,7 @@ public sealed partial class BrowserViewModel
         {
             if (tab.IsLoading && _engine.IsLoading)
             {
-                tab.History[tab.Position] = url;
+                tab.HistoryList[tab.Position] = url;
                 tab.Url = url;
             }
             else

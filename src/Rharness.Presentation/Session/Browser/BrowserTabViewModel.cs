@@ -66,8 +66,10 @@ public sealed class BrowserTabViewModel : ViewModelBase
     /// <summary>Команда: закрыть вкладку.</summary>
     public ICommand CloseCommand { get; }
 
-    /// <summary>История адресов вкладки и позиция в ней (для «назад»/«вперёд»); ведёт <see cref="BrowserViewModel"/>.</summary>
-    internal List<string> History => _history;
+    /// <summary>История адресов вкладки (текущая запись — <see cref="Position"/>); ведёт <see cref="BrowserViewModel"/>.</summary>
+    public IReadOnlyList<string> History => _history;
+
+    internal List<string> HistoryList => _history;
 
     internal int Position { get; set; }
 

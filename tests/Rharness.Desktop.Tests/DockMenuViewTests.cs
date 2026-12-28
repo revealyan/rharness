@@ -29,7 +29,7 @@ public sealed class DockMenuViewTests : HeadlessTest
             var popup = TopLevel.GetTopLevel(menu)!;
             popup.UpdateLayout();
             var items = menu.All<MenuItem>().ToList();
-            Assert.Equal(["Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Закреплено", "Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Браузер", "Терминал"],
+            Assert.Equal(["Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Браузер", "Закреплено", "Изменения", "Процесс", "Процессы и порты", "Контекст", "Файлы", "Git", "Браузер", "Терминал"],
                 items.Select(item => TitleOf(item.Header)).ToArray());
             Assert.Equal(2, menu.All<Separator>().Count); // перед «Закреплено» и перед «позже»
             Assert.True(items[0].IsChecked);
