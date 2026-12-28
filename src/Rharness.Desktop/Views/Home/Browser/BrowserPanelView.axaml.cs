@@ -18,6 +18,7 @@ namespace Rharness.Desktop.Views.Home;
 public partial class BrowserPanelView : UserControl
 {
     private WebView2Host? _host;
+    private BrowserViewModel? _owner;
 
     public BrowserPanelView()
     {
@@ -26,6 +27,10 @@ public partial class BrowserPanelView : UserControl
         DetachedFromVisualTree += (_, _) => ReleaseEngine();
         DataContextChanged += (_, _) => EnsureEngine();
         AddressLine.AddHandler(KeyDownEvent, OnAddressKeyDown, RoutingStrategies.Tunnel); // Enter в строке — переход
+        // Как в браузере: строка, получившая фокус (клик, Tab), выделяет адрес целиком. Выделение — после обработки клика
+        // самим полем (иначе каретка по клику его снимет): отпускание кнопки и Post по фокусу.
+        AddressLine.PointerReleased += (_, _) => AddressLine.SelectAll();
+        AddressLine.GotFocus += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(AddressLine.SelectAll);
     }
 
     /// <summary>
@@ -36,13 +41,19 @@ public partial class BrowserPanelView : UserControl
     internal static bool CanHostNativeControl(TopLevel? topLevel) =>
         OperatingSystem.IsWindows() && topLevel?.PlatformImpl is { } impl && !impl.GetType().FullName!.Contains("Headless", StringComparison.Ordinal);
 
+    /// <summary>
+    /// Avalonia переиспользует вид при смене сессии (тот же DataTemplate — меняется только DataContext), поэтому движок
+    /// привязываем к view-model: другой view-model — старый хост закрыт (HWND движка освобождены), новому — свой.
+    /// </summary>
     private void EnsureEngine()
     {
-        if (_host is not null || DataContext is not BrowserViewModel browser || !CanHostNativeControl(TopLevel.GetTopLevel(this)))
+        if (DataContext is not BrowserViewModel browser || ReferenceEquals(browser, _owner) || !CanHostNativeControl(TopLevel.GetTopLevel(this)))
         {
             return;
         }
 
+        ReleaseEngine();
+        _owner = browser;
         if (WebView2Host.RuntimeUnavailableReason() is { } reason)
         {
             browser.Engine = new StubBrowserEngine(reason, WebView2Host.RuntimeHelpUrl);
@@ -55,16 +66,18 @@ public partial class BrowserPanelView : UserControl
         browser.Engine = host;
     }
 
+    /// <summary>Хост закрыт, view-model остаётся с вкладками (заглушка до следующего подключения).</summary>
     private void ReleaseEngine()
     {
-        if (DataContext is BrowserViewModel browser)
+        if (_owner is { } owner)
         {
-            browser.Engine = new StubBrowserEngine(); // хост закрыт — view-model остаётся с вкладками
+            owner.Engine = new StubBrowserEngine();
         }
 
         Page.Content = null;
         _host?.Dispose();
         _host = null;
+        _owner = null;
     }
 
     private void OnAddressKeyDown(object? sender, KeyEventArgs e)

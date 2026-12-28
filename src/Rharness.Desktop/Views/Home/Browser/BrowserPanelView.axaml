@@ -121,7 +121,9 @@
       <TextBox x:Name="AddressLine" Grid.Column="4" Classes="address" Text="{Binding Address, Mode=TwoWay}" Margin="6,0,0,0" />
     </Grid>
 
-    <Grid Grid.Row="2">
+    <!-- Страница: фиксированная высота — колонка dock прокручивается, панель по содержимому; HWND движка без высоты сам не растёт.
+         Изменяемая высота — полировка (R0.12). -->
+    <Grid Grid.Row="2" Height="480">
       <ContentControl x:Name="Page" IsVisible="{Binding IsEngineAvailable}" />
       <StackPanel IsVisible="{Binding !IsEngineAvailable}" Spacing="8">
         <Border Background="{DynamicResource StekloCardBrush}" BorderBrush="{DynamicResource StekloLineBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">

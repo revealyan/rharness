@@ -66,7 +66,13 @@ public sealed partial class BrowserViewModel
     /// <summary>Загрузить в движок страницу вкладки: домашнюю — HTML с плитками, прочую — адресом.</summary>
     private void Show(BrowserTabViewModel tab)
     {
-        tab.Url = tab.HistoryList[tab.Position]; // «назад»/«вперёд» — адрес записи, где стоит вкладка
+        var url = tab.HistoryList[tab.Position]; // «назад»/«вперёд» — адрес записи, где стоит вкладка
+        if (tab.Url != url)
+        {
+            tab.Title = BrowserTabTitles.Of(url); // подпись — по адресу, до события title от движка
+        }
+
+        tab.Url = url;
         tab.IsLoading = true;
         Address = tab.Url;
         if (tab.IsHome)
