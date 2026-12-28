@@ -40,7 +40,7 @@ public sealed partial class BrowserViewModelTests
         Assert.Equal("http://localhost:5173", browser.Links[0].Url);
         Assert.Equal("s_1", PresentationTest.Params(supervisor.Request(Methods.PortsList), ProtocolJson.Wire.SessionFilterParams).SessionId);
         Assert.True(engine.Visible);
-        Assert.Equal(2, engine.HomeLoads); // старт + перерисовка с плиткой
+        await PresentationTest.UntilAsync(() => engine.HomeLoads == 2); // старт + перерисовка с плиткой (перерисовка — после ответа портов)
 
         browser.Deactivate();
         Assert.False(engine.Visible);

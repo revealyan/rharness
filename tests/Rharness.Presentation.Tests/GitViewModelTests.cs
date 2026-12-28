@@ -62,7 +62,9 @@ public class GitViewModelTests
         Assert.Equal(2, git.Commits.Count);
         Assert.True(git.HasMoreCommits);
         Assert.Equal(("a1b2c3d", "Иван Ivanov", "+12 −3 · 2 файла"), (git.Commits[0].ShortHash, git.Commits[0].AuthorName, git.Commits[0].Stats));
-        Assert.Equal("27 дек, 13:00", git.Commits[0].DateText); // UTC 10:00 → локальная зона (+3 на машине тестов)
+        // UTC 10:00 → локальная зона машины тестов (на CI — UTC, у владельца +3): считаем ожидание тем же переводом
+        var authored = new DateTimeOffset(2026, 12, 27, 10, 0, 0, TimeSpan.Zero).ToLocalTime();
+        Assert.Equal(authored.ToString("d MMM", Formatting.Culture).TrimEnd('.') + ", " + authored.ToString("HH:mm", Formatting.Culture), git.Commits[0].DateText);
         Assert.True(git.Commits[1].IsMerge);
         var log = PresentationTest.Params(supervisor.Request(Methods.GitLog), ProtocolJson.Wire.GitLogParams);
         Assert.Equal(("C:\\work\\app", 50), (log.ProjectPath, log.Limit));
