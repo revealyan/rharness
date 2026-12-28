@@ -7,10 +7,10 @@
         MaxWidth="1400" MaxHeight="900" MinWidth="320" MinHeight="240" ShowInTaskbar="False"
         KeyDown="OnKeyDown" Tapped="OnTapped" Cursor="Hand" CanResize="False">
   <!-- Картинка в полный размер (features 1.5, R0.4): эскиз в транскрипте → отдельное окно без рамки, картинка вписывается
-       в экран, Esc или клик — закрыть; внизу имя. DataContext — TranscriptImageItem. -->
+       в экран, Esc или клик — закрыть; внизу имя (R0.12b: meta 13 dim, было caption 11). DataContext — TranscriptImageItem. -->
   <Panel>
     <Image Name="Full" Stretch="Uniform" MaxWidth="1360" MaxHeight="820" Margin="20,20,20,36" />
-    <TextBlock Classes="caption dim" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
+    <TextBlock Classes="meta dim" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
                Text="{Binding Name}" />
   </Panel>
 </Window>
