@@ -34,6 +34,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         _folderPicker = folderPicker ?? NullFolderPicker.None;
         Layout = new ShellLayoutSettings(layout);
         Dock = new DockViewModel(Layout); // правая колонка: порядок и состояние панелей — та же раскладка (R0.6b)
+        Remote = CreateRemote(client, dispatcher); // R0.10b: Remote control — по capability remote.control
         Machines = new MachineTabsViewModel(client.Supervisor); // handshake уже сделан — имя машины известно
         NewSessionCommand = new RharnessCommand(() =>
         {
