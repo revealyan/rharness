@@ -21,7 +21,7 @@ public sealed partial class SessionViewModel : ViewModelBase
     private readonly Dictionary<string, ToolStepItem> _steps = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ApprovalItem> _approvals = new(StringComparer.Ordinal);
 
-    public SessionViewModel(SupervisorClient client, IUiDispatcher dispatcher)
+    public SessionViewModel(SupervisorClient client, IUiDispatcher dispatcher, IExternalFiles? external = null)
     {
         _client = client;
         _dispatcher = dispatcher;
@@ -59,11 +59,21 @@ public sealed partial class SessionViewModel : ViewModelBase
             return Task.CompletedTask;
         }, () => CanHandoff, dispatcher); // «Перенести в новую сессию» (features 7.3, R0.4): перенос делает Shell — новая сессия открывается в сайдбаре
         Composer.TextChanged += _ => SendCommand.RaiseCanExecuteChanged();
-        Composer.SpecChanged += _ => SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
+        Composer.SpecChanged += _ =>
+        {
+            SendCommand.RaiseCanExecuteChanged(); // CanSend черновика зависит от харнеса, аккаунта и проекта
+            if (IsDraft)
+            {
+                Panels?.OnProjectPathChanged(); // путь в чипе «Проект» — панели «Файлы»/«Git» перечитывают дерево (при старте композера Panels ещё нет)
+            }
+        };
         AgentCommands = new AgentCommandsViewModel(client, dispatcher, this); // меню «⋯» (R0.6b) — после команд сессии
-        Panels = new SessionPanelsViewModel(client, dispatcher, () => SessionId, Usage, AgentCommands);
+        Panels = new SessionPanelsViewModel(client, dispatcher, () => SessionId, () => ProjectDirectory, Usage, AgentCommands, external);
         Panels.Process.RestartCommand = RestartCommand;
     }
+
+    /// <summary>Папка проекта для панелей «Файлы»/«Git» (R0.7b): у черновика — чип «Проект» композера, у запущенной — cwd харнеса.</summary>
+    private string? ProjectDirectory => string.IsNullOrEmpty(ProjectPath) ? (Composer.Project.Value.Trim() is { Length: > 0 } draft ? draft : null) : ProjectPath;
 
     public ComposerViewModel Composer { get; }
 
