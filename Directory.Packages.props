@@ -17,6 +17,9 @@
          двух лёгких пакетов того же автора; метапакет Markdown.Avalonia тянет SyntaxHigh (AvaloniaEdit) и Svg (Avalonia.Svg) — лишние.
          Версия 11.x — для Avalonia 11 (12.x — для Avalonia 12). KaTeX/Mermaid — позже. -->
     <PackageVersion Include="Markdown.Avalonia.Tight" Version="11.0.3" />
+    <!-- Панель «Браузер» (R0.9a, features 3.7): WebView2 — движок Edge в дочернем HWND (хост — NativeControlHost, обёрток нет).
+         Последняя стабильная; runtime на машине — EdgeWebView (если нет — панель просит установить). -->
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
 
   <ItemGroup>
