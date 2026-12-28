@@ -25,6 +25,7 @@ public partial class BrowserPanelView : UserControl
         AttachedToVisualTree += (_, _) => EnsureEngine();
         DetachedFromVisualTree += (_, _) => ReleaseEngine();
         DataContextChanged += (_, _) => EnsureEngine();
+        AddressLine.AddHandler(KeyDownEvent, OnAddressKeyDown, RoutingStrategies.Tunnel); // Enter в строке — переход
     }
 
     /// <summary>
@@ -68,7 +69,7 @@ public partial class BrowserPanelView : UserControl
 
     private void OnAddressKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Return && ReferenceEquals(e.Source, AddressLine) && DataContext is BrowserViewModel browser && !string.IsNullOrWhiteSpace(AddressLine.Text))
+        if (e.Key is Key.Return && DataContext is BrowserViewModel browser && !string.IsNullOrWhiteSpace(AddressLine.Text)) // в панели одно поле — адрес
         {
             e.Handled = true;
             browser.Navigate(AddressLine.Text); // строка уже обновила Address (TwoWay), нормализацию делает view-model

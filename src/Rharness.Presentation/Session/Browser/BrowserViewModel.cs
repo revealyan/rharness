@@ -41,7 +41,7 @@ public sealed partial class BrowserViewModel : ViewModelBase, IPanelActivation
         NewTabCommand = new RharnessCommand(() => RunAsync(NewTab), () => Tabs.Count < MaxTabs, dispatcher);
         Tabs.Add(new BrowserTabViewModel(this, HomeUrl));
         ActiveTab = Tabs[0];
-        Engine = engine ?? _engine; // события и первая загрузка (заглушке — только состояние)
+        Engine = engine ?? new StubBrowserEngine(); // через сеттер: события движка и первая загрузка (заглушке — только состояние)
     }
 
     public ObservableCollection<BrowserTabViewModel> Tabs { get; } = [];

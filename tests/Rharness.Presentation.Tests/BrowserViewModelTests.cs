@@ -97,6 +97,21 @@ public sealed class BrowserViewModelTests
     }
 
     [Fact]
+    public void БезДвижка_ЗаглушкаПоУмолчанию_КомандыСледуютЗаИсторией()
+    {
+        var browser = Create(); // движок не передан — заглушка, как в headless-панели
+        Assert.False(browser.IsEngineAvailable);
+        Assert.Equal(StubBrowserEngine.DefaultReason, browser.UnavailableReason);
+        Assert.False(browser.GoBackCommand.CanExecute);
+        browser.Navigate("example.com");
+        Assert.True(browser.GoBackCommand.CanExecute); // события заглушки -> view-model -> команда
+        Assert.True(browser.GoBackCommand.CanExecute);
+        browser.GoBack();
+        Assert.True(browser.IsHome);
+        Assert.True(browser.GoForwardCommand.CanExecute);
+    }
+
+    [Fact]
     public void Порты_TcpБезПовторовПоВозрастанию_СсылкиLocalhost()
     {
         var links = BrowserViewModel.LinksOf(

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="Rharness.Desktop.Views.Home.BrowserPanelView">
   <UserControl.Styles>
     <!-- Кнопки тулбара и вкладок: 22 px, без фона, тусклые; hover — белое 10 % (как close в DockPanelView) -->
@@ -127,7 +128,7 @@
           <StackPanel Spacing="6" MaxWidth="360">
             <TextBlock Classes="meta" TextWrapping="Wrap" Text="{Binding UnavailableReason}" />
             <Button Classes="accent" HorizontalAlignment="Left" Content="Установить →" Tag="{Binding UnavailableHelpUrl}"
-                    Click="OnHelpClick" IsVisible="{Binding UnavailableHelpUrl}" />
+                    Click="OnHelpClick" IsVisible="{Binding UnavailableHelpUrl, Converter={x:Static conv:ObjectConverters.IsNotNull}}" />
           </StackPanel>
         </Border>
         <TextBlock Classes="caption dim" Text="Домашняя страница · локальные порты сессии" IsVisible="{Binding IsHome}" />
@@ -145,7 +146,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Classes="meta dim" TextWrapping="Wrap" IsVisible="{Binding IsHome}"
-                   Text="Плитки откроются здесь же, когда появится WebView2; сейчас — заглушка движка (headless-тесты, не Windows, нет runtime)." />
+                   Text="Плитки — быстрые ссылки на порты сессии; страницы открываются в окне Windows с WebView2 Runtime." />
       </StackPanel>
     </Grid>
   </Grid>
