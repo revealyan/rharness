@@ -105,7 +105,7 @@ public sealed class UiPolishDockViewTests : HeadlessTest
             Assert.All(numbers, number => Assert.Equal(12, number.FontSize));
             var rights = numbers.Select(number => number.TranslatePoint(new Point(number.Bounds.Width, 0), diff)!.Value.X).Distinct().ToList();
             Assert.True(rights.Max() - rights.Min() < 0.5, $"правые края номеров различаются: {string.Join(", ", rights.Select(right => right.ToString("F2")))}");
-            window.Snapshot("r12b-dock");
+            window.Snapshot("r12b-changes");
         });
     }
 
