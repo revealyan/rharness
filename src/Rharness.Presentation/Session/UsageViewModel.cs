@@ -80,8 +80,16 @@ public sealed class UsageViewModel : ViewModelBase
         OutputTokens = usage.OutputTokens;
         CacheReadTokens = usage.CacheReadTokens;
         CacheWriteTokens = usage.CacheWriteTokens;
-        ContextUsedTokens = usage.ContextUsedTokens;
-        ContextWindowTokens = usage.ContextWindowTokens;
+
+        // прерванный ход присылает usage с нулями (находка живой проверки R0.4b: после Esc метр контекста падал на 0 %) —
+        // расход хода записываем как есть, а контекст оставляем последний известный
+        var keepContext = usage.ContextUsedTokens is null or 0 && ContextUsedTokens is > 0;
+        if (!keepContext)
+        {
+            ContextUsedTokens = usage.ContextUsedTokens;
+            ContextWindowTokens = usage.ContextWindowTokens;
+        }
+
         RaiseChanged(nameof(ContextFraction), nameof(ContextText), nameof(ContextTokensText), nameof(InputText), nameof(OutputText), nameof(CacheText), nameof(HasUsage));
     }
 

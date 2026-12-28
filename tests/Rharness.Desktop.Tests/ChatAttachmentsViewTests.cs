@@ -112,6 +112,8 @@ public sealed class ChatAttachmentsViewTests : HeadlessTest
             Assert.NotNull(viewer);
             Assert.Same(message.Images[0], viewer!.DataContext);
             Assert.Equal((64, 40), (viewer.Image!.PixelSize.Width, viewer.Image.PixelSize.Height));
+            var full = viewer.Find<Image>()!;
+            Assert.Equal((64.0, 40.0), (full.MaxWidth, full.MaxHeight)); // маленькую не растягивает до 1360×820 — окно по естественному размеру (находка живой проверки)
             viewer.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "\u001b");
             await Ui.Flush();
             Assert.Null(ImageViewerWindow.LastOpened);

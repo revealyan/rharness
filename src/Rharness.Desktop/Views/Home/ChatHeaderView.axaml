@@ -19,7 +19,9 @@
        DataContext — SessionViewModel. -->
   <Grid ColumnDefinitions="*,Auto" Margin="24,36,16,8">
     <StackPanel Orientation="Horizontal" Spacing="10">
-      <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title, Converter={StaticResource SessionTitle}}"
+      <!-- длинное имя (первый промпт до 60 симв.) обрезается: без предела оно заезжало на «Normal ▾» (находка живой проверки R0.4b) -->
+      <TextBlock Classes="title" VerticalAlignment="Center" MaxWidth="520" TextTrimming="CharacterEllipsis"
+                 Text="{Binding Title, Converter={StaticResource SessionTitle}}" ToolTip.Tip="{Binding Title}"
                  IsVisible="{Binding !IsRenaming}" />
       <TextBox x:Name="TitleBox" Classes="title" MinHeight="28" Padding="6,2" Width="360" VerticalContentAlignment="Center"
                Text="{Binding TitleEditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsVisible="{Binding IsRenaming}"

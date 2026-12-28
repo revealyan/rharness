@@ -31,6 +31,12 @@ public class StatusViewModelTests
 
         usage.Apply(new UsageEvent("s_1", 1, DateTime.UtcNow, 1200, 340, null, null, 19540, 200000));
         Assert.Equal("контекст 10%", child.ContextText); // 19 540 / 200 000
+
+        usage.Apply(new UsageEvent("s_1", 2, DateTime.UtcNow, 0, 0, null, null, 0, 1000000)); // прерванный ход: usage с нулями
+        Assert.Equal("контекст 10%", child.ContextText); // контекст остался последний известный (находка живой проверки)
+        Assert.Equal(0, usage.OutputTokens); // расход самого хода — как пришло (итог хода «0 вх / 0 исх»)
+        usage.Apply(new UsageEvent("s_1", 3, DateTime.UtcNow, 800, 100, null, null, 50000, 200000));
+        Assert.Equal("контекст 25%", child.ContextText); // настоящий usage снова обновляет
     }
 
     [Fact]
