@@ -116,7 +116,8 @@
               <Grid ColumnDefinitions="16,*" ColumnSpacing="12">
                 <ctl:StekloIcon Data="{Binding Title, Converter={StaticResource TabIcon}}" Size="16" VerticalAlignment="Center"
                                 Foreground="{DynamicResource StekloDimBrush}" />
-                <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <!-- FontSize явно: базовый стиль TextBlock (15) сильнее унаследованного от ListBoxItem 14 -->
+                <TextBlock Grid.Column="1" FontSize="14" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>

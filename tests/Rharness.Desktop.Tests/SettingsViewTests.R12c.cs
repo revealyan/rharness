@@ -38,6 +38,7 @@ public sealed partial class SettingsViewTests
             var label = first.Find<TextBlock>(block => block.Text == tabs[0].Title)!;
             var iconX = icon.TranslatePoint(default, first)!.Value.X;
             Assert.Equal(iconX + 16 + 12, label.TranslatePoint(default, first)!.Value.X, 1); // иконка 16 в колонке, подпись через 12
+            Assert.Equal(14, label.FontSize); // Medium 14 (базовый стиль TextBlock даёт 15 — в шаблоне явно)
 
             // зазор между пунктами 4 (Margin 8,2)
             var y0 = items[0].TranslatePoint(default, window)!.Value.Y;
@@ -98,7 +99,7 @@ public sealed partial class SettingsViewTests
             Assert.NotEqual(Colors.Transparent, fill.Color);
             Assert.Equal(0x28, fill.Color.R);
 
-            // селект провайдера — под подписью «Провайдер», 32 px, тот же фон, текст обычный (Fluent давал Medium)
+            // селект провайдера — под подписью «Провайдер», 32 px, тот же фон, текст 15 обычного начертания
             var providerLabel = form.Find<TextBlock>(block => block.Text == "Провайдер")!;
             var combo = form.Find<ComboBox>(box => ReferenceEquals(box.ItemsSource, AccountEditorViewModel.Providers))!;
             var providerBottom = providerLabel.TranslatePoint(new Point(0, providerLabel.Bounds.Height), form)!.Value.Y;
@@ -107,6 +108,10 @@ public sealed partial class SettingsViewTests
             var comboText = combo.GetVisualDescendants().OfType<TextBlock>().First(block => block.Text == "Anthropic");
             Assert.Equal(FontWeight.Normal, comboText.FontWeight);
             Assert.Equal(15, comboText.FontSize);
+            window.Snapshot("r12c-accounts-editor");
+        });
+    }
+
     /// <summary>Кадры «Общие» и «О программе» (с обновлятором) для разбора R0.12c: чекбокс «Стекла», подписи meta/label, шапка display.</summary>
     [Fact]
     public async Task R12c_General_and_about_tabs_snapshots()
@@ -118,15 +123,16 @@ public sealed partial class SettingsViewTests
             var settings = app.Settings!;
             await app.OpenSettings(settings.General);
             window.UpdateLayout();
-            Assert.True(window.Find<GeneralTabView>()!.IsEffectivelyVisible);
-            var check = window.Find<CheckBox>()!;
+            Assert.NotNull(window.VisibleText("Супервизор")); // карточка режима — шаблон инлайном в SettingsView
+            var check = window.Find<CheckBox>(box => box.IsEffectivelyVisible)!;
             Assert.Equal(14, check.FontSize);
+            Assert.Equal(28, window.All<TextBlock>(block => block.Text == settings.General.Title).Max(block => block.FontSize)); // display
             window.Snapshot("r12c-general");
 
             await app.OpenSettings(settings.About);
             window.UpdateLayout();
             Assert.True(window.Find<AboutTabView>()!.IsEffectivelyVisible);
-            Assert.Equal(28, window.Find<TextBlock>(block => block.Text == settings.About.Title)!.FontSize);
+            Assert.Equal(28, window.All<TextBlock>(block => block.Text == settings.About.Title).Max(block => block.FontSize));
             window.Snapshot("r12c-about");
         }, updater: new StubUpdater());
     }
