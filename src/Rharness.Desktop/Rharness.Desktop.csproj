@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- MSB3277: пакет WebView2 несёт WPF/WinForms-обёртки (не используем, только Core) — они ссылаются на WindowsBase другой версии;
+         конфликт не влияет на нас. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
     <OutputType>Exe</OutputType>
     <AssemblyName>rharness</AssemblyName>
     <RootNamespace>Rharness.Desktop</RootNamespace>

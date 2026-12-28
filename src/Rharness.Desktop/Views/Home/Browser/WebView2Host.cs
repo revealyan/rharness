@@ -1,9 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using System.Runtime.InteropServices;
 using Avalonia.Platform;
 using Microsoft.Web.WebView2.Core;
-using Rharness.Desktop.Updates;
 using Rharness.Presentation.Session.Browser;
 
 namespace Rharness.Desktop.Views.Home.Browser;
@@ -15,14 +13,11 @@ namespace Rharness.Desktop.Views.Home.Browser;
 /// HWND не создаётся, движок остаётся «не подключён» (<see cref="BrowserPanelView"/> тогда показывает заглушку).
 /// Реализует <see cref="IBrowserEngine"/> для <see cref="BrowserViewModel"/>; профиль — <c>&lt;каталог данных&gt;\browser</c>
 /// (логины/куки живут между запусками). При уходе из дерева (смена сессии, закрытие панели) контроллер закрывается —
-/// дочерние HWND не текут (<c>DestroyNativeControlCore</c>). События страницы — <c>WebView2Host.Core.cs</c>.
+/// дочерние HWND не текут (<c>DestroyNativeControlCore</c>). Среда и профиль — <c>WebView2Host.Environment.cs</c>,
+/// события страницы — <c>WebView2Host.Core.cs</c>.
 /// </summary>
 public sealed partial class WebView2Host : NativeControlHost, IBrowserEngine
 {
-    public const string RuntimeHelpUrl = "https://developer.microsoft.com/microsoft-edge/webview2/";
-
-    private static readonly Lazy<Task<CoreWebView2Environment>> SharedEnvironment = new(() => CoreWebView2Environment.CreateAsync(null, ProfileFolder));
-
     private CoreWebView2Controller? _controller;
     private CoreWebView2? _core;
     private bool _destroyed;
@@ -32,31 +27,6 @@ public sealed partial class WebView2Host : NativeControlHost, IBrowserEngine
     private string? _title;
     private bool _isLoading;
     private bool _isVisible = true;
-
-    /// <summary>Профиль браузера — в каталоге данных (<c>RHARNESS_DATA_DIR</c> для изолированных запусков).</summary>
-    public static string ProfileFolder => Path.Combine(RharnessData.Root, "browser");
-
-    /// <summary>null — WebView2 Runtime установлен; иначе текст для панели («Нужен WebView2 Runtime — установить»).</summary>
-    public static string? RuntimeUnavailableReason()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return "Браузер показывается только в Windows.";
-        }
-
-        try
-        {
-            return CoreWebView2Environment.GetAvailableBrowserVersionString().Length > 0 ? null : "Нужен WebView2 Runtime — установить.";
-        }
-        catch (WebView2RuntimeNotFoundException)
-        {
-            return "Нужен WebView2 Runtime — установить.";
-        }
-        catch (Exception error) when (error is DllNotFoundException or InvalidOperationException or COMException)
-        {
-            return "WebView2 недоступен: " + error.Message;
-        }
-    }
 
     public bool IsAvailable => true;
 
